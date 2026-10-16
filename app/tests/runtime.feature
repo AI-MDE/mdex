@@ -9,3 +9,7 @@ Feature: Runnable prototype verification
   @feature:build-and-regression/test-log-present
   Scenario: Full regression output is captured
     Then both executable suites pass and the runner writes their current output and successful exit to test.log
+
+  @establish-employee-record @correct-employee-details @record-performance-discussion @prepare-client-project @assign-employee-to-project
+  Scenario: All five business workflows execute through the browser and persist through the API
+    Then the browser workflow scenario and API persistence scenario both pass in the current regression run

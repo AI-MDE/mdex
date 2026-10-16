@@ -11,7 +11,29 @@ export async function ensureServer(){
  for(let i=0;i<60;i++){const c=new pg.Client({...config.db,database:'postgres'});try{await c.connect();await c.end();return;}catch{await c.end().catch(()=>{});await new Promise(r=>setTimeout(r,500));}}
  throw new Error(`Database unavailable at ${config.db.host}:${config.db.port}, database ${config.db.database}`);
 }
-export async function create(){await ensureServer();const c=new pg.Client({...config.db,database:'postgres'});await c.connect();try{if(!(await c.query('SELECT 1 FROM pg_database WHERE datname=$1',[config.db.database])).rowCount)await c.query(`CREATE DATABASE "${config.db.database}"`);}finally{await c.end();}}
+const identifier=value=>'"'+value.replaceAll('"','""')+'"';
+const literal=value=>"E'"+value.replaceAll('\\','\\\\').replaceAll("'","''")+"'";
+export async function create(){
+ await ensureServer();
+ const external=process.env.DB_MODE!=='docker';
+ const adminUser=external?process.env.DB_ADMIN_USER:'',adminPassword=external?process.env.DB_ADMIN_PASSWORD:'';
+ if(Boolean(adminUser)!==Boolean(adminPassword))throw new Error('Set both DB_ADMIN_USER and DB_ADMIN_PASSWORD, or leave both empty.');
+ const c=new pg.Client({...config.db,database:'postgres',...(adminUser?{user:adminUser,password:adminPassword}:{})});
+ try{
+  await c.connect();
+  if(adminUser&&!(await c.query('SELECT 1 FROM pg_roles WHERE rolname=$1',[config.db.user])).rowCount){
+   await c.query(`CREATE ROLE ${identifier(config.db.user)} LOGIN CREATEDB PASSWORD ${literal(config.db.password)}`);
+  }
+  if(!(await c.query('SELECT 1 FROM pg_database WHERE datname=$1',[config.db.database])).rowCount){
+   await c.query(`CREATE DATABASE ${identifier(config.db.database)} OWNER ${identifier(config.db.user)}`);
+  }
+ }catch(e){
+  if(external&&!adminUser&&['28P01','28000'].includes(e.code))throw new Error(`Database login failed. If the configured login is missing, set DB_ADMIN_USER and DB_ADMIN_PASSWORD for db:create, or have an administrator run: CREATE ROLE ${identifier(config.db.user)} LOGIN CREATEDB PASSWORD '<DB_PASSWORD from the private .env>'; Existing logins are never changed. Verify the configured password if the login already exists.`);
+  // PostgreSQL diagnostics must not print a password-bearing CREATE ROLE statement.
+  if(adminUser)throw new Error(`Database provisioning failed (${e.code||'connection error'}). Check administrator access and the configured database/login; existing credentials were not changed.`);
+  throw e;
+ }finally{await c.end().catch(()=>{});}
+}
 async function logged(name,fn){const file=path.join(evidence,'tests/logs',name+'.log');fs.mkdirSync(path.dirname(file),{recursive:true});let lines=[`${name} HR-Prototype ${new Date().toISOString()}`];try{await fn(s=>lines.push(s));lines.push('exit 0');}catch(e){lines.push('Failed: '+e.message,'exit 1');throw e;}finally{fs.writeFileSync(file,lines.join('\n')+'\n');}}
 export async function migrate(){return logged('migrate',async log=>{const c=new pg.Client(config.db);await c.connect();try{await c.query('CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');for(const file of fs.readdirSync(path.join(appDir,'migrations')).sort()){if(!(await c.query('SELECT 1 FROM schema_migrations WHERE name=$1',[file])).rowCount){await c.query('BEGIN');try{await c.query(fs.readFileSync(path.join(appDir,'migrations',file),'utf8'));await c.query('INSERT INTO schema_migrations(name) VALUES($1)',[file]);await c.query('COMMIT');log('Applied '+file);}catch(e){await c.query('ROLLBACK');throw e;}}else log('Already applied '+file);}}finally{await c.end();}});}
 export async function seed(){return logged('seed',async log=>{const data=JSON.parse(fs.readFileSync(path.join(appDir,'data/seed.json'),'utf8'));const {model,snake}=await import('../dist/shared/model.js');const c=new pg.Client(config.db);await c.connect();const counts={};try{await c.query('BEGIN');for(const entity of ['Employee','Client','Project','PerformanceReview','ProjectAssignment']){let count=0;for(const row of data[entity]){const keys=Object.keys(row);const r=await c.query(`INSERT INTO ${model[entity].table} (${keys.map(snake).join(',')}) VALUES (${keys.map((_,i)=>'$'+(i+1)).join(',')}) ON CONFLICT DO NOTHING`,keys.map(k=>row[k]));count+=r.rowCount;}counts[entity]=(await c.query(`SELECT count(*)::int n FROM ${model[entity].table} WHERE id=ANY($1::uuid[])`,[data[entity].map(r=>r.id)])).rows[0].n;log(`${entity}: inserted ${count}, existing seed records preserved`);}await c.query('COMMIT');writeJson(path.join(evidence,'built/seed.json'),{producedAt:new Date().toISOString(),entities:counts});}catch(e){await c.query('ROLLBACK');throw e;}finally{await c.end();}});}

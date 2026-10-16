@@ -33,7 +33,7 @@ Configure database connection, web/API ports, bind host and application base pat
 
 ## UI and authorization
 
-Use Carbon navigation, tables, form controls, notifications and accessible dialogs consistently. Each aggregate gets a list and profile; Project's profile owns assignment rows. Use-case flows are guided forms with confirmation and success outcomes. One shared Home route renders the current role's launchers. The compact [page set](../design/page-set.md) and [navigation map](../design/diagrams/navigation.md) define the screens.
+Use Carbon navigation, tables, form controls, notifications and accessible dialogs consistently. Each aggregate gets a list and profile; Project's profile owns assignment rows. Use-case flows are guided forms with confirmation and success outcomes. One shared Home route renders the current role's CSF dashboard and launchers; the role Specs define the measures. The compact [page set](../design/page-set.md) and [navigation map](../design/diagrams/navigation.md) define the screens.
 
 The demo has a visibly labeled role selector backed by a server-side demo session. The server applies [generated authorization](../design/authorization.json) on every request; UI visibility follows the same grants. All records are fictional. This demo selection is not identity authentication and must remain loopback-only. Within the demo, a role may access all fictional records of the entities it can read; production identity, management hierarchy and record-scoped permissions are outside this build.
 
@@ -45,7 +45,7 @@ The chosen stack supports the user's full-stack prototype request while keeping 
 
 ## Targets in scope
 
-The stack's candidate Targets remain unchanged. Goal selection keeps business-requirements and run-app; other formal Targets are optional under Prototype. Minimal architecture/design and working real persistence still apply.
+The stack's candidate Targets remain unchanged. Goal selection keeps business-requirements, ui-design and prototype, as adopted on 2026-10-15; run-app is left out with historical records retained. Other formal Targets are optional under Prototype. Minimal architecture/design and working real persistence still apply.
 
 ## Diagrams
 

@@ -1,60 +1,203 @@
 {
   "type": "capability-design",
   "capability": "project-assignments",
+  "realizes": "specs/requirements/capabilities/project-assignments/overview.md",
   "entities": {
     "Client": {
+      "realizes": "specs/requirements/capabilities/project-assignments/client/client.md",
+      "storage": { "table": "clients" },
+      "attributes": {
+        "id": { "column": "id", "type": "uuid", "nullable": false, "key": "primary" },
+        "clientCode": { "column": "client_code", "type": "text", "nullable": false },
+        "name": { "column": "name", "type": "text", "nullable": false }
+      },
+      "relationships": {},
+      "label": ["clientCode", "name"],
+      "states": null,
       "features": {
-        "unique": {
-          "columns": [
-            [
-              "client_code"
-            ]
+        "unique": { "columns": [["client_code"]] }
+      },
+      "operations": {
+        "read": {
+          "inputs": [],
+          "outputs": "list",
+          "failures": [
+            { "when": "the client does not exist", "status": 404, "code": "not-found" }
           ]
         },
-        "label": {
-          "attributes": [
-            "clientCode",
-            "name"
-          ]
+        "create": {
+          "inputs": ["clientCode", "name"],
+          "outputs": "record",
+          "enforces": [
+            { "rule": "specs/requirements/capabilities/project-assignments/client/client.md#client-code-uniqueness", "where": "database", "refusal": { "status": 409, "code": "duplicate" } }
+          ],
+          "failures": [
+            { "when": "an input is missing, malformed, or unexpected", "status": 400, "code": "invalid-input" }
+          ],
+          "why": "A duplicate code is reported as a conflict rather than resolved to some record, so the flow can select the existing client."
         }
       }
     },
     "Project": {
+      "realizes": "specs/requirements/capabilities/project-assignments/project/project.md",
+      "storage": { "table": "projects" },
+      "attributes": {
+        "id": { "column": "id", "type": "uuid", "nullable": false, "key": "primary" },
+        "projectCode": { "column": "project_code", "type": "text", "nullable": false },
+        "name": { "column": "name", "type": "text", "nullable": false },
+        "description": { "column": "description", "type": "text", "nullable": false },
+        "startDate": { "column": "start_date", "type": "date", "nullable": false },
+        "endDate": { "column": "end_date", "type": "date", "nullable": false, "check": "end_date >= start_date" }
+      },
+      "relationships": {
+        "deliversWorkFor": { "column": "client_id", "references": "Client", "nullable": false, "onDelete": "restrict", "index": true }
+      },
+      "label": ["projectCode", "name"],
+      "states": null,
       "features": {
-        "unique": {
-          "columns": [
-            [
-              "project_code"
-            ]
+        "unique": { "columns": [["project_code"]] }
+      },
+      "operations": {
+        "read": {
+          "inputs": [],
+          "outputs": "list",
+          "calls": ["ProjectAssignment.read"],
+          "failures": [
+            { "when": "the project does not exist", "status": 404, "code": "not-found" }
           ]
         },
-        "label": {
-          "attributes": [
-            "projectCode",
-            "name"
-          ]
+        "create": {
+          "inputs": ["deliversWorkFor", "projectCode", "name", "description", "startDate", "endDate"],
+          "outputs": "record",
+          "enforces": [
+            { "rule": "specs/requirements/capabilities/project-assignments/project/project.md#project-code-uniqueness", "where": "database", "refusal": { "status": 409, "code": "duplicate" } },
+            { "rule": "specs/requirements/capabilities/project-assignments/project/project.md#project-interval", "where": "both", "refusal": { "status": 422, "code": "business-rule" } }
+          ],
+          "failures": [
+            { "when": "an input is missing, malformed, or unexpected", "status": 400, "code": "invalid-input" },
+            { "when": "the client does not exist", "status": 404, "code": "not-found" }
+          ],
+          "why": "A client registered earlier in the same flow is its own committed record, so cancelling the project leaves the client available."
         }
       }
     },
     "ProjectAssignment": {
-      "features": {
-        "label": {
-          "attributes": [
-            "responsibility",
-            "startDate",
-            "endDate"
-          ]
-        }
+      "realizes": "specs/requirements/capabilities/project-assignments/project/project-assignment.md",
+      "storage": { "table": "project_assignments" },
+      "attributes": {
+        "id": { "column": "id", "type": "uuid", "nullable": false, "key": "primary" },
+        "responsibility": { "column": "responsibility", "type": "text", "nullable": false },
+        "startDate": { "column": "start_date", "type": "date", "nullable": false },
+        "endDate": { "column": "end_date", "type": "date", "nullable": false, "check": "end_date >= start_date" },
+        "allocationPercent": { "column": "allocation_percent", "type": "numeric(5,2)", "nullable": false, "check": "allocation_percent > 0 AND allocation_percent <= 100" }
       },
+      "relationships": {
+        "belongsTo": { "column": "project_id", "references": "Project", "nullable": false, "onDelete": "restrict", "index": true },
+        "assigns": { "column": "employee_id", "references": "Employee", "nullable": false, "onDelete": "restrict", "index": true }
+      },
+      "label": ["responsibility", "startDate"],
+      "states": null,
+      "features": {},
       "operations": {
-        "Create": {
-          "locks": {
-            "entities": [
-              "Employee"
-            ]
-          }
+        "read": {
+          "inputs": [],
+          "outputs": "list",
+          "failures": [
+            { "when": "the assignment does not exist", "status": 404, "code": "not-found" }
+          ]
+        },
+        "create": {
+          "inputs": ["belongsTo", "assigns", "responsibility", "startDate", "endDate", "allocationPercent"],
+          "outputs": "record",
+          "locks": { "entities": ["Employee"] },
+          "enforces": [
+            { "rule": "specs/requirements/rules/assignment-commitment.md", "where": "both", "refusal": { "status": 422, "code": "business-rule" } }
+          ],
+          "failures": [
+            { "when": "an input is missing, malformed, or unexpected", "status": 400, "code": "invalid-input" },
+            { "when": "the project or the employee does not exist", "status": 404, "code": "not-found" }
+          ],
+          "why": "The employee is locked while its dated commitments are totalled, so two concurrent assignments cannot both pass the 100% limit; a refused request creates nothing and is never reduced to fit."
         }
       }
+    }
+  },
+  "useCases": {
+    "prepare-client-project": {
+      "realizes": "specs/requirements/capabilities/project-assignments/use-cases/prepare-client-project.md",
+      "actors": ["projectCoordinator"],
+      "operations": ["Client.read", "Client.create", "Project.read", "Project.create"],
+      "pages": ["prepare"]
+    },
+    "assign-employee-to-project": {
+      "realizes": "specs/requirements/capabilities/project-assignments/use-cases/assign-employee-to-project.md",
+      "actors": ["projectCoordinator"],
+      "operations": ["Project.read", "Employee.read", "ProjectAssignment.read", "ProjectAssignment.create"],
+      "pages": ["assign"]
+    }
+  },
+  "pages": {
+    "clients": {
+      "realizes": "specs/design/page-set.md#clients",
+      "route": "/clients",
+      "kind": "list",
+      "entity": "Client",
+      "roles": ["projectCoordinator"],
+      "fields": ["clientCode", "name"],
+      "actions": ["Client.read"],
+      "links": ["client"]
+    },
+    "client": {
+      "realizes": "specs/design/page-set.md#client",
+      "route": "/clients/:id",
+      "kind": "detail",
+      "entity": "Client",
+      "roles": ["projectCoordinator"],
+      "fields": ["clientCode", "name"],
+      "actions": ["Client.read", "Project.read"],
+      "links": ["project"]
+    },
+    "projects": {
+      "realizes": "specs/design/page-set.md#projects",
+      "route": "/projects",
+      "kind": "list",
+      "entity": "Project",
+      "roles": ["projectCoordinator"],
+      "fields": ["deliversWorkFor", "projectCode", "name", "startDate", "endDate"],
+      "actions": ["Project.read"],
+      "links": ["project"]
+    },
+    "project": {
+      "realizes": "specs/design/page-set.md#project",
+      "route": "/projects/:id",
+      "kind": "detail",
+      "entity": "Project",
+      "roles": ["projectCoordinator"],
+      "fields": ["deliversWorkFor", "projectCode", "name", "description", "startDate", "endDate"],
+      "actions": ["Project.read", "ProjectAssignment.read"],
+      "links": ["client", "employee", "assign"]
+    },
+    "prepare": {
+      "realizes": "specs/design/page-set.md#prepare",
+      "route": "/prepare-client-project",
+      "kind": "wizard",
+      "entity": "Project",
+      "useCase": "prepare-client-project",
+      "roles": ["projectCoordinator"],
+      "fields": ["deliversWorkFor", "projectCode", "name", "description", "startDate", "endDate"],
+      "actions": ["Client.read", "Client.create", "Project.read", "Project.create"],
+      "links": ["project"]
+    },
+    "assign": {
+      "realizes": "specs/design/page-set.md#assign",
+      "route": "/assign-employee-to-project",
+      "kind": "wizard",
+      "entity": "ProjectAssignment",
+      "useCase": "assign-employee-to-project",
+      "roles": ["projectCoordinator"],
+      "fields": ["belongsTo", "assigns", "responsibility", "startDate", "endDate", "allocationPercent"],
+      "actions": ["Project.read", "Employee.read", "ProjectAssignment.read", "ProjectAssignment.create"],
+      "links": ["project"]
     }
   }
 }

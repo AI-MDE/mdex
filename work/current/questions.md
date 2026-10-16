@@ -36,8 +36,14 @@ type: questions
 **Answer:** Approved by mde proceed at the checkpoint; implementation authorized.
 **Default:** NestJS/React/Carbon/PostgreSQL; project-owned database container; 14 routes; fictional data and loopback-only demo role sessions. Operation grants come from use cases; each role reads all fictional records it is granted. Production authentication, manager-specific access scope, audit history, record-edit conflict UI and dashboards are outside this demo. Transaction locking still protects allocation and employment changes. Catalog adds storage naming, foreign-key indexes and standard errors. Proceeding authorized the build.
 
-## Open: Method 0.3.118 Prototype Target expansion
+## Resolved: Method 0.3.118 Prototype Target expansion
 
 **Q:** Add formal UI-design coverage, role Critical Success Factors and corresponding dashboard designs, or retain the previously approved Target scope?
-**Answer:**
-**Default:** Preserve the approved scope pending the user's decision. The update procedure requires a user decision for changes to the Goal's Targets or Strategy obligations. Dashboards were expressly excluded at the approved full-stack build checkpoint. This is an unresolved reconciliation item, not a waiver or a compliance claim.
+**Answer:** User requested role CSF fixes and dashboards, authorizing requirements, design and implementation in the existing full-stack app. This supersedes the earlier dashboard exclusion.
+**Previous default:** Preserve the approved scope pending the user's decision. The update procedure requires a user decision for changes to the Goal's Targets or Strategy obligations. Dashboards were expressly excluded at the approved full-stack build checkpoint. This is an unresolved reconciliation item, not a waiver or a compliance claim.
+
+## Open: Dashboard policy defaults
+
+**Q:** Confirm 100% completeness for active employees; discussion, strengths and development documentation in the last 90 days for employees employed at least 90 days; assignment presence for current projects and starts in 1-7 / 8-30 days?
+**Answer:** Not supplied; these are prototype defaults for review, not approved HR or staffing policy.
+**Default:** Use the above thresholds and exact populations in the Role Specs. No historical trend, performance scoring, staffing-sufficiency or development-completion claim. Current shortfalls are Missed; future project gaps are At risk; empty populations show No applicable records.

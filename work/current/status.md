@@ -55,3 +55,51 @@ Method 0.3.115 -> 0.3.120 installed with `mde update-app`: 24 upstream files upd
 Verification: `mde verify --current` and `mde verify --target business-requirements` both Passed. All 11 requirements rows and nine named Checks passed. Specs-only verification skipped builds/tests as designed; the application code was unchanged. Completed the separate entity-Feature update scope without rewriting earlier completion history. No full Evidence Package or audit was produced.
 
 Method reconciled to 0.3.120, with the 0.3.118 Target expansion explicitly pending the open Question in questions.md. This records review of every entry, not completion of the pending scope decision. Prior application work remains uncommitted; the update tool committed only its Method changes.
+
+## Independent audit and full verification — 2026-10-15 local
+
+The independent auditor completed the supplied historical scope: business-requirements (`*` and `feature:business-requirements-entity`) and run-app (`*`). Reports are in [business requirements audit](../../evidence/audit/business-requirements.md) and [run-app audit](../../evidence/audit/run-app.md). All three completed records were stamped audited at 2026-10-16T01:52:40Z. This supersedes earlier statements above that no audit or full Evidence Package had been produced.
+
+- business-requirements: **20 genuine, 0 fake, 4 not-exercised**. Unexercised concerns: absent events/workflows, grandfathered enhanced use cases, and the role success factor/dashboard expansion unresolved in the source scope inspected at audit start.
+- run-app: **5 genuine, 1 fake, 2 not-exercised**. [F-001](findings.md#f-001) is open: Vite and the backend require the same port, so the development proxy cannot run alongside the backend. Severity is medium in the audit and non-blocking for review of the built local prototype. Reverse-proxy/Apache parity and an independent interactive browser walkthrough were not exercised; browser-tool inventory had no available surface. Direct HTTP base/deep-link routing, authenticated employee read-back, health and owned restart were exercised. Audit made no application or Spec fixes.
+- No architecture, server, web-ui or other left-out Target was audited. Newly selected ui-design and prototype records are not started and were not part of the supplied audit scope.
+
+Full `mde verify` completed at **2026-10-16T01:54:05.634Z**, exit **0**, using CLI 0.3.190. The tool regenerated the [Evidence Package](../../evidence/README.md); the auditor did not edit it. Both build tiers passed; all **5 API/runtime and 2 browser tests passed**. Requirements' nine named Checks passed. The package verdict is **Partial**, not Passed: it counts both reports (**25 genuine, 1 fake, 6 not exercised**) and grades the business-requirements audit as 20/24 genuine. Audit and script verification are separate outcomes; the runtime finding remains open despite tests passing.
+
+During this audit, Goal/Targets changed concurrently to the Method 0.3.118 selection (business-requirements, ui-design, prototype), with run-app explicitly left out while retaining its completed history. Those changes were not made by the auditor and were preserved. Thus the final package grades the current Goal, while the supplied audit also judges historical run-app. The historical requirements audit does not claim coverage of newly adopted expansion work; reconcile the still-open Question and scope notes before auditing that work.
+
+The verifier also printed broader diagnostic failures outside the completed selected requirements Target: two design operation-name case mismatches, PerformanceReview storage/schema disagreement, untagged use-case/rule scenarios, and development-setup configuration/readiness gaps; it reported incomplete physical-model/server evidence. These are visible in generated checks, not fixes authorized by this audit. `git diff --check` found no whitespace errors. Next: user review of F-001, the unexercised concerns and current Target scope; then authorize any repair or expansion work. The built prototype remains running.
+
+## Role CSFs and dashboards - 2026-10-16 UTC
+
+User requested role CSF fixes and dashboards, resolving the prior expansion question and superseding the dashboard exclusion. Existing full-stack technology and adopted Targets are retained. Added a new role-success-factors scope under requirements and UI design, preserving historical dates.
+
+- All three roles now define three factors each, their measured populations/periods, targets, trouble thresholds and corrective use cases. HR measures active-record identity, contact and job-title completeness; managers measure recent discussions, strengths and development documentation; coordinators measure assignment presence for current delivery and starts in 1-7 / 8-30 days. The 90-day discussion/grace window, staffing horizons and 100% targets remain explicit prototype defaults in Questions, not approved organizational policy.
+- Home is the selected role's dashboard, with live authorized data, target/current values, text statuses, explicit empty populations, refresh and existing workflow launchers. Attention filters lead to the exact affected employee/project and preselected corrective workflow. Other-role/unknown filters are refused. Source page set, navigation and scope notes are current. No fabricated trend or staffing-sufficiency claim.
+- `npm run mde:build` passed both TypeScript tiers and frontend build. `npm run mde:test` passed all 13 tests: 5 API/runtime, 4 dashboard boundary/measure tests, 4 browser tests. Browser checks exercised all three dashboards, role switching, filtered drill-down and exact employee preselection, empty results, cross-role filter refusal, failed loading/retry and mobile overflow, plus all five existing workflows. Runtime tests restored the normal healthy app after disposable-database checks.
+- Inspected desktop manager and mobile coordinator screenshots in evidence/tests/screenshots; panels and actions fit without clipping. `git diff --check` passed. Existing Carbon Sass deprecation warnings remain non-fatal.
+- Ran `mde verify --current` twice. Business requirements Passed both times; the requirements role-success-factors scope is completed. UI design remains Partial: page set/navigation passed, but `ui-design-operation-coverage/use-cases-proven` stayed not-run after one traceability repair, despite the diagnostic recognizing all five use cases. Recorded blocking [F-002](findings.md#f-002) and stopped per the Method; UI scope remains in progress. No audit or full Evidence Package refresh was requested for this refinement, and prior audit reports do not cover these changes.
+
+The dashboards are running at http://127.0.0.1:5173/hrproto/. Review the provisional policy defaults and F-002; do not treat the UI Target or whole Goal as fully verified. F-001 remains separate and unchanged.
+
+## Complete design in JSON - 2026-10-16 UTC
+
+On branch `design-json`, applied the local Method change `0.3.120+design-json.1` (design only; no requirement, migration, or code changed).
+
+- Regenerated the three capability designs as the complete, concrete design: `employee-records`, `performance-management`, and `project-assignments` `design.json` now hold every entity as stored (5 entities: tables, columns, types, keys, checks, foreign keys, labels), every operation as carried out (inputs, outputs, locks, the rules enforced with where and the refusal, failures, and a reason where a choice needs one), all 5 use cases, and all 14 pages of the page set. Each element links the requirement it realizes.
+- Kept the existing decisions: the unique columns, the Employee locks on Employee update and assignment creation, the storage names (as the migration has them), and the page-set pages. The Entity Design Markdown files were moved into the designs' `operations` and deleted.
+- `mde authorization`: unchanged from the 5 use cases.
+- Checked: each design against `capability-design.schema.json`; every attribute, to-one relationship, operation, Display label, use case (actors and invoked operations), and page-set page against the requirements, and every link; the Design check (tools 0.3.191): no problems; the Schema check against the database: 5 entities agree.
+- Findings F-003 (two stale labels and two operation names in the previous designs, resolved) and F-004 (inline business rules have no id to link to, open).
+
+## Feature checks written as steps - 2026-10-16 UTC
+
+Method `0.3.120+design-json.2` (local, as MDE 0.3.123): the seven Complete design in JSON Checks are tagged with their Target and route and written as steps. `mde check` (tools 0.3.192): 7 run, 7 passed (application-design 5, persistence-design 1 against the database, ui-design 1); 89 other Checks have no route yet. Report: `evidence/checks/feature-checks.md`. `mde verify` runs them too, as application-design's `feature-checks` row, which this Goal leaves out, so it is not graded here.
+
+## Design, Features, Use cases, and Schema measured by the Features' checks - 2026-10-16 UTC
+
+Method `0.3.120+design-json.3` (local, as MDE 0.3.124), tools 0.3.193. `mde check`: 14 checks run, 13 passed, 1 not applicable (`features-proven`: no backend detected, F-005); 1 Check proved by lint, 87 without a route yet. The old Design, Features, Schema, and Use cases checks agreed with these on this application before they were removed from the tools.
+
+## Every Check routed, every Evidence row from the Features' checks - 2026-10-16 UTC
+
+Method `0.3.120+design-json.4` (local, as MDE 0.3.125), tools 0.3.194. `mde check`: 104 Checks (62 check, 12 lint, 7 test, 23 ask), none unproved: 39 passed, 5 partial, 47 missing, 10 failed, 2 not applicable. The missing are mostly the 23 `ask` Checks (no judgment recorded yet in `evidence/checks/answers.json`) and the 12 `lint` Checks (this application declares no `mde:lint` and writes no `evidence/tests/lint.sarif`). The failed are the gaps the Evidence already showed: business rules without `@rule:` scenarios, entities whose writes no test reads back, readiness logs, `.env` keys not in `.env.example`, pages not reported. Next for this application: an `mde:lint` script with rules tagged `mde:<check>`, and the `ask` judgments.

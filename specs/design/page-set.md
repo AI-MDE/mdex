@@ -13,7 +13,7 @@ All routes are relative to the configured base path. Home is one route with a la
 
 ### Home
 
-`/` — Role-specific use-case launchers. Roles: All three roles. Links: [Employees](#employees) (browse employees), [Performance reviews](#reviews) (browse reviews), [Clients](#clients) (browse clients), [Projects](#projects) (browse projects), [Establish employee record](#establish) (establish employee), [Correct employee details](#correct) (correct details), [Record performance discussion](#discuss) (record discussion), [Prepare client project](#prepare) (prepare project), [Assign employee to project](#assign) (assign employee).
+`/` — Role-specific dashboards (Dashboard canvas), each with three Critical Success Factor panels and its use-case launcher. Roles: All three roles. Links: [Employees](#employees) (browse employees), [Performance reviews](#reviews) (browse reviews), [Clients](#clients) (browse clients), [Projects](#projects) (browse projects), [Establish employee record](#establish) (establish employee), [Correct employee details](#correct) (correct details), [Record performance discussion](#discuss) (record discussion), [Prepare client project](#prepare) (prepare project), [Assign employee to project](#assign) (assign employee).
 
 <a id="employees"></a>
 
@@ -96,3 +96,11 @@ All routes are relative to the configured base path. Home is one route with a la
 ## Source
 
 [Requirements and use cases](../requirements/domain.md) define the business behavior; [authorization](authorization.json) supplies grants. [Navigation](diagrams/navigation.md) draws this page set.
+
+## Dashboard measures and drill-down
+
+The role Specs own measures, targets, populations and actions: [HR Administrator](../requirements/roles/hr-administrator.md#critical-success-factors), [People Manager](../requirements/roles/people-manager.md#critical-success-factors), [Project Coordinator](../requirements/roles/project-coordinator.md#critical-success-factors). Panels follow their order. Each shows qualifying/eligible records, percentage against 100%, and textual On target / At risk / Missed, or No applicable records. Refresh reloads authorized data; errors never render zero measures. The snapshot uses today's UTC date. No historical trend is shown: this slice stores no historical snapshots or edit history.
+
+Home is the default after role selection; only that role's factors are shown. Each panel links to a filtered attention list and its corrective workflow. Each attention row opens its record and a workflow with that exact employee/project preselected; no arbitrary record is selected. Empty lists explicitly say no records need attention.
+
+Employee attention filters: `/employees?factor=employee-identity`, `employee-contact`, `employee-role` for HR; `discussion-recency`, `discussion-strengths`, `discussion-development` for managers. Project attention filters: `/projects?factor=delivery-today`, `starts-week`, `starts-month` for coordinators. Query parameters refine existing list routes. Unknown or other-role filters are refused. Clear filter restores the full authorized list.

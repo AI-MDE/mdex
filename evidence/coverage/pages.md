@@ -55,6 +55,8 @@ Nothing is deferred: everything the Specs state is in scope. The application doe
 
 Browser tests outside the end-to-end scenarios (a Playwright suite); tagged with a use case (`@<use-case>`), one walks it.
 
+- ✅ Role dashboards expose measures, filtered records and the selected corrective action (no use-case tag)
+- ✅ Dashboard loading errors never masquerade as empty or successful measures and retry recovers (no use-case tag)
 - ✅ Every page opens and all five workflows are usable (no use-case tag)
 - ✅ Refusal preserves input, role routes deny access, and mobile navigation fits (no use-case tag)
 

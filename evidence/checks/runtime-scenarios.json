@@ -22,7 +22,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 9580255500
+              "duration": 18896084400
             }
           }
         ]
@@ -45,7 +45,46 @@
             "line": 11,
             "result": {
               "status": "passed",
-              "duration": 18468000000
+              "duration": 43849000000
+            }
+          }
+        ]
+      },
+      {
+        "name": "All five business workflows execute through the browser and persist through the API",
+        "line": 14,
+        "type": "scenario",
+        "keyword": "Scenario",
+        "tags": [
+          {
+            "name": "@establish-employee-record",
+            "line": 13
+          },
+          {
+            "name": "@correct-employee-details",
+            "line": 13
+          },
+          {
+            "name": "@record-performance-discussion",
+            "line": 13
+          },
+          {
+            "name": "@prepare-client-project",
+            "line": 13
+          },
+          {
+            "name": "@assign-employee-to-project",
+            "line": 13
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Then ",
+            "name": "the browser workflow scenario and API persistence scenario both pass in the current regression run",
+            "line": 15,
+            "result": {
+              "status": "passed",
+              "duration": 43851000000
             }
           }
         ]

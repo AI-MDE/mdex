@@ -10,7 +10,7 @@ flowchart LR
   hr([HR Administrator]) --> home
   manager([People Manager]) --> home
   coordinator([Project Coordinator]) --> home
-  home["Home"]
+  home["Home: role dashboard and launcher"]
   click home "../page-set.md#home"
   employees["Employees"]
   click employees "../page-set.md#employees"
@@ -38,11 +38,14 @@ flowchart LR
   click prepare "../page-set.md#prepare"
   assign["Assign employee to project"]
   click assign "../page-set.md#assign"
-  home -->|Browse employees| employees
+  home -->|Employee CSF attention or browse| employees
   home -->|Browse reviews| reviews
   home -->|Browse clients| clients
-  home -->|Browse projects| projects
+  home -->|Project CSF attention or browse| projects
   employees -->|Open employee| employee
+  employees -->|HR attention: correct selected record| correct
+  employees -->|Manager attention: discuss selected employee| discuss
+  projects -->|Coordinator attention: assign selected project| assign
   reviews -->|Open review| review
   clients -->|Open client| client
   projects -->|Open project| project
@@ -69,4 +72,4 @@ flowchart LR
 
 ## Reading
 
-The shared Home renders each role's launchers. Links appear only when authorized; arrows between related records do not grant access. The [page set](../page-set.md) owns every node. Forms return to their origin on cancellation and stay on the form on refusal. A shared Home link is available from every page.
+The shared Home renders only the selected role's CSF panels and launchers. Panel links open attention lists with record-specific corrective actions. Links appear only when authorized; arrows between related records do not grant access. The [page set](../page-set.md) owns every node. Forms return to their origin on cancellation and stay on the form on refusal. A shared Home link is available from every page.

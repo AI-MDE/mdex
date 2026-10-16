@@ -1,7 +1,7 @@
 # mde:build
 # command: npm run mde:build
-# cwd: C:\mde\ws\sample\HRProto
-# exit: 0  time: 12.2s  at: 2026-10-15T16:11:26.453Z
+# cwd: C:\mde\ws\samples\HR-Prototype
+# exit: 0  time: 42.4s  at: 2026-10-16T01:53:23.501Z
 
 
 > hrproto@0.1.0 mde:build
@@ -109,7 +109,7 @@ dist/assets/IBMPlexSerif-SemiBoldItalic-Latin1-CiJDESOc.woff2       25.93 kB
 dist/assets/IBMPlexSerif-SemiBoldItalic-Cyrillic-Bssk48wx.woff2     26.77 kB
 dist/assets/index-BtsFs7Hx.css                                   1,211.86 kB │ gzip: 115.50 kB
 dist/assets/index-tBJ2Ajs4.js                                      371.89 kB │ gzip: 117.10 kB
-✓ built in 9.89s
+✓ built in 39.08s
 Built and typechecked NestJS backend and React frontend.
 DEPRECATION WARNING [if-function]: The Sass if() syntax is deprecated in favor of the modern CSS syntax.
 

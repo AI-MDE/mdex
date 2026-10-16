@@ -1,0 +1,38 @@
+{
+  "at": "2026-10-16T01:50:39.331Z",
+  "restartLog": "HR-Prototype start 2026-10-16T01:49:18.852Z\nStopping HR-Prototype process 29388\nCreating database if absent, applying migrations and loading fictional seed.\n{\"application\":\"HR-Prototype\",\"status\":\"healthy\",\"dependencies\":{\"database\":{\"status\":\"healthy\",\"name\":\"hrproto\"}}}\nReady: http://127.0.0.1:5173/hrproto/\nexit 0\n",
+  "/hrproto/": {
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "sample": "<!doctype html><html lang=\"en\"><head><meta charset=\"UTF-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"/><meta name=\"theme-color\" content=\"#161616\"/><title>HR-Prototype · People & projects</title>  <script type=\"module\" cros"
+  },
+  "/hrproto/employees": {
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "sample": "<!doctype html><html lang=\"en\"><head><meta charset=\"UTF-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"/><meta name=\"theme-color\" content=\"#161616\"/><title>HR-Prototype · People & projects</title>  <script type=\"module\" cros"
+  },
+  "/hrproto/api/health": {
+    "status": 200,
+    "contentType": "application/json; charset=utf-8",
+    "sample": "{\"application\":\"HR-Prototype\",\"status\":\"healthy\",\"dependencies\":{\"database\":{\"status\":\"healthy\",\"name\":\"hrproto\"}}}"
+  },
+  "employeeRead": {
+    "status": 200,
+    "count": 4,
+    "employeeNumbers": [
+      "EMP-001",
+      "EMP-002",
+      "EMP-003",
+      "EMP-004"
+    ]
+  },
+  "devLaunch": {
+    "command": "npm --prefix app run dev",
+    "exit": 1,
+    "observed": "Error: Port 5173 is already in use"
+  },
+  "browser": {
+    "available": false,
+    "observation": "cua.getState() returned apps: [], browsers: []"
+  }
+}

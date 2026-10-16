@@ -3,7 +3,7 @@
     {
       "name": "backend",
       "output": "app/dist",
-      "files": 4
+      "files": 5
     },
     {
       "name": "frontend",

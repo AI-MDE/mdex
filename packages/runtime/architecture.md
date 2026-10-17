@@ -82,3 +82,15 @@ The caller is named by `x-actor` and `x-role`; `x-mde-bypass-authorization: 1` i
 
 - `test/contract/`: the HTTP contract (`SCENARIOS.md`): what callers rely on, and the defects the rewrite fixed.
 - `test/*.test.js`: the model loader (entity Markdown, Relationships tables, use cases, capabilities, missing folders), authorization, the seed, the JSON store.
+
+## Proposed lifecycle contract — not yet implemented
+
+The consolidated architectural specification is [docs/runtime-lifecycle.md](../../docs/runtime-lifecycle.md). It supersedes informal lifecycle proposals for the purpose of review, **but does not claim that the runtime currently implements the new hooks**.
+
+- **Application lifecycle:** load and validate design, resolve EntityClasses, construct components, check persistence compatibility, start adapters.
+- **Transaction lifecycle:** the Application coordinates one outer `beforeTransaction → begin → entity operations → beforeCommit → commit → afterCommit → afterTransaction`. On failure: rollback, `afterRollback`, `afterTransaction`. Nested savepoints do not repeat outer hooks.
+- **Query lifecycle:** mandatory authorization and visibility policy, then awaited `EntityClass.beforeQuery` with only additive restrictions, then Store access. Every application-level read path must use it, including single-record, count and related-record reads.
+- **Write lifecycle:** build candidate, apply permitted pre-write transformations, then validate the **final candidate** (required fields, types, references, rules and Features), persist atomically, then in-transaction entity after-hooks. Notifications happen after commit.
+- **Ownership:** mandatory validation and authorization stay in the Engine; entity overrides extend but never bypass them. Feature hooks remain supported, with deterministic ordering.
+
+**Current implementation differences:** `engine.ts` checks required values in `doCreate` and on supplied `doUpdate` patch values before running Feature pre-write hooks. The runtime currently defines Feature `beforeCreate/Update/Delete/Transition` methods and uses `store.transaction()`; a base EntityClass lifecycle, `beforeQuery`, and named Application transaction hooks are still proposed. Existing read paths and rule-method Store reads do not yet share the proposed interception point.

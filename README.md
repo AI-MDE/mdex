@@ -23,8 +23,39 @@ await startRuntime({ project: "path/to/app", port: 3092, methodDir: "path/to/mde
 | `@ai-mde/runtime/server` | `startRuntime`, the runtime on its own port |
 | `@ai-mde/runtime/json-schema` | `validateJson` |
 | `@ai-mde/runtime/model-types` | the model's types |
+| `@ai-mde/runtime/testing` | `runScenarios`: an application's Gherkin scenarios, in the generic steps, against its runtime; the `mdex-scenarios` command |
 
 The Method's schema and Feature catalog come from the application's own Method copy (`<project>/method/`), else from `methodDir`.
+
+## Scenarios
+
+An application writes its business-rule scenarios in Gherkin, in the generic steps the runtime gives (`src/testing/steps.ts`), in `app/tests/features/*.feature`:
+
+```gherkin
+@rule:assignment-commitment
+Scenario: Adding 1% on a day already allocated 100% is refused
+  Given these ProjectAssignments exist:
+    | responsibility | startDate  | endDate    | allocationPercent | assigns   | belongsTo |
+    | Research       | 2026-03-01 | 2026-03-31 | 100               | Maya Chen | Rollout   |
+  When the projectCoordinator creates a ProjectAssignment:
+    | responsibility | startDate  | endDate    | allocationPercent | assigns   | belongsTo |
+    | Review         | 2026-03-15 | 2026-03-15 | 1                 | Maya Chen | Atlas     |
+  Then it is refused 422 by rule assignment-commitment
+```
+
+`mdex-scenarios [project]` runs them:
+- each scenario on an empty store of its own: in memory, and, when the application's `.env` names a database, again on a database made from its migrations and dropped after;
+- seeded records are made as the system, and actions go through the API as the role named;
+- it writes a Cucumber JSON report (`evidence/tests/scenarios.json`) and the runtime's log for the run (`evidence/tests/logs/scenarios.log`), and exits 1 when a scenario fails.
+
+The steps:
+- `these <Entities> exist:`;
+- `the <role> creates a <Entity>:`, `updates the <Entity> "<label>":`, `deletes the <Entity> "<label>"`, `runs <operation> on the <Entity> "<label>"`;
+- `it is accepted`;
+- `it is refused [<status>] [as forbidden|not found|a conflict|a duplicate|invalid] [by rule <id>]`;
+- `the <Entity> "<label>" has:`, `there are <n> <Entities>`.
+
+Columns are attribute names or titles. A reference is its record's label or id, and a role is its id or title.
 
 ## Develop
 

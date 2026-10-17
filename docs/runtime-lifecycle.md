@@ -210,3 +210,82 @@ No hook is allowed to bypass mandatory invariants. Hooks must have deterministic
 ## 8. Architectural decision
 
 **Choose guaranteed awaited EntityClass methods for behavior interception.** Keep mandatory checks in Engine; use Application-level methods for transaction lifecycle; reserve events for notifications/integration. All entry points converge on the same query and command pipeline. This document deliberately specifies *where* hooks fire and what they guarantee, not SQL or transport plumbing.
+
+## 9. Final design: Feature-owned dynamic handler registration (MDEX realization)
+
+This section **supersedes the earlier suggestion that the loader statically maps Features to lifecycle events or that EntityClass inheritance is the sole extension mechanism**. The portable contract is maintained in [MDE](https://github.com/AI-MDE/mde/blob/docs/portable-lifecycle-contract/docs/portable-application-lifecycle.md); this section specifies only the **MDEX realization**.
+
+**At entity initialization:**
+1. Entity Loader creates a runtime entity object with an initially empty, private lifecycle handler table.
+2. Loader resolves the entity's **enabled Features** from the executable model, along with runtime implementations and configuration.
+3. Loader calls **each enabled Feature's `initialize(entity, config)`** exactly once for that entity. This is the only registration orchestration the loader knows.
+4. Each Feature calls `entity.addHandler(event, callback, options?)` for the specific lifecycle points it requires. There is **no loader-owned Feature-to-event mapping**.
+5. Application EntityClass behavior may register through the same `addHandler` interface, if provided. Base EntityClass and Feature realizations share one runtime dispatch system.
+6. After initialization, validate supported event names, order/constraints, and freeze the handler table for request processing. No partial entity initialization becomes visible.
+
+```ts
+// Illustrative interface: API not yet implemented
+interface RuntimeEntity {
+  addHandler(
+    point: LifecyclePoint,
+    callback: (ctx: LifecycleContext) => Promise<void> | void,
+    options?: { priority?: number; owner?: string },
+  ): void;
+  executeHandlers(point: LifecyclePoint, ctx: LifecycleContext): Promise<void>;
+}
+
+class AuditFeature {
+  initialize(entity: RuntimeEntity) {
+    entity.addHandler("beforeCreate", ctx => this.beforeCreate(ctx), { owner: "audit" });
+    entity.addHandler("beforeUpdate", ctx => this.beforeUpdate(ctx), { owner: "audit" });
+    entity.addHandler("beforeDelete", ctx => this.beforeDelete(ctx), { owner: "audit" });
+  }
+}
+
+async function loadEntity(definition, enabledFeatures) {
+  const entity = new RuntimeEntityImplementation(definition);
+  for (const feature of enabledFeatures) await feature.initialize(entity);
+  entity.sealHandlers();
+  return entity;
+}
+```
+
+**At execution:** the Engine calls `await entity.executeHandlers("beforeQuery", ctx)`, etc., at the defined lifecycle boundaries; dispatch is a direct iteration over cached function references. No Feature discovery, reflection, or policy lookup is required for handler *registration* on each request. Callbacks are awaited, ordered, and can reject within the transaction.
+
+**Critical distinction:** registration is fully dynamic; execution points are deliberately **fixed and guaranteed** by the Engine. Feature registration must not be the only way required-field validation, mandatory authorization, or transaction guarantees happen. In particular, security predicates must be irrevocably composed with any Feature-contributed query restrictions.
+
+**Scopes:** entity handlers live on runtime entity objects; outer transaction handlers belong to the Application instance and use the same conceptual `addHandler/executeHandlers` mechanism with a different owner and frequency. The application-level Feature may initialize its handlers at Application construction. Handler lists belong to runtime state, **not persisted design metadata**.
+
+**Determinism:** preserve stable Feature order by model/registry order plus optional explicit priority; make dependencies/order conflicts startup errors. Each callback receives the entity-specific configuration and its own identity for diagnostics. A Feature that holds mutable request state must place it in `LifecycleContext` rather than on a singleton handler instance. Document error propagation and post-commit exception handling separately.
+
+## 10. NestJS realization (same portable contract)
+
+NestJS does **not** require the MDEX runtime's entity loader or a shared MDEX superclass. MDE generates an application service/query pipeline that invokes lifecycle hooks through Nest providers. The providers can register callbacks in a generated registry or be composed explicitly by dependency injection. The precise mechanism may differ, but **the lifecycle sequence, authorization guarantees, validation order, transaction timing and acceptance tests are identical**.
+
+```text
+NestJS HTTP controller / scheduled job / process handler
+                  ↓
+         Application service
+                  ↓
+       Trusted execution context
+                  ↓
+      BeforeQuery / write pipeline
+        (Nest provider handlers)
+                  ↓
+     Domain validation + policy
+                  ↓
+       Repository / unit of work
+                  ↓
+              Database
+```
+
+Use Nest guards/pipes/interceptors when helpful for inbound HTTP validation/authentication, but **not as the sole enforcement point**: those are not automatically executed for internal calls, scheduled jobs or process callbacks. `beforeQuery` must occur at the common service/repository access boundary. Required-field checks must run against the final candidate regardless of whether a controller invoked the service.
+
+**MDE Method separation:** [technology-independent lifecycle contract](https://github.com/AI-MDE/mde/blob/docs/portable-lifecycle-contract/docs/portable-application-lifecycle.md) defines **what** must occur. MDEX describes a dynamic runtime handler table; NestJS documentation describes generated framework providers. Feature requirements are portable, Feature implementations are stack-specific.
+
+## 11. Revised decision and follow-up
+
+- **Decided for documentation:** Feature-owned `initialize(entity)` registers only needed handlers through `entity.addHandler`; Engine dispatches cached lists at lifecycle points.
+- **Retained:** mandatory Engine validation/authorization and Application transaction coordinator; deterministic execution and rollback semantics.
+- **Not yet implemented:** MDEX `addHandler` runtime API, EntityClass lifecycle dispatch, query interception, application transaction callbacks.
+- **Next:** review portable contract and runtime realization together; then implement and verify using HR-Prototype X on JSON and PostgreSQL.

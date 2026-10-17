@@ -22,11 +22,14 @@
       "projectCoordinator"
     ]
   },
-  "Client contact": {
+  "ClientContact": {
     "create": [
       "projectCoordinator"
     ],
     "read": [
+      "projectCoordinator"
+    ],
+    "update": [
       "projectCoordinator"
     ]
   },

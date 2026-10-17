@@ -14,6 +14,7 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `application-design-aspect-realization/features-proven` | application-design | ◻️ not-applicable: not applicable: the application has a backend |
 | `complete-design-json/design-valid` | application-design | ✅ passed |
 | `complete-design-json/design-complete` | application-design | ✅ passed |
+| `complete-design-json/design-meaning` | application-design | ✅ passed |
 | `complete-design-json/design-realizes` | application-design | ✅ passed |
 | `complete-design-json/design-labels-states` | application-design | ✅ passed |
 | `complete-design-json/design-use-cases` | application-design | ✅ passed |
@@ -37,11 +38,11 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `business-requirements-use-case/use-cases-real` | business-requirements | ✅ passed |
 | `okf-compliance/okf-requirements` | business-requirements | ✅ passed: 30 files conform |
 | `dev-setup-readiness-logs/readiness-logs-present` | dev-setup | ❌ failed: env-check.log: missing `env-check.log`: nothing proves configuration resolved; db-connect.log: missing `db-connect.log`: nothing proves the database is reachable; smoke.log: missing `smoke.log`: nothing proves the smoke test passed; teardown.log: missing `teardown.log`: nothing proves what was started was stopped |
-| `env-contract/env-declares-source` | dev-setup | ✅ passed: SERVER_SOURCE=api, API_BASE=/hrproto/api |
+| `env-contract/env-declares-source` | dev-setup | ✅ passed: SERVER_SOURCE=runtime, API_BASE=/hrproto/api |
 | `env-contract/config-declared` | dev-setup | ✅ passed: from .env, listed in .env.example |
 | `user-guide/guides-written` | documentation | 🟡 partial: the user-guide is not written yet (app/docs/user-guide.md); the admin-guide is not written yet (app/docs/admin-guide.md) |
 | `runnable-migrate-seed/migrations-run` | persistence | ✅ passed: The last run passed |
-| `runnable-migrate-seed/seed-covers-entities` | persistence | ✅ passed: Every entity seeded, 2026-10-16T23:32:39.656Z |
+| `runnable-migrate-seed/seed-covers-entities` | persistence | ✅ passed: Every entity seeded, 2026-10-17T09:42:46.166Z |
 | `complete-design-json/design-storage` | persistence-design | ✅ passed |
 | `persistence-design-rules/database-matches-mapping` | persistence-design | ✅ passed |
 | `persistence-design-rules/physical-model-drawn` | persistence-design | 🟡 partial: Physical data model of all tables is not delivered (specs/design/diagrams/pdm.md) |
@@ -49,8 +50,8 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `prototype/authorization-current` | prototype | ✅ passed |
 | `app-runtime-scripts/roles-declared` | run-app | ✅ passed: 5 roles declared |
 | `app-start-contract/start-logged` | run-app | ✅ passed: started; health names the application and its dependencies |
-| `build-and-regression/build-log-present` | run-app | ➖ missing: not run: `mde verify` runs `mde:build` |
-| `build-and-regression/test-log-present` | run-app | ➖ missing: not run: `mde verify` runs `mde:test` |
+| `build-and-regression/build-log-present` | run-app | ✅ passed: exit 0, 33.2s · built backend (app/dist, 5 files), frontend (app/frontend/dist, 93 files) |
+| `build-and-regression/test-log-present` | run-app | ✅ passed: only ui (exit 0, 20.9s), for prototype · 10 of 10 tests passed (api) · 4 of 4 tests passed (browser) |
 | `capability-vertical-slices/slices-live` | server | ➖ missing: no backend source yet |
 | `stack-conformant-source/stack-dependencies` | server | ➖ missing: no backend source yet |
 | `coverage-threshold/backend-exercised` | testing | ➖ missing: not measured (want 80%) |

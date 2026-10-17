@@ -4,6 +4,7 @@
   "mde:install":"npm --prefix app run mde:install",
   "mde:build":"npm --prefix app run mde:build",
   "mde:test":"npm --prefix app run mde:test",
+  "mde:test:ui":"npm --prefix app run mde:test:ui",
   "mde:start":"npm --prefix app run mde:start",
   "mde:stop":"npm --prefix app run mde:stop",
   "mde:health":"npm --prefix app run mde:health"

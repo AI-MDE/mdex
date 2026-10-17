@@ -10,6 +10,7 @@
     "mde:stop": "node scripts/runtime.mjs stop",
     "mde:health": "node scripts/runtime.mjs health",
     "mde:test": "node scripts/test.mjs",
+    "mde:test:ui": "playwright test",
     "db:create": "node scripts/database.mjs create",
     "migrate": "node scripts/database.mjs migrate",
     "seed": "node scripts/database.mjs seed",

@@ -2,7 +2,7 @@
   "config": {
     "argv": [
       "C:\\Program Files\\nodejs\\node.exe",
-      "C:\\mde\\ws\\samples\\HR-Prototype\\app\\node_modules\\playwright\\cli.js",
+      "C:\\mde\\ws\\samples\\HR-Prototype\\app\\node_modules\\@playwright\\test\\cli.js",
       "test"
     ],
     "configFile": "C:\\mde\\ws\\samples\\HR-Prototype\\app\\playwright.config.ts",
@@ -117,12 +117,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2541,
+                  "duration": 3879,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-16T23:32:50.962Z",
+                  "startTime": "2026-10-17T09:44:07.198Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -151,12 +151,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1329,
+                  "duration": 1356,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-16T23:32:53.979Z",
+                  "startTime": "2026-10-17T09:44:11.395Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -193,12 +193,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 8772,
+                  "duration": 6540,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-16T23:32:55.535Z",
+                  "startTime": "2026-10-17T09:44:12.850Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -227,12 +227,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3178,
+                  "duration": 2975,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-16T23:33:04.351Z",
+                  "startTime": "2026-10-17T09:44:19.415Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -250,8 +250,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-16T23:32:49.880Z",
-    "duration": 18207.577999999998,
+    "startTime": "2026-10-17T09:44:06.436Z",
+    "duration": 16388.621000000003,
     "expected": 4,
     "skipped": 0,
     "unexpected": 0,

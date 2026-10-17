@@ -31,10 +31,11 @@ test('Role dashboards expose measures, filtered records and the selected correct
 
 test('Dashboard loading errors never masquerade as empty or successful measures and retry recovers',async({page})=>{
  await page.goto('./');
- await page.route('**/records/Employee',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'Dashboard data unavailable'})}));
+ const employeeRead = /\/(?:records|api)\/Employee(?:\?.*)?$/;
+ await page.route(employeeRead,route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'Dashboard data unavailable'})}));
  await page.getByRole('button',{name:/HR Administrator/}).click();
  await expect(page.getByText('Dashboard data unavailable',{exact:true})).toBeVisible();
  await expect(page.locator('.factor-panel')).toHaveCount(0);
- await page.unroute('**/records/Employee');await page.getByRole('button',{name:'Retry loading'}).click();
+ await page.unroute(employeeRead);await page.getByRole('button',{name:'Retry loading'}).click();
  await expect(page.locator('.factor-panel')).toHaveCount(3);
 });

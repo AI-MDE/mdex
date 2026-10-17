@@ -2,6 +2,20 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-17 — 0.3.134 — The runtime is its own server, on JSON or the application's database.
+
+- [Prototype](targets/app/prototype.md) and the [mde-runtime stack](stacks/mde-runtime.yaml): the MDE runtime is its own server, separate from the Workbench. It runs as `mde runtime` for one application, on its own port (`MDE_RUNTIME_PORT`, default 3092), and `mde:start` starts it with the application. Its store is chosen in `.env`: `MDE_PERSISTENCE=json` (`app/data/data.json`, the default) or `postgres` (the application's own database, in the tables and columns its design names).
+- [Configuration](features/server/env-contract.md): `SERVER_SOURCE` is `api` or `runtime`, whether or not the application has its own backend, because the one data-access module serves both and `.env` alone chooses. The Server source check (`env-declares-source`) now asks only that. The lint `frontend-reads-own-api` asks that no frontend code but the data-access module call either source. Before, an application with its own backend had to be on `api`.
+
+2026-10-17 — 0.3.133 — The runtime has one API: `/api`.
+
+- [Prototype](targets/app/prototype.md) and the [mde-runtime stack](stacks/mde-runtime.yaml): an application reads and changes records at `/api/<entity>[/<id>]`, and runs operations at `/api/<entity>/<operation>`. A read gives each record its references' display labels (`_labels`). `/data/<entity>` is gone.
+
+2026-10-17 — 0.3.132 — One data-access module for both sources; `.env` alone switches.
+
+- [Configured data sources](features/prototyping/data-source-switch.md): the pages' data-access module serves both the MDE runtime and the application's own backend, and `SERVER_SOURCE` in `.env` chooses between them. The module reads the choice when the application starts, from the server, not built into the pages, so switching is a change to `.env` and a restart. It maps the runtime's paths, `folder`, role header and field names (the design's) to what the pages use. Before, the module was replaced when the application got its own backend, so going back to the runtime meant rewriting it.
+- [Prototype](targets/app/prototype.md) and the [mde-runtime stack](stacks/mde-runtime.yaml): the runtime keeps its log in `app/logs/runtime.log`, with each request, operation, and refusal (with its code and rule).
+
 2026-10-17 — 0.3.131 — App Class is now Entity Class.
 
 - The concept is renamed [Entity Class](metamodel/design/entity-class.md) (`metamodel/design/entity-class.md`, formerly `app-class.md`): it holds one entity's functions, for the rules of that entity no condition can say. It still lives in `app/classes/<Entity>.ts`. The [mde-runtime stack](stacks/mde-runtime.yaml)'s key is `entity-classes`.

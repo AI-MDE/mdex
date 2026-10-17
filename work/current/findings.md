@@ -29,6 +29,10 @@ Per the Method's one-fix rule, stopped after the repeated unresolved check. No C
 
 The official update and full verification reproduce the result-mapping gap. `mde check` and [feature-checks](../../evidence/checks/feature-checks.md) pass `complete-design-json/design-pages` and `business-requirements-use-case/use-cases-real`; full `mde verify` lists both as not-run. The routed `ui-design-operation-coverage/use-cases-proven` now executes but fails for seven missing business-rule scenario tags; full verification still calls that Check not-run. Thus the issue is broader than the original missing use-case tags, which were repaired. No evidence file or Check was modified to force a pass. Existing repeated-check stop remains in effect; UI-design stays in progress and the requirements verification stamp must not be manufactured.
 
+### F-002 update - Method 0.3.134 / 2026-10-17
+
+Current and targeted verification still report the named design-pages, use-cases-real and operation-coverage gaps above. Targeted prototype verification also reports authorization-current as not-run, although the routed feature check passes and `mde authorization --check` confirms all five use cases. The repeated result-mapping failure remains blocking for a complete verification claim; no Target was marked completed or verified manually. The application-design Target remains left out, but its schema, completeness, meaning and reference diagnostics pass. See [feature checks](../../evidence/checks/feature-checks.md). No full Evidence Package or new audit was produced during this update.
+
 ## F-003
 
 Design regeneration to the complete JSON design (Method `0.3.120+design-json.1`, branch `design-json`), 2026-10-16 UTC. Non-blocking. Disposition: Resolved in the design.

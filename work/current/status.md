@@ -135,3 +135,25 @@ User requested `mde verify` during reconciliation. Final full run completed at 2
 - Broad diagnostics also identify the absent physical data-model diagram (14/15 diagrams), readiness logs, page inventory, database readback traces and untagged rules. These primarily belong to left-out Targets and are not silently adopted as new Goal scope. No lint/ask results were invented for those Targets. Existing F-001, F-004 and F-005 remain as documented.
 
 Method update is reconciled to 0.3.125; requested verification and scoped audit are finished with the above limitations. The running prototype remains available. Resolve/review F-002 and independently exercise the CSF dashboard concern before claiming complete verification; the Goal is not marked achieved.
+
+## Official Method reconciliation - 2026-10-17
+
+Method files moved from the local 0.3.135 copy to the installed official 0.3.134. The last recorded reconciliation was 0.3.125. `mde update-app` updated four upstream files; merged CHANGELOG.md by adding the missing official 0.3.132-0.3.134 entries and metamodel/index.md by replacing its stale App Class link with Entity Class. Neither conflict contained deliberate application behavior to preserve. Kept the existing design regeneration, Entity Class and dual-source runtime implementation. A second update reported Already up to date and removed the resolved reports/copies.
+
+Reviewed each change since 0.3.125:
+
+- 0.3.126: verification and audit are separate. This update ran verification only; existing audits remain historical.
+- 0.3.127: the previously regenerated designs already carry compiled meaning and rules. Schema, completeness, meaning, references, labels and use-case checks pass. Authorization includes role metadata and is current with five use cases.
+- 0.3.128: assignment-commitment is designed on ProjectAssignment in project-assignments, where it is evaluated.
+- 0.3.129-0.3.131: existing designs retain executable conditions/uniqueness rules and the ProjectAssignment Entity Class for the cross-record allocation rule. Updated the stale concept index link; no business rule or implementation was removed.
+- 0.3.132: retained frontend/src/data.ts as the single module for API/runtime access, with config.json selecting the source at startup. Added a dedicated mde:test:ui command and made the dashboard error/retry scenario intercept both sources' employee endpoints. The full regression remains an API/PostgreSQL suite; the UI suite runs on either source.
+- 0.3.133: existing runtime calls already use /api/<Entity>, not /data routes.
+- 0.3.134: existing startup already launches the separate runtime, with JSON/PostgreSQL selected by configuration. Added the optional MDE_RUNTIME_URL and MDE_PROJECT settings to .env.example and documented startup, storage and logs. The configuration declaration check now passes. Private .env was not edited.
+
+Verification: repeated mde verify --current remains Partial under existing F-002. Targeted business-requirements is Partial because use-cases-real is reported not-run despite its routed check passing. Targeted application-design says Not kept, preserving the approved Goal. Targeted prototype also reports authorization-current not-run despite its routed check and direct authorization check passing. Recorded this mapping discrepancy in F-002; no check was weakened and no completion/verification stamps were manufactured.
+
+The initial runtime-mode full suite passed 5 unit/provisioning tests and 3 browser tests, skipped 5 API tests after its API-only session setup failed, and failed the browser error-injection scenario because it intercepted only the API path. Corrected that scenario for both paths. Explicit API-mode regression then passed both builds and all 14 tests (10 Vitest, 4 browser). Restored the original runtime/PostgreSQL source and confirmed healthy startup on http://127.0.0.1:5173/hrproto/; runtime browser verification follows below. The API-mode override was process-local.
+
+Method reconciled to 0.3.134. Goal, Strategy, selected Targets, business policy and existing application data were preserved. Reconciliation records review of all entries, not a claim that the known verification gaps are resolved. No new audit or full Evidence Package was requested or produced.
+
+Final runtime check: mde verify --target prototype rebuilt successfully and ran only the UI suite; all four browser tests passed against the restored runtime/PostgreSQL source, including all five workflows and the repaired error/retry scenario. Its summary also displays the retained prior API result; those 10 tests were executed in the separate API run, not rerun in runtime mode. Prototype verdict remains Partial due to the authorization result mapping in F-002. Source/configuration edits pass git diff --check. No Goal achievement is claimed.

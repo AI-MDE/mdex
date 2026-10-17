@@ -1,5 +1,5 @@
 {
-  "version": "0.3.135",
+  "version": "0.3.134",
   "files": {
     "architecture/api.md": "4f5668cdca5f89592a60dbfdeff7cb97125b8140ded3914abb03f53e9e3af16e",
     "architecture/business-events.md": "17626e82be57e00101e88d5acd1025f23573f27642b6a7cb056da3365e1b09e3",
@@ -107,7 +107,7 @@
     "features/persistence/schema-from-entities.md": "2cb0cd34a15faf566067d6f89da28b6f8dfdb8bf43879f5950eb040aa020d428",
     "features/persistence/storage-view-model.md": "806712a30dd18790f0dee0177d1b504ffbd3638decdd4cfa7e826b2e16acb74e",
     "features/persistence/versioned-migrations.md": "eeead7190e3c1c67f26641248c28759ec609cfe751ceb700877f8c8f598c6259",
-    "features/prototype/prototype.md": "a4eca426c68fb26522bbc6b4d15f82bb458947bcb26762839d49efa208f23d06",
+    "features/prototype/prototype.md": "50c302005ca253f5457fe2f318498ff17deee93a18939ac317515d99dff1a822",
     "features/prototyping/data-source-switch.md": "25761bea711e38a0381c6d1948e450e5fc59fccbe7b4637e041f58e73a666ec4",
     "features/prototyping/guided-workflows.md": "07ee82dfdcb65c2daaa659a1d74d35c0cb22dbd7562ed3489162319d673b7559",
     "features/prototyping/model-derived-data-pipeline.md": "b2d59c18dcfc3dffc40751ca64a73d5b2cbcbb27e8e236988ec3a295e3a18bc9",
@@ -275,7 +275,7 @@
     "scripts/features-report.mjs": "ca4987dd587e1e43172aa87bb710e6bc0b285a87a2dad8b1e927315a857dc65f",
     "stacks/carbon-ui.md": "8951f2fb1a81e4c0267e028807a4bd9db5b8f31e6116be75404bf3595b03ed98",
     "stacks/cloudflare.yaml": "ad37617a7471cd5f85de0c3702842b57703a8f9b4d54d1b0cadd2c1b45a67f76",
-    "stacks/mde-runtime.yaml": "fd89efa963ac3f86920a607843b97ac7397ff908e5f8ec017639810275519b5b",
+    "stacks/mde-runtime.yaml": "d096aa36c9ea1232105d62768cd5948aa63ffc29af0b0bff2a7f4f2150a86ae1",
     "stacks/nest-carbon.yaml": "1797fcfd7ce99872b1005299b70aeb8a9babe0c99ec44661e20030b37c183e20",
     "stacks/README.md": "94740e5fc5cf4636da9762fb06253094bfcce50408d5ca6bc64a44ac987761e0",
     "stacks/web-default.yaml": "cb65bc1687d9531051761a7cd73a1f07b7a7422ef59f8e4c96437e9ced147d75",
@@ -299,7 +299,7 @@
     "targets/app/evidence.md": "1753e256e6ea35b916f00301139338005fee3b89d61b663afa40ffff3aa8df7a",
     "targets/app/integration.md": "4ad638a22654fa40445596442c885627246e19df4d964f457a25548224d24d4b",
     "targets/app/persistence.md": "44541017d23a696ab3a1117e1bee599fca2c99007685cb50b1130cbfa2c1ab89",
-    "targets/app/prototype.md": "716268dc581436de9a26bdf7803bb78dd4b0164445b821e0450cc56341caf3cd",
+    "targets/app/prototype.md": "b5a19efe5f0d5408d4329e34fc083322e8df1228b43ba8b8fc0a20db0ee865cd",
     "targets/app/run-app.md": "fdf1f123a7f1be2f2db29259b57c56ee3e68725eaba4fb7c818a25520bb793b4",
     "targets/app/server.md": "e76ff72e569469e0ca6b4b060ee50775a1f5609e5ea6b82f09e5fb92fb862088",
     "targets/app/testing.md": "f00c1ec78052e306a18f7e498a3d8042faf9c72259ce7bf4455661f0abfdd519",
@@ -354,6 +354,6 @@
     "verification/run-steps.mjs": "77a6b58a29bcb85fbe1f03cd9f5ad5ef32d7bb8f61012377e7bb8eb6337522c6",
     "verification/specs-steps.mjs": "d533d074cf6caaba24632d7715e70c8b4710a37923bb58ed1ddf5531c595d7e5",
     "verification/steps.mjs": "d183518cde2df9aefdd4ea02e54b9f6a6da6436e65c4f4f30018fe24c948a268",
-    "VERSION.md": "2c98319163816e187fc1d92c41a46c500b53eab7826ad8294dff7fe749defcaa"
+    "VERSION.md": "4e0162d1733fed5ade1598895203e55ec6aa7cc01fdbb83c63b43588161d7e8c"
   }
 }

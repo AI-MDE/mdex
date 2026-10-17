@@ -1,9 +1,9 @@
 {
   "parts": [
     {
-      "name": "backend",
+      "name": "shared model",
       "output": "app/dist",
-      "files": 5
+      "files": 2
     },
     {
       "name": "frontend",

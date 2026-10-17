@@ -6,7 +6,8 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ai-mde/mdex.git"
+    "url": "https://github.com/ai-mde/mdex.git",
+    "directory": "packages/runtime"
   },
   "engines": {
     "node": ">=24"
@@ -58,6 +59,7 @@
     "prepare": "npm run build"
   },
   "dependencies": {
+    "mdex": "file:../..",
     "pg": "^8.23.0"
   },
   "devDependencies": {

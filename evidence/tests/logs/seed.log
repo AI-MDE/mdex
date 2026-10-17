@@ -1,7 +1,7 @@
-seed HR-Prototype 2026-10-16T23:25:26.312Z
-Employee: inserted 4, existing seed records preserved
-Client: inserted 2, existing seed records preserved
-Project: inserted 2, existing seed records preserved
-PerformanceReview: inserted 1, existing seed records preserved
-ProjectAssignment: inserted 3, existing seed records preserved
+seed HR-Prototype 2026-10-16T23:32:39.561Z
+Employee: inserted 0, existing seed records preserved
+Client: inserted 0, existing seed records preserved
+Project: inserted 0, existing seed records preserved
+PerformanceReview: inserted 0, existing seed records preserved
+ProjectAssignment: inserted 0, existing seed records preserved
 exit 0

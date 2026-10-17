@@ -25,6 +25,10 @@ The first `mde verify --current` passed requirements but reported `ui-design-ope
 
 Per the Method's one-fix rule, stopped after the repeated unresolved check. No Check was weakened or waived. The UI-design role-success-factors record remains started, not completed. Next work should diagnose the named Check's result mapping versus the scenario row, and repair/prove the mapping without claiming that an absent check passed. Application output and passing tests are separate from this verification gap.
 
+### F-002 update - Method 0.3.125 / tools 0.3.195
+
+The official update and full verification reproduce the result-mapping gap. `mde check` and [feature-checks](../../evidence/checks/feature-checks.md) pass `complete-design-json/design-pages` and `business-requirements-use-case/use-cases-real`; full `mde verify` lists both as not-run. The routed `ui-design-operation-coverage/use-cases-proven` now executes but fails for seven missing business-rule scenario tags; full verification still calls that Check not-run. Thus the issue is broader than the original missing use-case tags, which were repaired. No evidence file or Check was modified to force a pass. Existing repeated-check stop remains in effect; UI-design stays in progress and the requirements verification stamp must not be manufactured.
+
 ## F-003
 
 Design regeneration to the complete JSON design (Method `0.3.120+design-json.1`, branch `design-json`), 2026-10-16 UTC. Non-blocking. Disposition: Resolved in the design.

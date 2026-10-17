@@ -22,7 +22,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 18896084400
+              "duration": 20407162900
             }
           }
         ]
@@ -45,7 +45,7 @@
             "line": 11,
             "result": {
               "status": "passed",
-              "duration": 43849000000
+              "duration": 49483000000
             }
           }
         ]
@@ -84,7 +84,7 @@
             "line": 15,
             "result": {
               "status": "passed",
-              "duration": 43851000000
+              "duration": 49486000000
             }
           }
         ]

@@ -38,10 +38,10 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `okf-compliance/okf-requirements` | business-requirements | ✅ passed: 30 files conform |
 | `dev-setup-readiness-logs/readiness-logs-present` | dev-setup | ❌ failed: env-check.log: missing `env-check.log`: nothing proves configuration resolved; db-connect.log: missing `db-connect.log`: nothing proves the database is reachable; smoke.log: missing `smoke.log`: nothing proves the smoke test passed; teardown.log: missing `teardown.log`: nothing proves what was started was stopped |
 | `env-contract/env-declares-source` | dev-setup | ✅ passed: SERVER_SOURCE=api, API_BASE=/hrproto/api |
-| `env-contract/config-declared` | dev-setup | ❌ failed: .env: `DB_ADMIN_USER` is not listed in .env.example; .env: `DB_ADMIN_PASSWORD` is not listed in .env.example |
+| `env-contract/config-declared` | dev-setup | ✅ passed: from .env, listed in .env.example |
 | `user-guide/guides-written` | documentation | 🟡 partial: the user-guide is not written yet (app/docs/user-guide.md); the admin-guide is not written yet (app/docs/admin-guide.md) |
 | `runnable-migrate-seed/migrations-run` | persistence | ✅ passed: The last run passed |
-| `runnable-migrate-seed/seed-covers-entities` | persistence | ✅ passed: Every entity seeded, 2026-10-16T02:03:58.870Z |
+| `runnable-migrate-seed/seed-covers-entities` | persistence | ✅ passed: Every entity seeded, 2026-10-16T23:32:39.656Z |
 | `complete-design-json/design-storage` | persistence-design | ✅ passed |
 | `persistence-design-rules/database-matches-mapping` | persistence-design | ✅ passed |
 | `persistence-design-rules/physical-model-drawn` | persistence-design | 🟡 partial: Physical data model of all tables is not delivered (specs/design/diagrams/pdm.md) |

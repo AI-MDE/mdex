@@ -10,7 +10,7 @@ type: current-work
 
 ## Current scope
 
-The full-stack prototype now includes role CSFs and working dashboards at [HR-Prototype](http://127.0.0.1:5173/hrproto/). Requirements verification and all 13 executable tests passed. UI-design verification is Partial due to the repeated not-run operation-coverage check recorded as [F-002](findings.md#f-002). Dashboard policy thresholds are provisional defaults for user review; the Goal is not marked achieved.
+The full-stack prototype includes role CSFs and dashboards at [HR-Prototype](http://127.0.0.1:5173/hrproto/). Method is reconciled to 0.3.125. Full verification passed both builds and all 14 executable tests, but its Evidence Package is **Partial**: [F-002](findings.md#f-002) records result-mapping/coverage gaps, and the independent CSF audit leaves live dashboard behavior unexercised. The audit found 2 genuine concerns and no fake concerns in that scope. Policy thresholds remain provisional; the Goal is not marked achieved.
 
 - [App operations and configuration](../../app/README.md)
 - [Architecture](../../specs/architecture/overview.md)

@@ -1,3 +1,5 @@
-HR-Prototype start 2026-10-16T23:25:15.779Z
-Stopping HR-Prototype process 38448
+HR-Prototype start 2026-10-16T23:32:39.381Z
 Creating database if absent, applying migrations and loading fictional seed.
+{"application":"HR-Prototype","status":"healthy","dependencies":{"database":{"status":"healthy","name":"hrproto"}}}
+Ready: http://127.0.0.1:5173/hrproto/
+exit 0

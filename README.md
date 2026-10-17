@@ -7,6 +7,11 @@ The MDE runtime and the applications that run on it, in one repository.
 | [packages/runtime](packages/runtime) | `@ai-mde/runtime`: runs an application from its design (model, engine, store, HTTP API, scenarios) | yes, to npm |
 | [apps/hr-prototypex](apps/hr-prototypex) | HR-Prototype on the runtime: React and Carbon pages, an Entity Class, business-rule scenarios | no |
 
+## Docs
+
+- [The runtime and the application](docs/runtime-application-architecture.md): the proposal, with the Application as the seed object, components, the base EntityClass, the context, transactions, scenarios.
+- [Portable application lifecycle contract](docs/portable-application-lifecycle.md): what must happen at each lifecycle point, in what order, on any stack (MDEX, NestJS, …).
+
 Only `packages/runtime` is published (`npm run publish:runtime`). The root package and the applications are private.
 
 ## Work in it

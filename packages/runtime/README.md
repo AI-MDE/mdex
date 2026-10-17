@@ -2,7 +2,7 @@
 
 The MDE runtime: it runs an application from its design, with no generated code. It loads the application's model (the capability designs, with the meaning compiled from the requirements), keeps the records (a JSON file, or the application's PostgreSQL database), checks every change against the design's rules and the generated Authorization, and serves one HTTP API.
 
-How it is built, and the layers, are in [architecture.md](architecture.md). Where it is going (an `Application` base class as the seed object, `EntityClass`, components wired by a small container, the context, transaction hooks) is the proposal in the MDE repository, `work/current/runtime-application-architecture.md`.
+How it is built, and the layers, are in [architecture.md](architecture.md). Where it is going (an `Application` base class as the seed object, `EntityClass`, components wired by a small container, the context, transaction hooks) is the proposal in [docs/runtime-application-architecture.md](../../docs/runtime-application-architecture.md), with the lifecycle contract in [docs/portable-application-lifecycle.md](../../docs/portable-application-lifecycle.md).
 
 ## Use
 

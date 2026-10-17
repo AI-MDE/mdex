@@ -23,7 +23,7 @@ export function dashboard(role: string, store: Store, today = todayUTC()): Facto
  }
  if (role === 'hrAdministrator') return [
   factor('employee-identity', 'Recognizable employee records', 'Employee', employees,
-   r => present(r.employeeNumber) && present(r.fullName), 'Active employees with an employee number and full name today.',
+   r => present(r.fullName), 'Active employees with a full name today.',
    'correct-employee-details', 'record', 'Correct this record'),
   factor('employee-contact', 'Reachable colleagues', 'Employee', employees,
    r => present(r.email), 'Active employees with a recorded work email today. This checks presence, not delivery.',

@@ -21,14 +21,6 @@
           "nullable": false,
           "key": "primary"
         },
-        "clientCode": {
-          "title": "Client code",
-          "description": "Unique business reference.",
-          "businessType": "string",
-          "column": "client_code",
-          "type": "text",
-          "nullable": false
-        },
         "name": {
           "title": "Name",
           "description": "Client organization name.",
@@ -43,15 +35,7 @@
         "name"
       ],
       "states": null,
-      "features": {
-        "unique": {
-          "columns": [
-            [
-              "client_code"
-            ]
-          ]
-        }
-      },
+      "features": {},
       "operations": {
         "read": {
           "inputs": [],
@@ -66,28 +50,17 @@
         },
         "create": {
           "inputs": [
-            "clientCode",
             "name"
           ],
           "outputs": "record",
-          "enforces": [
-            {
-              "rule": "client-code-uniqueness",
-              "where": "database",
-              "refusal": {
-                "status": 409,
-                "code": "duplicate"
-              }
-            }
-          ],
+          "enforces": [],
           "failures": [
             {
               "when": "an input is missing, malformed, or unexpected",
               "status": 400,
               "code": "invalid-input"
             }
-          ],
-          "why": "A duplicate code is reported as a conflict rather than resolved to some record, so the flow can select the existing client."
+          ]
         }
       }
     },
@@ -108,14 +81,6 @@
           "type": "uuid",
           "nullable": false,
           "key": "primary"
-        },
-        "projectCode": {
-          "title": "Project code",
-          "description": "Unique project reference.",
-          "businessType": "string",
-          "column": "project_code",
-          "type": "text",
-          "nullable": false
         },
         "name": {
           "title": "Name",
@@ -166,15 +131,7 @@
         "name"
       ],
       "states": null,
-      "features": {
-        "unique": {
-          "columns": [
-            [
-              "project_code"
-            ]
-          ]
-        }
-      },
+      "features": {},
       "operations": {
         "read": {
           "inputs": [],
@@ -193,7 +150,6 @@
         "create": {
           "inputs": [
             "deliversWorkFor",
-            "projectCode",
             "name",
             "description",
             "startDate",
@@ -201,14 +157,6 @@
           ],
           "outputs": "record",
           "enforces": [
-            {
-              "rule": "project-code-uniqueness",
-              "where": "database",
-              "refusal": {
-                "status": 409,
-                "code": "duplicate"
-              }
-            },
             {
               "rule": "project-interval",
               "where": "both",
@@ -377,28 +325,6 @@
       "method": "assignmentCommitment",
       "message": "The assignment would take the employee over 100% on some day, or outside the employment or project dates."
     },
-    "client-code-uniqueness": {
-      "realizes": "specs/requirements/capabilities/project-assignments/client/client.md",
-      "title": "Client code uniqueness",
-      "text": "Refuse creation if the client code is already in use; select the existing client instead.",
-      "entity": "Client",
-      "kind": "unique",
-      "attributes": [
-        "clientCode"
-      ],
-      "message": "This client code is already in use; select the existing client instead."
-    },
-    "project-code-uniqueness": {
-      "realizes": "specs/requirements/capabilities/project-assignments/project/project.md",
-      "title": "Project code uniqueness",
-      "text": "Refuse creation if the project code is already in use.",
-      "entity": "Project",
-      "kind": "unique",
-      "attributes": [
-        "projectCode"
-      ],
-      "message": "This project code is already in use."
-    },
     "project-interval": {
       "realizes": "specs/requirements/capabilities/project-assignments/project/project.md",
       "title": "Project interval",
@@ -422,12 +348,12 @@
       "steps": [
         "Coordinator reads Clients and selects one; if absent, creates Client.",
         "Coordinator reads Projects to check whether this project exists.",
-        "Coordinator supplies project code, name, scope and planned dates.",
+        "Coordinator supplies project name, scope and planned dates.",
         "System validates and creates Project linked to the selected Client.",
         "Coordinator sees the project ready for staffing."
       ],
       "alternatives": [
-        "An existing project is shown without duplicate creation. Invalid dates or duplicate codes are refused. Cancellation creates no project; a client registered earlier remains available."
+        "An existing project is shown without duplicate creation. Invalid dates are refused. Names are not required to be unique. Cancellation creates no project; a client registered earlier remains available."
       ],
       "actors": [
         "projectCoordinator"
@@ -482,7 +408,6 @@
         "projectCoordinator"
       ],
       "fields": [
-        "clientCode",
         "name"
       ],
       "actions": [
@@ -503,7 +428,6 @@
         "projectCoordinator"
       ],
       "fields": [
-        "clientCode",
         "name"
       ],
       "actions": [
@@ -526,7 +450,6 @@
       ],
       "fields": [
         "deliversWorkFor",
-        "projectCode",
         "name",
         "startDate",
         "endDate"
@@ -550,7 +473,6 @@
       ],
       "fields": [
         "deliversWorkFor",
-        "projectCode",
         "name",
         "description",
         "startDate",
@@ -579,7 +501,6 @@
       ],
       "fields": [
         "deliversWorkFor",
-        "projectCode",
         "name",
         "description",
         "startDate",

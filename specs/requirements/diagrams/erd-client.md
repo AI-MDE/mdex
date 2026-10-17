@@ -9,7 +9,6 @@ title: Client logical data model
 erDiagram
   Client {
     uuid id PK
-    string clientCode
     string name
   }
   Client ||..o{ Project : "receives work through"

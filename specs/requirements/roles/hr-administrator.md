@@ -11,7 +11,7 @@ Owns accurate employee identity and employment records.
 
 ## Responsibilities
 
-Establish employee records from HR-supplied information and correct identity, contact and employment details without invalidating commitments. Supplies employee numbers, names, work email, job titles and employment dates.
+Establish employee records from HR-supplied information and correct identity, contact and employment details without invalidating commitments. Supplies names, work email, job titles and employment dates.
 
 ## Critical Success Factors
 
@@ -19,7 +19,7 @@ All three factors are daily snapshots over employees whose startDate is on or be
 
 | Factor | Measure | Target / trouble | Action |
 |---|---|---|---|
-| Recognizable employee records | Share of active Employee records with nonblank employeeNumber and fullName. | 100%; any incomplete record is Missed. | Correct the affected identity using [Correct employee details](../capabilities/employee-records/use-cases/correct-employee-details.md). |
+| Recognizable employee records | Share of active Employee records with a nonblank fullName. | 100%; any incomplete record is Missed. | Correct the affected identity using [Correct employee details](../capabilities/employee-records/use-cases/correct-employee-details.md). |
 | Reachable colleagues | Share of active Employee records with nonblank email. | 100%; any missing email is Missed. | Supply the work address using [Correct employee details](../capabilities/employee-records/use-cases/correct-employee-details.md). |
 | Clear employment context | Share of active Employee records with nonblank jobTitle. | 100%; any missing title is Missed. | Confirm and update the job title using [Correct employee details](../capabilities/employee-records/use-cases/correct-employee-details.md). |
 

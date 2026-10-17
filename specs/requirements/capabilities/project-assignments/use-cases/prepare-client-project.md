@@ -25,13 +25,13 @@ The actor acts in the named business responsibility; referenced records must exi
 
 1. Coordinator reads Clients and selects one; if absent, creates Client.
 2. Coordinator reads Projects to check whether this project exists.
-3. Coordinator supplies project code, name, scope and planned dates.
+3. Coordinator supplies project name, scope and planned dates.
 4. System validates and creates Project linked to the selected Client.
 5. Coordinator sees the project ready for staffing.
 
 ## Alternatives / Conditions
 
-An existing project is shown without duplicate creation. Invalid dates or duplicate codes are refused. Cancellation creates no project; a client registered earlier remains available.
+An existing project is shown without duplicate creation. Invalid dates are refused. Names are not required to be unique. Cancellation creates no project; a client registered earlier remains available.
 
 ## Outcome
 

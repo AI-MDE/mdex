@@ -4,8 +4,8 @@ Everything the server realizes, from the Specs. **Built**: the code for it exist
 
 | | Want | Have | % |
 |---|---|---|---|
-| Requirements built | 26 | 5 | 19% |
-| Requirements tested | 26 | 5 | 19% |
+| Requirements built | 23 | 5 | 22% |
+| Requirements tested | 23 | 5 | 22% |
 | Backend code exercised | 80% of its lines | not measured | — |
 
 Nothing is deferred: everything the Specs state is in scope.
@@ -13,7 +13,7 @@ Nothing is deferred: everything the Specs state is in scope.
 | Requirements | Want | Tested | Built, not tested | Failing | Deferred | Missed |
 |---|---|---|---|---|---|---|
 | Use cases | 5 | 5 | 0 | 0 | 0 | 0 |
-| Business rules | 7 | 0 | 0 | 0 | 0 | 7 |
+| Business rules | 4 | 0 | 0 | 0 | 0 | 4 |
 | Entity operations | 11 | 0 | 0 | 0 | 0 | 11 |
 | Features | 3 | 0 | 0 | 0 | 0 | 3 |
 
@@ -32,10 +32,7 @@ Nothing is deferred: everything the Specs state is in scope.
 | Requirement | State | Proven by |
 |---|---|---|
 | Assignment commitment | ❌ missed | — |
-| Client code uniqueness | ❌ missed | — |
-| Employee number uniqueness | ❌ missed | — |
 | Employment interval | ❌ missed | — |
-| Project code uniqueness | ❌ missed | — |
 | Project interval | ❌ missed | — |
 | Review interval | ❌ missed | — |
 

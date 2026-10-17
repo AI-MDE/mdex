@@ -21,7 +21,7 @@ function uuid(id:string){if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[
 @Catch() class Errors implements ExceptionFilter{
  catch(err:any,host:ArgumentsHost){const res=host.switchToHttp().getResponse<Response>();
   let e=err;
-  if(err.code==='23505')e=new Refusal(409,'duplicate','That business identifier already exists. Open the existing record.');
+  if(err.code==='23505')e=new Refusal(409,'duplicate','A record with that identity already exists.');
   else if(err.code==='23503')e=new Refusal(404,'not-found','A referenced record no longer exists.');
   else if(err.code==='23514')e=new Refusal(422,'business-rule','The record violates its constraints.','record-constraint');
   else if(!(err instanceof Refusal))e=new Refusal(err.status===404?404:err.status===400?400:500,err.status===404?'not-found':err.status===400?'invalid-input':'unexpected',err.status===404?'Page or operation not found.':err.status===400?'Invalid request.':'The operation could not be completed. Please retry.');

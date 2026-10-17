@@ -7,7 +7,7 @@ title: Establish employee record
 
 ## Goal
 
-The new employee has one identifiable record; duplicate creation is avoided.
+The new employee has an identifiable record ready for reviews and assignments.
 
 ## Actors
 
@@ -23,18 +23,18 @@ The actor acts in the named business responsibility; referenced records must exi
 
 ## Flow
 
-1. HR supplies the employee number and employment details.
-2. System reads employees to detect an existing record.
-3. If no record exists, HR confirms the details and the system creates Employee.
+1. HR supplies the employee name and employment details.
+2. HR reviews existing employees by name and details before confirming a new record.
+3. HR confirms that this is a new employee and the system creates Employee.
 4. HR sees the employee ready for reviews and assignments.
 
 ## Alternatives / Conditions
 
-An existing employee number returns the existing record without duplicate creation. Invalid employment dates are refused; HR corrects and retries. Cancellation before confirmation makes no change.
+Invalid employment dates are refused; HR corrects and retries. Cancellation before confirmation makes no change.
 
 ## Outcome
 
-The new employee has one identifiable record; duplicate creation is avoided.
+The new employee has an identifiable record ready for reviews and assignments.
 
 ## Invoked Entity Operations
 

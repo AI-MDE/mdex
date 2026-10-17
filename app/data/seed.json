@@ -2,7 +2,6 @@
   "Employee": [
     {
       "id": "00000000-0000-4000-8000-000000000001",
-      "employeeNumber": "EMP-001",
       "fullName": "Maya Chen",
       "email": "maya.chen@example.test",
       "jobTitle": "Product Designer",
@@ -11,7 +10,6 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000002",
-      "employeeNumber": "EMP-002",
       "fullName": "Alex Morgan",
       "email": "alex.morgan@example.test",
       "jobTitle": "People Lead",
@@ -20,7 +18,6 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000003",
-      "employeeNumber": "EMP-003",
       "fullName": "Jordan Ellis",
       "email": "jordan.ellis@example.test",
       "jobTitle": "Software Engineer",
@@ -29,7 +26,6 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000004",
-      "employeeNumber": "EMP-004",
       "fullName": "Priya Shah",
       "email": "priya.shah@example.test",
       "jobTitle": "Delivery Consultant",
@@ -40,12 +36,10 @@
   "Client": [
     {
       "id": "00000000-0000-4000-8000-000000000011",
-      "clientCode": "NORTH",
       "name": "Northstar Studio"
     },
     {
       "id": "00000000-0000-4000-8000-000000000012",
-      "clientCode": "EVER",
       "name": "Evergreen Works"
     }
   ],
@@ -53,7 +47,6 @@
     {
       "id": "00000000-0000-4000-8000-000000000021",
       "clientId": "00000000-0000-4000-8000-000000000011",
-      "projectCode": "NS-001",
       "name": "Customer experience refresh",
       "description": "Research and redesign the customer onboarding experience.",
       "startDate": "2026-01-01",
@@ -62,7 +55,6 @@
     {
       "id": "00000000-0000-4000-8000-000000000022",
       "clientId": "00000000-0000-4000-8000-000000000012",
-      "projectCode": "EW-002",
       "name": "Operations workspace",
       "description": "Create a shared workspace for the service delivery team.",
       "startDate": "2026-01-01",

@@ -2,7 +2,7 @@ import {beforeAll,afterAll,test,expect} from 'vitest';import pg from 'pg';import
 dotenv.config({path:'../.env',quiet:true});
 const env=process.env,base=`http://${env.HOST}:${env.WEB_PORT}${env.API_BASE}`,url=`http://${env.HOST}:${env.WEB_PORT}${env.BASE_PATH}`;
 const pool=new pg.Pool({host:env.DB_HOST,port:Number(env.DB_PORT),database:env.DB_NAME,user:env.DB_USER,password:env.DB_PASSWORD});
-const ids:string[]=[];const code='TEST-'+Date.now();
+const ids:string[]=[];
 let hr='',manager='',coordinator='';
 async function session(role:string){const r=await fetch(base+'/session',{method:'POST',headers:{'Content-Type':'application/json',Connection:'close'},body:JSON.stringify({role})});expect(r.status).toBe(201);return r.headers.get('set-cookie')!.split(';')[0];}
 async function call(entity:string,cookie:string,method='GET',body?:any,id=''){const r=await fetch(base+'/records/'+entity+(id?'/'+id:''),{method,headers:{cookie,'Content-Type':'application/json',Connection:'close'},body:body?JSON.stringify(body):undefined});return {status:r.status,body:await r.json()};}
@@ -10,14 +10,14 @@ function run(action:string,extra:Record<string,string>={}){return execFileSync(p
 beforeAll(async()=>{hr=await session('hrAdministrator');manager=await session('peopleManager');coordinator=await session('projectCoordinator');});
 afterAll(async()=>{for(const table of ['project_assignments','performance_reviews','projects','clients','employees'])await pool.query(`DELETE FROM ${table} WHERE id=ANY($1::uuid[])`,[ids]);await pool.end();});
 test('Business workflows persist records and reject invalid employment changes',async()=>{
- const input={employeeNumber:code,fullName:'Casey Test',email:'casey@example.test',jobTitle:'Consultant',startDate:'2026-01-01',endDate:null};
+ const input={fullName:'Casey Test',email:'casey@example.test',jobTitle:'Consultant',startDate:'2026-01-01',endDate:null};
  let r=await call('Employee',hr,'POST',input);expect(r.status).toBe(201);const employee=r.body;ids.push(employee.id);
  expect((await pool.query('SELECT full_name FROM employees WHERE id=$1',[employee.id])).rows[0].full_name).toBe(input.fullName);
- expect((await call('Employee',hr,'POST',input)).status).toBe(409);
+ const sameName=await call('Employee',hr,'POST',input);expect(sameName.status).toBe(201);ids.push(sameName.body.id);expect(sameName.body.id).not.toBe(employee.id);
  expect((await call('Employee',hr,'PUT',{...input,jobTitle:'Senior Consultant'},employee.id)).body.jobTitle).toBe('Senior Consultant');
  expect((await call('Employee',hr,'PUT',{...input,endDate:'2025-01-01'},employee.id)).body.rule).toBe('employment-interval');
- r=await call('Client',coordinator,'POST',{clientCode:code,name:'Test Client'});expect(r.status).toBe(201);ids.push(r.body.id);const clientId=r.body.id;
- r=await call('Project',coordinator,'POST',{clientId,projectCode:code,name:'Test Project',description:'Scenario fixture',startDate:'2026-01-01',endDate:'2026-12-31'});expect(r.status).toBe(201);ids.push(r.body.id);const projectId=r.body.id;
+ r=await call('Client',coordinator,'POST',{name:'Test Client'});expect(r.status).toBe(201);ids.push(r.body.id);const clientId=r.body.id;
+ r=await call('Project',coordinator,'POST',{clientId,name:'Test Project',description:'Scenario fixture',startDate:'2026-01-01',endDate:'2026-12-31'});expect(r.status).toBe(201);ids.push(r.body.id);const projectId=r.body.id;
  const assignment={projectId,employeeId:employee.id,responsibility:'Test contribution',startDate:'2026-10-01',endDate:'2026-10-31',allocationPercent:60};
  r=await call('ProjectAssignment',coordinator,'POST',assignment);expect(r.status).toBe(201);ids.push(r.body.id);
  expect((await call('ProjectAssignment',coordinator,'POST',{...assignment,allocationPercent:41})).body.rule).toBe('assignment-commitment');
@@ -29,7 +29,7 @@ test('Business workflows persist records and reject invalid employment changes',
  expect((await pool.query('SELECT count(*)::int n FROM project_assignments WHERE employee_id=$1',[employee.id])).rows[0].n).toBe(2);
 });
 test('Concurrent assignment requests share one capacity lock and inclusive boundaries',async()=>{
- const input={employeeNumber:code+'-RACE',fullName:'Race Fixture',email:'race@example.test',jobTitle:'Engineer',startDate:'2026-01-01',endDate:null};
+ const input={fullName:'Race Fixture',email:'race@example.test',jobTitle:'Engineer',startDate:'2026-01-01',endDate:null};
  const employee=(await call('Employee',hr,'POST',input)).body;ids.push(employee.id);
  const assignment={employeeId:employee.id,projectId:'00000000-0000-4000-8000-000000000021',responsibility:'Concurrent request',startDate:'2026-08-01',endDate:'2026-08-10',allocationPercent:60};
  const results=await Promise.all([call('ProjectAssignment',coordinator,'POST',assignment),call('ProjectAssignment',coordinator,'POST',assignment)]);
@@ -52,7 +52,8 @@ test('Errors and access controls are enforced at the API @feature:standard-error
 });
 test('Migration schema preserves model naming and indexed references @feature:storage-naming/names-follow-model @feature:foreign-key-indexes/indexed',async()=>{
  const {rows}=await pool.query("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema='public'");
- for(const [table,col]of [['employees','employee_number'],['projects','client_id'],['performance_reviews','assessed_employee_id'],['project_assignments','allocation_percent']])expect(rows.some(r=>r.table_name===table&&r.column_name===col)).toBe(true);
+ for(const [table,col]of [['employees','full_name'],['projects','client_id'],['performance_reviews','assessed_employee_id'],['project_assignments','allocation_percent']])expect(rows.some(r=>r.table_name===table&&r.column_name===col)).toBe(true);
+ for(const col of ['employee_number','client_code','project_code'])expect(rows.some(r=>r.column_name===col)).toBe(false);
  const indexes=(await pool.query("SELECT indexdef FROM pg_indexes WHERE schemaname='public'")).rows.map(r=>r.indexdef).join('\n');for(const col of ['client_id','employee_id','project_id','assessed_employee_id','reviewer_id'])expect(indexes).toContain('('+col+')');
 });
 test('Fresh database start, repeat start, health and foreign-port refusal @feature:app-start-contract/one-command-start',async()=>{

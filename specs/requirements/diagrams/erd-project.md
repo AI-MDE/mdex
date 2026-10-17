@@ -9,7 +9,6 @@ title: Project logical data model
 erDiagram
   Project {
     uuid id PK
-    string projectCode
     string name
     text description
     date startDate

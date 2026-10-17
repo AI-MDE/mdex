@@ -17,7 +17,7 @@ Payroll, recruiting, leave, billing, time entry, contracts, approval workflows a
 
 ## Record recognition
 
-Every entity declares a Display label: the attributes people recognize a record by in lists, lookups and related records. This is its business-facing identity, never its technical id. A code or number belongs in a label only when people actually recognize the record by it. If no recognizable attribute exists, add a meaningful name or title to the model rather than using an id. Employees use their full name; clients and projects use their name. Reviews use their review period in employee context; assignments use their responsibility and start date. Codes remain available as business reference fields, without serving as default display labels.
+Every entity declares a Display label: the attributes people recognize a record by in lists, lookups and related records. This is its business-facing identity, never its technical id. A code or number belongs in a label only when people actually recognize the record by it. If no recognizable attribute exists, add a meaningful name or title to the model rather than using an id. Employees use their full name; clients and projects use their name. Reviews use their review period in employee context; assignments use their responsibility and start date. Employee numbers, client codes and project codes are not part of this model. Names need not be unique; technical ids preserve record identity and relationships.
 
 ## Capability Map
 

@@ -14,7 +14,6 @@ The organization receiving work through one or more projects.
 | Attribute | Type | Required | Description |
 |---|---|---|---|
 | id | uuid | Yes | Client identity. |
-| clientCode | string | Yes | Unique business reference. |
 | name | string | Yes | Client organization name. |
 
 **Display label:** name
@@ -29,10 +28,6 @@ The organization receiving work through one or more projects.
 
 - **Read** — List or view clients.
 - **Create** — Register a client when preparing its first project.
-
-## Rules
-
-- **Client code uniqueness** — Refuse creation if the client code is already in use; select the existing client instead.
 
 ## Notes
 

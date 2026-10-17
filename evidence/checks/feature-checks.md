@@ -6,7 +6,7 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 
 | Check | Target | Result |
 |---|---|---|
-| `api-checks/api-requirements-built` | api | 🟡 partial: 5 of 26 requirements tested (19%) |
+| `api-checks/api-requirements-built` | api | 🟡 partial: 5 of 23 requirements tested (22%) |
 | `application-design-aspect-realization/features-known` | application-design | ✅ passed |
 | `application-design-aspect-realization/features-allowed` | application-design | ✅ passed |
 | `application-design-aspect-realization/features-realized` | application-design | ✅ passed |
@@ -26,7 +26,7 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `architecture-resolve-selections-into-specs/overview-resolved` | architecture | ✅ passed: stack `nest-carbon`, 16 Targets |
 | `okf-compliance/okf-architecture` | architecture | ✅ passed: 3 files conform |
 | `business-requirements-abe/entity-placement` | business-requirements | ✅ passed: 5 entities placed |
-| `business-requirements-business-rule/rule-ids` | business-requirements | ✅ passed: 7 rules, each id once |
+| `business-requirements-business-rule/rule-ids` | business-requirements | ✅ passed: 4 rules, each id once |
 | `business-requirements-capability/overview-lists` | business-requirements | ✅ passed: 3 capabilities with their overview |
 | `business-requirements-diagrams/requirements-diagrams-delivered` | business-requirements | ✅ passed: 11 of 11 delivered |
 | `business-requirements-domain/domain-written` | business-requirements | ✅ passed: Purpose and Scope written |
@@ -42,7 +42,7 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `env-contract/config-declared` | dev-setup | ✅ passed: from .env, listed in .env.example |
 | `user-guide/guides-written` | documentation | 🟡 partial: the user-guide is not written yet (app/docs/user-guide.md); the admin-guide is not written yet (app/docs/admin-guide.md) |
 | `runnable-migrate-seed/migrations-run` | persistence | ✅ passed: The last run passed |
-| `runnable-migrate-seed/seed-covers-entities` | persistence | ✅ passed: Every entity seeded, 2026-10-17T09:42:46.166Z |
+| `runnable-migrate-seed/seed-covers-entities` | persistence | ✅ passed: Every entity seeded, 2026-10-17T10:02:41.608Z |
 | `complete-design-json/design-storage` | persistence-design | ✅ passed |
 | `persistence-design-rules/database-matches-mapping` | persistence-design | ✅ passed |
 | `persistence-design-rules/physical-model-drawn` | persistence-design | 🟡 partial: Physical data model of all tables is not delivered (specs/design/diagrams/pdm.md) |
@@ -50,8 +50,8 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `prototype/authorization-current` | prototype | ✅ passed |
 | `app-runtime-scripts/roles-declared` | run-app | ✅ passed: 5 roles declared |
 | `app-start-contract/start-logged` | run-app | ✅ passed: started; health names the application and its dependencies |
-| `build-and-regression/build-log-present` | run-app | ✅ passed: exit 0, 33.9s · built backend (app/dist, 5 files), frontend (app/frontend/dist, 93 files) |
-| `build-and-regression/test-log-present` | run-app | ✅ passed: only ui (exit 0, 28.6s), for prototype · 10 of 10 tests passed (api) · 4 of 4 tests passed (browser) |
+| `build-and-regression/build-log-present` | run-app | ✅ passed: exit 0, 31.1s · built backend (app/dist, 5 files), frontend (app/frontend/dist, 93 files) |
+| `build-and-regression/test-log-present` | run-app | ✅ passed: only ui (exit 0, 24.7s), for prototype · 10 of 10 tests passed (api) · 4 of 4 tests passed (browser) |
 | `capability-vertical-slices/slices-live` | server | ➖ missing: no backend source yet |
 | `stack-conformant-source/stack-dependencies` | server | ➖ missing: no backend source yet |
 | `coverage-threshold/backend-exercised` | testing | ➖ missing: not measured (want 80%) |
@@ -59,13 +59,13 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `end-to-end-tests/page-operations-tested` | testing | ❌ failed: The application does not report its pages yet |
 | `end-to-end-tests/screenshots-left` | testing | 🟡 partial: 0 screenshots from 0 scenarios |
 | `end-to-end-tests/pages-tested` | testing | ❌ failed: The application does not report its pages yet |
-| `readable-test-data/rules-proven` | testing | ❌ failed: 7 of 7 business rules have no scenario (@rule:assignment-commitment, @rule:client-code-uniqueness, @rule:employee-number-uniqueness, @rule:employment-interval, @rule:project-code-uniqueness, @rule:project-interval, @rule:review-interval) |
+| `readable-test-data/rules-proven` | testing | ❌ failed: 4 of 4 business rules have no scenario (@rule:assignment-commitment, @rule:employment-interval, @rule:project-interval, @rule:review-interval) |
 | `readable-test-data/terms-verified` | testing | ◻️ not-applicable: not applicable: the application has a backend |
 | `readable-test-data/storage-checked` | testing | ❌ failed: 0 of 5 entities read back from the database by a passing test; not yet: Client, Employee, PerformanceReview, ProjectAssignment, Project |
-| `test-scenarios/api-requirements-tested` | testing | ❌ failed: 5 of 26 requirements tested (19%) |
+| `test-scenarios/api-requirements-tested` | testing | ❌ failed: 5 of 23 requirements tested (22%) |
 | `complete-design-json/design-pages` | ui-design | ✅ passed |
 | `ui-design-navigation-diagram/navigation-drawn` | ui-design | ✅ passed: 1 of 1 delivered |
-| `ui-design-operation-coverage/use-cases-proven` | ui-design | ❌ failed: 7 of 7 business rules have no scenario (@rule:assignment-commitment, @rule:client-code-uniqueness, @rule:employee-number-uniqueness, @rule:employment-interval, @rule:project-code-uniqueness, @rule:project-interval, @rule:review-interval) |
+| `ui-design-operation-coverage/use-cases-proven` | ui-design | ❌ failed: 4 of 4 business rules have no scenario (@rule:assignment-commitment, @rule:employment-interval, @rule:project-interval, @rule:review-interval) |
 | `ui-design-the-page-set/page-set-recorded` | ui-design |  present: recorded in specs/design/page-set.md |
 | `web-ui-checks/pages-built` | web-ui | ❌ failed: The application does not report its pages yet |
 | `web-ui-checks/specs-on-pages` | web-ui | ❌ failed: The application does not report its pages yet |

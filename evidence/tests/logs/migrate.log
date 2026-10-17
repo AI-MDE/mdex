@@ -1,3 +1,4 @@
-migrate HR-Prototype 2026-10-17T09:42:46.010Z
+migrate HR-Prototype 2026-10-17T10:02:41.503Z
 Already applied 001_initial.sql
+Already applied 002_remove_business_codes.sql
 exit 0

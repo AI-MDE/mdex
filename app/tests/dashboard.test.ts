@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {dashboard} from '../shared/dashboard';
 const today='2026-10-15';
-const employee={id:'e',employeeNumber:'E1',fullName:'Example',email:'e@example.test',jobTitle:'Consultant',startDate:'2026-07-17'};
+const employee={id:'e',fullName:'Example',email:'e@example.test',jobTitle:'Consultant',startDate:'2026-07-17'};
 describe('Role dashboard business measures',()=>{
  it('excludes future and ended employees, includes the final employment day and reports empty populations',()=>{
   const factors=dashboard('hrAdministrator',{Employee:[employee,{...employee,id:'last',endDate:today,email:' '},{...employee,id:'ended',endDate:'2026-10-14',email:''},{...employee,id:'future',startDate:'2026-10-16',email:''}]},today);

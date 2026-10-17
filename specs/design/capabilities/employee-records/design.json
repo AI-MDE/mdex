@@ -21,14 +21,6 @@
           "nullable": false,
           "key": "primary"
         },
-        "employeeNumber": {
-          "title": "Employee number",
-          "description": "Unique identifier assigned by HR.",
-          "businessType": "string",
-          "column": "employee_number",
-          "type": "text",
-          "nullable": false
-        },
         "fullName": {
           "title": "Full name",
           "description": "Name used at work.",
@@ -76,15 +68,7 @@
         "fullName"
       ],
       "states": null,
-      "features": {
-        "unique": {
-          "columns": [
-            [
-              "employee_number"
-            ]
-          ]
-        }
-      },
+      "features": {},
       "operations": {
         "read": {
           "inputs": [],
@@ -99,7 +83,6 @@
         },
         "create": {
           "inputs": [
-            "employeeNumber",
             "fullName",
             "email",
             "jobTitle",
@@ -108,14 +91,6 @@
           ],
           "outputs": "record",
           "enforces": [
-            {
-              "rule": "employee-number-uniqueness",
-              "where": "database",
-              "refusal": {
-                "status": 409,
-                "code": "duplicate"
-              }
-            },
             {
               "rule": "employment-interval",
               "where": "both",
@@ -135,7 +110,6 @@
         },
         "update": {
           "inputs": [
-            "employeeNumber",
             "fullName",
             "email",
             "jobTitle",
@@ -149,14 +123,6 @@
             ]
           },
           "enforces": [
-            {
-              "rule": "employee-number-uniqueness",
-              "where": "database",
-              "refusal": {
-                "status": 409,
-                "code": "duplicate"
-              }
-            },
             {
               "rule": "employment-interval",
               "where": "both",
@@ -192,17 +158,6 @@
     }
   },
   "rules": {
-    "employee-number-uniqueness": {
-      "realizes": "specs/requirements/capabilities/employee-records/employee/employee.md",
-      "title": "Employee number uniqueness",
-      "text": "Refuse Create or Update when another employee already has the supplied employee number.",
-      "entity": "Employee",
-      "kind": "unique",
-      "attributes": [
-        "employeeNumber"
-      ],
-      "message": "Another employee already has this employee number."
-    },
     "employment-interval": {
       "realizes": "specs/requirements/capabilities/employee-records/employee/employee.md",
       "title": "Employment interval",
@@ -222,15 +177,15 @@
     "establish-employee-record": {
       "realizes": "specs/requirements/capabilities/employee-records/use-cases/establish-employee-record.md",
       "title": "Establish employee record",
-      "goal": "The new employee has one identifiable record; duplicate creation is avoided.",
+      "goal": "The new employee has an identifiable record ready for reviews and assignments.",
       "steps": [
-        "HR supplies the employee number and employment details.",
-        "System reads employees to detect an existing record.",
-        "If no record exists, HR confirms the details and the system creates Employee.",
+        "HR supplies the employee name and employment details.",
+        "HR reviews existing employees by name and details before confirming a new record.",
+        "HR confirms that this is a new employee and the system creates Employee.",
         "HR sees the employee ready for reviews and assignments."
       ],
       "alternatives": [
-        "An existing employee number returns the existing record without duplicate creation. Invalid employment dates are refused; HR corrects and retries. Cancellation before confirmation makes no change."
+        "Invalid employment dates are refused; HR corrects and retries. Cancellation before confirmation makes no change."
       ],
       "actors": [
         "hrAdministrator"
@@ -307,7 +262,6 @@
         "projectCoordinator"
       ],
       "fields": [
-        "employeeNumber",
         "fullName",
         "email",
         "jobTitle",
@@ -334,7 +288,6 @@
         "projectCoordinator"
       ],
       "fields": [
-        "employeeNumber",
         "fullName",
         "email",
         "jobTitle",
@@ -363,7 +316,6 @@
         "hrAdministrator"
       ],
       "fields": [
-        "employeeNumber",
         "fullName",
         "email",
         "jobTitle",
@@ -390,7 +342,6 @@
         "hrAdministrator"
       ],
       "fields": [
-        "employeeNumber",
         "fullName",
         "email",
         "jobTitle",

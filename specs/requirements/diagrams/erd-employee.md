@@ -9,7 +9,6 @@ title: Employee logical data model
 erDiagram
   Employee {
     uuid id PK
-    string employeeNumber
     string fullName
     string email
     string jobTitle

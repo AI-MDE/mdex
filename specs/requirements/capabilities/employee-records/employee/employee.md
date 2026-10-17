@@ -14,7 +14,6 @@ A person employed by the organization; the primary entity of employee records.
 | Attribute | Type | Required | Description |
 |---|---|---|---|
 | id | uuid | Yes | Record identity. |
-| employeeNumber | string | Yes | Unique identifier assigned by HR. |
 | fullName | string | Yes | Name used at work. |
 | email | string | Yes | Work contact address. |
 | jobTitle | string | Yes | Current job title, as free text. |
@@ -38,7 +37,6 @@ A person employed by the organization; the primary entity of employee records.
 
 ## Rules
 
-- **Employee number uniqueness** — Refuse Create or Update when another employee already has the supplied employee number.
 - **Employment interval** — End date, when present, must not precede start date; refuse a change violating this rule.
 - [Assignment commitment](../../../rules/assignment-commitment.md)
 

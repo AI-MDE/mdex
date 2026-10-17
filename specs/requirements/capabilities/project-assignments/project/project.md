@@ -14,7 +14,6 @@ A defined body of work for one client; owns its employee assignments.
 | Attribute | Type | Required | Description |
 |---|---|---|---|
 | id | uuid | Yes | Project identity. |
-| projectCode | string | Yes | Unique project reference. |
 | name | string | Yes | Project name. |
 | description | text | Yes | Purpose and scope of client work. |
 | startDate | date | Yes | First planned day. |
@@ -36,7 +35,6 @@ A defined body of work for one client; owns its employee assignments.
 
 ## Rules
 
-- **Project code uniqueness** — Refuse creation if the project code is already in use.
 - **Project interval** — End date must be on or after start date; refuse invalid dates.
 - [Assignment commitment](../../../rules/assignment-commitment.md)
 

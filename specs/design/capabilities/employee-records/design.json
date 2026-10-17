@@ -68,7 +68,9 @@
         "fullName"
       ],
       "states": null,
-      "features": {},
+      "features": {
+        "optimistic-concurrency": {}
+      },
       "operations": {
         "read": {
           "inputs": [],

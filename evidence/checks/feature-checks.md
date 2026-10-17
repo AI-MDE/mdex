@@ -6,7 +6,7 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 
 | Check | Target | Result |
 |---|---|---|
-| `api-checks/api-requirements-built` | api | 🟡 partial: 5 of 23 requirements tested (22%) |
+| `api-checks/api-requirements-built` | api | 🟡 partial: 5 of 24 requirements tested (21%) |
 | `application-design-aspect-realization/features-known` | application-design | ✅ passed |
 | `application-design-aspect-realization/features-allowed` | application-design | ✅ passed |
 | `application-design-aspect-realization/features-realized` | application-design | ✅ passed |
@@ -18,7 +18,7 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `complete-design-json/design-realizes` | application-design | ✅ passed |
 | `complete-design-json/design-labels-states` | application-design | ✅ passed |
 | `complete-design-json/design-use-cases` | application-design | ✅ passed |
-| `design-in-catalog-terms/designs-use-catalog` | application-design | ✅ passed |
+| `design-in-catalog-terms/designs-use-catalog` | application-design | ❌ failed: specs/design/capabilities/employee-records/design.json · Employee: `optimistic-concurrency` is neither a Feature of the design catalog nor a word of the design vocabulary |
 | `okf-compliance/okf-design` | application-design | ✅ passed: 2 files conform |
 | `architecture-content/decisions-stated` | architecture | ✅ passed: 7 decisions stated |
 | `architecture-content/decisions-audited` | architecture | 🟡 partial: 0 of 7 decisions audited: not audited yet; say `mde audit` to the agent (a sub-agent or a new session audits) |
@@ -42,16 +42,16 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `env-contract/config-declared` | dev-setup | ✅ passed: from .env, listed in .env.example |
 | `user-guide/guides-written` | documentation | 🟡 partial: the user-guide is not written yet (app/docs/user-guide.md); the admin-guide is not written yet (app/docs/admin-guide.md) |
 | `runnable-migrate-seed/migrations-run` | persistence | ✅ passed: The last run passed |
-| `runnable-migrate-seed/seed-covers-entities` | persistence | ✅ passed: Every entity seeded, 2026-10-17T10:02:41.608Z |
-| `complete-design-json/design-storage` | persistence-design | ✅ passed |
-| `persistence-design-rules/database-matches-mapping` | persistence-design | ✅ passed |
+| `runnable-migrate-seed/seed-covers-entities` | persistence | ✅ passed: Every entity seeded, 2026-10-17T10:21:47.056Z |
+| `complete-design-json/design-storage` | persistence-design | ❌ failed: Employee: employees.version is in the database, but not in the design |
+| `persistence-design-rules/database-matches-mapping` | persistence-design | ❌ failed: Employee: employees.version is in the database, but not in the design |
 | `persistence-design-rules/physical-model-drawn` | persistence-design | 🟡 partial: Physical data model of all tables is not delivered (specs/design/diagrams/pdm.md) |
-| `schema-from-entities/migration-per-entity` | persistence-design | ✅ passed |
+| `schema-from-entities/migration-per-entity` | persistence-design | ❌ failed: Employee: employees.version is in the database, but not in the design |
 | `prototype/authorization-current` | prototype | ✅ passed |
 | `app-runtime-scripts/roles-declared` | run-app | ✅ passed: 5 roles declared |
 | `app-start-contract/start-logged` | run-app | ✅ passed: started; health names the application and its dependencies |
-| `build-and-regression/build-log-present` | run-app | ✅ passed: exit 0, 31.1s · built backend (app/dist, 5 files), frontend (app/frontend/dist, 93 files) |
-| `build-and-regression/test-log-present` | run-app | ✅ passed: only ui (exit 0, 24.7s), for prototype · 10 of 10 tests passed (api) · 4 of 4 tests passed (browser) |
+| `build-and-regression/build-log-present` | run-app | ➖ missing: not run: `mde verify` runs `mde:build` |
+| `build-and-regression/test-log-present` | run-app | ➖ missing: not run: `mde verify` runs `mde:test` |
 | `capability-vertical-slices/slices-live` | server | ➖ missing: no backend source yet |
 | `stack-conformant-source/stack-dependencies` | server | ➖ missing: no backend source yet |
 | `coverage-threshold/backend-exercised` | testing | ➖ missing: not measured (want 80%) |
@@ -62,7 +62,7 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `readable-test-data/rules-proven` | testing | ❌ failed: 4 of 4 business rules have no scenario (@rule:assignment-commitment, @rule:employment-interval, @rule:project-interval, @rule:review-interval) |
 | `readable-test-data/terms-verified` | testing | ◻️ not-applicable: not applicable: the application has a backend |
 | `readable-test-data/storage-checked` | testing | ❌ failed: 0 of 5 entities read back from the database by a passing test; not yet: Client, Employee, PerformanceReview, ProjectAssignment, Project |
-| `test-scenarios/api-requirements-tested` | testing | ❌ failed: 5 of 23 requirements tested (22%) |
+| `test-scenarios/api-requirements-tested` | testing | ❌ failed: 5 of 24 requirements tested (21%) |
 | `complete-design-json/design-pages` | ui-design | ✅ passed |
 | `ui-design-navigation-diagram/navigation-drawn` | ui-design | ✅ passed: 1 of 1 delivered |
 | `ui-design-operation-coverage/use-cases-proven` | ui-design | ❌ failed: 4 of 4 business rules have no scenario (@rule:assignment-commitment, @rule:employment-interval, @rule:project-interval, @rule:review-interval) |

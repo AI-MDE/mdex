@@ -1,5 +1,4 @@
-HR-Prototype start 2026-10-17T10:03:11.473Z
-Stopping HR-Prototype process 10752
+HR-Prototype start 2026-10-17T10:23:18.347Z
 Data from the MDE runtime at http://127.0.0.1:3092 (its log: app/logs/runtime.log); no backend to start.
 Started the MDE runtime on port 3092.
 {"application":"HR-Prototype","status":"healthy","source":"runtime","dependencies":{"runtime":{"status":"healthy","url":"http://127.0.0.1:3092","application":"HR-Prototype","project":"C:\\mde\\ws\\samples\\HR-Prototype","source":"design","persistence":"postgres","entities":5}}}

@@ -4,8 +4,8 @@ Everything the server realizes, from the Specs. **Built**: the code for it exist
 
 | | Want | Have | % |
 |---|---|---|---|
-| Requirements built | 23 | 5 | 22% |
-| Requirements tested | 23 | 5 | 22% |
+| Requirements built | 24 | 5 | 21% |
+| Requirements tested | 24 | 5 | 21% |
 | Backend code exercised | 80% of its lines | not measured | — |
 
 Nothing is deferred: everything the Specs state is in scope.
@@ -15,7 +15,7 @@ Nothing is deferred: everything the Specs state is in scope.
 | Use cases | 5 | 5 | 0 | 0 | 0 | 0 |
 | Business rules | 4 | 0 | 0 | 0 | 0 | 4 |
 | Entity operations | 11 | 0 | 0 | 0 | 0 | 11 |
-| Features | 3 | 0 | 0 | 0 | 0 | 3 |
+| Features | 4 | 0 | 0 | 0 | 0 | 4 |
 
 ## Use cases
 
@@ -57,6 +57,7 @@ Nothing is deferred: everything the Specs state is in scope.
 | Requirement | State | Proven by |
 |---|---|---|
 | foreign-key-indexes | ❌ missed | — |
+| optimistic-concurrency | ❌ missed | — |
 | standard-errors | ❌ missed | — |
 | storage-naming | ❌ missed | — |
 

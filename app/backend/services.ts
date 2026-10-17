@@ -19,7 +19,8 @@ export function validate(entity:string,input:any){
 @Injectable() export class EmployeeService {
  constructor(private readonly repo:Repository){}
  save(data:Record<string,any>,id?:string){return this.repo.transaction(async c=>{
-  if(id)await this.repo.get('Employee',id,c,true);
+  let current:any;
+  if(id){current=await this.repo.get('Employee',id,c,true);if(Number(data.version)!==Number(current.version))throw new Refusal(409,'conflict','This employee was changed by someone else. Refresh it and try again.','optimistic-concurrency');data.version=Number(current.version)+1;}
   if(data.endDate&&data.endDate<data.startDate)rule('employment-interval','Employment end cannot precede its start.');
   if(id){const r=await c.query('SELECT id FROM project_assignments WHERE employee_id=$1 AND (start_date<$2 OR ($3::date IS NOT NULL AND end_date>$3))',[id,data.startDate,data.endDate]);if(r.rowCount)rule('assignment-commitment','These employment dates would invalidate an existing assignment.');}
   return this.repo.save('Employee',data,c,id);

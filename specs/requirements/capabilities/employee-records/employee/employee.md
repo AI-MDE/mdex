@@ -40,6 +40,10 @@ A person employed by the organization; the primary entity of employee records.
 - **Employment interval** — End date, when present, must not precede start date; refuse a change violating this rule.
 - [Assignment commitment](../../../rules/assignment-commitment.md)
 
+## Features
+
+- optimistic-concurrency
+
 ## Notes
 
 Deletion is outside this prototype slice.

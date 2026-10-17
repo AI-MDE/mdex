@@ -11,18 +11,19 @@ beforeAll(async()=>{hr=await session('hrAdministrator');manager=await session('p
 afterAll(async()=>{for(const table of ['project_assignments','performance_reviews','projects','clients','employees'])await pool.query(`DELETE FROM ${table} WHERE id=ANY($1::uuid[])`,[ids]);await pool.end();});
 test('Business workflows persist records and reject invalid employment changes',async()=>{
  const input={fullName:'Casey Test',email:'casey@example.test',jobTitle:'Consultant',startDate:'2026-01-01',endDate:null};
- let r=await call('Employee',hr,'POST',input);expect(r.status).toBe(201);const employee=r.body;ids.push(employee.id);
+ let r=await call('Employee',hr,'POST',input);expect(r.status).toBe(201);const employee=r.body;ids.push(employee.id);expect(employee.version).toBe(1);
  expect((await pool.query('SELECT full_name FROM employees WHERE id=$1',[employee.id])).rows[0].full_name).toBe(input.fullName);
  const sameName=await call('Employee',hr,'POST',input);expect(sameName.status).toBe(201);ids.push(sameName.body.id);expect(sameName.body.id).not.toBe(employee.id);
- expect((await call('Employee',hr,'PUT',{...input,jobTitle:'Senior Consultant'},employee.id)).body.jobTitle).toBe('Senior Consultant');
- expect((await call('Employee',hr,'PUT',{...input,endDate:'2025-01-01'},employee.id)).body.rule).toBe('employment-interval');
+ const updated=await call('Employee',hr,'PUT',{...input,version:employee.version,jobTitle:'Senior Consultant'},employee.id);expect(updated.body.jobTitle).toBe('Senior Consultant');expect(updated.body.version).toBe(2);
+ expect((await call('Employee',hr,'PUT',{...input,version:employee.version,jobTitle:'Stale edit'},employee.id)).status).toBe(409);
+ expect((await call('Employee',hr,'PUT',{...input,version:updated.body.version,endDate:'2025-01-01'},employee.id)).body.rule).toBe('employment-interval');
  r=await call('Client',coordinator,'POST',{name:'Test Client'});expect(r.status).toBe(201);ids.push(r.body.id);const clientId=r.body.id;
  r=await call('Project',coordinator,'POST',{clientId,name:'Test Project',description:'Scenario fixture',startDate:'2026-01-01',endDate:'2026-12-31'});expect(r.status).toBe(201);ids.push(r.body.id);const projectId=r.body.id;
  const assignment={projectId,employeeId:employee.id,responsibility:'Test contribution',startDate:'2026-10-01',endDate:'2026-10-31',allocationPercent:60};
  r=await call('ProjectAssignment',coordinator,'POST',assignment);expect(r.status).toBe(201);ids.push(r.body.id);
  expect((await call('ProjectAssignment',coordinator,'POST',{...assignment,allocationPercent:41})).body.rule).toBe('assignment-commitment');
  r=await call('ProjectAssignment',coordinator,'POST',{...assignment,allocationPercent:40});expect(r.status).toBe(201);ids.push(r.body.id);
- expect((await call('Employee',hr,'PUT',{...input,endDate:'2026-10-15'},employee.id)).body.rule).toBe('assignment-commitment');
+ expect((await call('Employee',hr,'PUT',{...input,version:updated.body.version,endDate:'2026-10-15'},employee.id)).body.rule).toBe('assignment-commitment');
  const review={assessedEmployeeId:employee.id,reviewerId:'00000000-0000-4000-8000-000000000002',periodStart:'2026-01-01',periodEnd:'2026-06-30',reviewDate:'2026-07-01',summary:'Strong delivery',strengths:'Communication',developmentActions:'Mentor a peer'};
  r=await call('PerformanceReview',manager,'POST',review);expect(r.status).toBe(201);ids.push(r.body.id);
  expect((await call('PerformanceReview',manager,'POST',{...review,reviewDate:'2026-06-01'})).body.rule).toBe('review-interval');

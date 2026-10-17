@@ -48,12 +48,12 @@ function foldersOf(project: string) {
   };
 }
 
-export async function startRuntime({ project, port, host = "127.0.0.1" }: { project: string; port: number; host?: string }) {
+export async function startRuntime({ project, port, host = "127.0.0.1", methodDir }: { project: string; port: number; host?: string; methodDir?: string }) {
   const folders = foldersOf(project);
   const environment = runtimeEnvironmentOf(project);
   const persistence = persistenceMode(environment);
   const logLevel = setLogLevel(environment.MDE_LOG_LEVEL);
-  const model = await loadApplication(folders.specs, { entityDirs: folders.entityDirs, useCaseDirs: folders.useCaseDirs });
+  const model = await loadApplication(folders.specs, { entityDirs: folders.entityDirs, useCaseDirs: folders.useCaseDirs, methodDir });
   const { entities, useCases } = model;
   const store = createStore({ entities }, environment, folders.dataFile);
   const engine = createEngine({ entities, useCases, store });

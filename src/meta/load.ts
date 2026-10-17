@@ -26,13 +26,14 @@ export const entityClassFolder = (specsDir: string) => path.join(path.dirname(pa
 export const appModuleFile = (specsDir: string) => [".ts", ".js", ".mjs"].map((ext) => path.join(path.dirname(path.resolve(specsDir)), "app", "backend", "app" + ext)).find((f) => fs.existsSync(f));
 
 /**
- * The application's model, from its specs folder. `entityClassDir` overrides where its Entity Classes are;
+ * The application's model, from its specs folder. `methodDir` is the Method folder to use when the
+ * application has no Method copy of its own. `entityClassDir` overrides where its Entity Classes are;
  * `entityDirs` and `useCaseDirs` override where an application without a design keeps its entities
  * and use cases (a workbench.json setting).
  */
-export async function loadApplication(specsDir: string, { entityDirs, useCaseDirs, entityClassDir }: { entityDirs?: string[]; useCaseDirs?: string[]; entityClassDir?: string } = {}): Promise<LoadedApplication> {
+export async function loadApplication(specsDir: string, { entityDirs, useCaseDirs, entityClassDir, methodDir }: { entityDirs?: string[]; useCaseDirs?: string[]; entityClassDir?: string; methodDir?: string } = {}): Promise<LoadedApplication> {
   if (hasModel(specsDir)) {
-    const model = loadModel(specsDir);
+    const model = loadModel(specsDir, { methodDir });
     await loadEntityClasses(model, entityClassDir ?? entityClassFolder(specsDir), appModuleFile(specsDir));
     return { ...model, source: "design" };
   }

@@ -3,11 +3,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import os from "node:os";
 import path from "node:path";
 import { loadApplication, ModelError } from "../meta.ts";
 import { JsonStore } from "../src/store/json-store.ts";
 import { createEngine } from "../src/engine/engine.ts";
+
+// The Method files the model needs (the design schema, the Feature catalog), as an application has them.
+const METHOD = fileURLToPath(new URL("./fixtures/method", import.meta.url));
 
 const req = "specs/requirements/capabilities/staffing";
 const id = { title: "Id", businessType: "uuid", column: "id", type: "uuid", nullable: false, key: "primary" };
@@ -68,6 +72,7 @@ export async function withinCapacity(record, input, context) {
 `;
 function app(json, { entityClass = APP_CLASS, catalog } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "rules-"));
+  fs.cpSync(METHOD, path.join(root, "method"), { recursive: true });   // the application's own Method copy
   const dir = path.join(root, "specs", "design", "capabilities", "staffing");
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "design.json"), JSON.stringify(json));

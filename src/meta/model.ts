@@ -12,7 +12,6 @@
 // An invalid design does not load: loadModel throws a ModelError listing every problem, by file.
 import fs from "node:fs";
 import path from "node:path";
-import { knowledgeRoot } from "../../../paths.mjs";
 import type { EntityDefinition, EntityMap, ModelField, SourceMap, UseCaseDefinition } from "../../model-types.ts";
 import { validateJson } from "../../json-schema.js";
 import { applyFeatureContributions } from "./features.ts";
@@ -79,23 +78,24 @@ function capabilityFiles(specsDir: string): string[] {
     .map((d) => path.join(root, d.name, "design.json")).filter((f) => fs.existsSync(f)).sort();
 }
 
-// A Method file: the application's own Method copy's, else the Method these tools ship (paths.mjs:
-// the source checkout's mde/method, or an installed package's own method/).
-function methodFile(specsDir: string, file: string): string | null {
+// A Method file: the application's own Method copy's (<project>/method/…), else the one in
+// `methodDir`, the Method folder the caller names (the MDE tools pass the one they ship).
+function methodFile(specsDir: string, file: string, methodDir?: string): string | null {
   const own = path.join(path.dirname(path.resolve(specsDir)), file);
   if (fs.existsSync(own)) return own;
-  const shipped = path.join(knowledgeRoot, file);
-  return fs.existsSync(shipped) ? shipped : null;
+  if (!methodDir) return null;
+  const given = path.join(methodDir, path.relative("method", file));
+  return fs.existsSync(given) ? given : null;
 }
-function findSchema(specsDir: string): string {
-  const found = methodFile(specsDir, SCHEMA);
+function findSchema(specsDir: string, methodDir?: string): string {
+  const found = methodFile(specsDir, SCHEMA, methodDir);
   if (!found) throw new ModelError([`no ${SCHEMA.split(path.sep).join("/")} to validate the design against`]);
   return found;
 }
 
 // Each Feature id and alias, to its canonical id (method/optional-features/catalog.json).
-function featureIds(specsDir: string): Map<string, string> {
-  const file = methodFile(specsDir, FEATURE_CATALOG);
+function featureIds(specsDir: string, methodDir?: string): Map<string, string> {
+  const file = methodFile(specsDir, FEATURE_CATALOG, methodDir);
   const ids = new Map<string, string>();
   if (!file) return ids;
   const catalog = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -124,11 +124,14 @@ const readJson = (file: string, problems: string[]) => {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { problems.push(`${file}: ${(e as Error).message}`); return null; }
 };
 
-/** The application's model, read from its design. `schemaFile` overrides where the schema is found. */
-export function loadModel(specsDir: string, { schemaFile }: { schemaFile?: string } = {}): ApplicationModel {
+/**
+ * The application's model, read from its design. The Method's schema and Feature catalog come from
+ * the application's own Method copy, else `methodDir`; `schemaFile` overrides where the schema is found.
+ */
+export function loadModel(specsDir: string, { schemaFile, methodDir }: { schemaFile?: string; methodDir?: string } = {}): ApplicationModel {
   const files = capabilityFiles(specsDir);
   const problems: string[] = [];
-  const schema = files.length ? JSON.parse(fs.readFileSync(schemaFile ?? findSchema(specsDir), "utf8")) : null;
+  const schema = files.length ? JSON.parse(fs.readFileSync(schemaFile ?? findSchema(specsDir, methodDir), "utf8")) : null;
   const designs: { capability: string; file: string; json: any }[] = [];
   for (const file of files) {
     const json = readJson(file, problems);
@@ -153,7 +156,7 @@ export function loadModel(specsDir: string, { schemaFile }: { schemaFile?: strin
   for (const d of designs) for (const [id, r] of Object.entries<any>(d.json.rules || {})) {
     if (once("rule", rules, id, d)) rules.set(id, { id, capability: d.capability, ...r });
   }
-  const ids = featureIds(specsDir);
+  const ids = featureIds(specsDir, methodDir);
   const canonical = (id: string) => ids.get(id) ?? id;
   const defaults = catalogDefaults(specsDir, canonical);
   for (const d of designs) for (const [name, e] of Object.entries<any>(d.json.entities || {})) {

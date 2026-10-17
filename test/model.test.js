@@ -2,12 +2,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import os from "node:os";
 import path from "node:path";
 import { loadModel, hasModel, ModelError, loadApplication } from "../meta.ts";
 import { loadSeed } from "../src/engine/seed.js";
 import { JsonStore } from "../src/store/json-store.ts";
 import { createEngine } from "../src/engine/engine.ts";
+
+// The Method files the model needs (the design schema, the Feature catalog), as an application has them.
+const METHOD = fileURLToPath(new URL("./fixtures/method", import.meta.url));
 
 const req = "specs/requirements/capabilities/projects";
 const design = () => ({
@@ -75,6 +79,7 @@ const design = () => ({
 
 function app(designs, authorization) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "model-"));
+  fs.cpSync(METHOD, path.join(root, "method"), { recursive: true });   // the application's own Method copy
   for (const [capability, json] of Object.entries(designs)) {
     fs.mkdirSync(path.join(root, "specs", "design", "capabilities", capability), { recursive: true });
     fs.writeFileSync(path.join(root, "specs", "design", "capabilities", capability, "design.json"), JSON.stringify(json));

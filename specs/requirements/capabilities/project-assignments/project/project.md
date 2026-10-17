@@ -27,6 +27,7 @@ A defined body of work for one client; owns its employee assignments.
 |---|---|---|---|---|---|
 | [Client](../client/client.md) | delivers work for | 1 | reference | delete: restrict; update: none | Project delivers work for Client. |
 | [ProjectAssignment](project-assignment.md) | has assignments | 0..* | composition | delete: restrict; update: none | Project has assignments ProjectAssignment. |
+| [ClientContact](../client/client-contact.md) | has client contacts | 0..* | association | delete: restrict; update: none | Project has client contacts. |
 
 ## Operations
 

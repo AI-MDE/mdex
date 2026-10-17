@@ -12,6 +12,7 @@ Identify client work and commit employee capacity within valid periods.
 ## ABEs
 
 - [Client](client/client.md)
+- [ClientContact](client/client-contact.md)
 - [Project](project/project.md)
 - [Employee](../employee-records/employee/employee.md)
 

@@ -22,6 +22,14 @@
       "projectCoordinator"
     ]
   },
+  "Client contact": {
+    "create": [
+      "projectCoordinator"
+    ],
+    "read": [
+      "projectCoordinator"
+    ]
+  },
   "Employee": {
     "create": [
       "hrAdministrator"

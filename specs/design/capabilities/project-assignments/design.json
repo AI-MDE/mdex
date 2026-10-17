@@ -182,6 +182,33 @@
         }
       }
     },
+    "ClientContact": {
+      "realizes": "specs/requirements/capabilities/project-assignments/client/client-contact.md",
+      "title": "Client contact",
+      "plural": "Client contacts",
+      "description": "A person who represents a client on a specific project.",
+      "storage": { "table": "client_contacts" },
+      "attributes": {
+        "id": { "title": "Id", "businessType": "uuid", "column": "id", "type": "uuid", "nullable": false, "key": "primary" },
+        "clientId": { "title": "Client", "businessType": "uuid", "column": "client_id", "type": "uuid", "nullable": false },
+        "projectId": { "title": "Project", "businessType": "uuid", "column": "project_id", "type": "uuid", "nullable": false },
+        "name": { "title": "Name", "businessType": "string", "column": "name", "type": "text", "nullable": false },
+        "email": { "title": "Email", "businessType": "string", "column": "email", "type": "text", "nullable": false },
+        "role": { "title": "Role", "businessType": "enum", "values": ["Sponsor", "Decision maker", "Operational contact", "Procurement"], "column": "role", "type": "text", "nullable": false }
+      },
+      "relationships": {
+        "represents": { "title": "Represents", "column": "client_id", "references": "Client", "nullable": false, "onDelete": "restrict", "index": true },
+        "worksWith": { "title": "Works with", "column": "project_id", "references": "Project", "nullable": false, "onDelete": "restrict", "index": true }
+      },
+      "label": ["name", "role"],
+      "states": null,
+      "features": { "optimistic-concurrency": {} },
+      "operations": {
+        "read": { "inputs": [], "outputs": "list" },
+        "create": { "inputs": ["client", "project", "name", "email", "role"], "outputs": "record" },
+        "update": { "inputs": ["client", "project", "name", "email", "role"], "outputs": "record" }
+      }
+    },
     "ProjectAssignment": {
       "realizes": "specs/requirements/capabilities/project-assignments/project/project-assignment.md",
       "title": "Project assignment",
@@ -338,6 +365,22 @@
         }
       },
       "message": "The end date must be on or after the start date."
+    },
+    "client-project-match": {
+      "realizes": "specs/requirements/capabilities/project-assignments/client/client-contact.md",
+      "title": "Client project match",
+      "text": "A client contact must belong to the selected client project.",
+      "entity": "ClientContact",
+      "kind": "code",
+      "message": "The project does not belong to the selected client."
+    },
+    "configured-contact-role": {
+      "realizes": "specs/requirements/capabilities/project-assignments/client/client-contact.md",
+      "title": "Configured contact role",
+      "text": "A client contact role must be active in the administrator-maintained role list.",
+      "entity": "ClientContact",
+      "kind": "code",
+      "message": "Select an active administrator-configured contact role."
     }
   },
   "useCases": {
@@ -350,6 +393,7 @@
         "Coordinator reads Projects to check whether this project exists.",
         "Coordinator supplies project name, scope and planned dates.",
         "System validates and creates Project linked to the selected Client.",
+        "Coordinator reads, creates, or updates client contacts for the project, selecting an administrator-configured role for each contact.",
         "Coordinator sees the project ready for staffing."
       ],
       "alternatives": [
@@ -362,7 +406,10 @@
         "Client.read",
         "Client.create",
         "Project.read",
-        "Project.create"
+        "Project.create",
+        "ClientContact.read",
+        "ClientContact.create",
+        "ClientContact.update"
       ],
       "pages": [
         "prepare"

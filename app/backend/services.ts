@@ -36,8 +36,14 @@ export function validate(entity:string,input:any){
 }
 @Injectable() export class ProjectService {
  constructor(private readonly repo:Repository){}
- save(entity:string,data:Record<string,any>){return this.repo.transaction(async c=>{
+ save(entity:string,data:Record<string,any>,id?:string){return this.repo.transaction(async c=>{
   if(entity==='Project'){await this.repo.get('Client',data.clientId,c);if(data.endDate<data.startDate)rule('project-interval','Project end cannot precede its start.');}
+  if(entity==='ClientContact'){
+   const client=await this.repo.get('Client',data.clientId,c);const project=await this.repo.get('Project',data.projectId,c);
+   if(String((project as any).clientId)!==String(data.clientId))rule('client-project-match','The project does not belong to the selected client.');
+   const role=await c.query('SELECT 1 FROM client_contact_roles WHERE value=$1 AND active',[data.role]);if(!role.rowCount)rule('configured-contact-role','Select an active administrator-configured contact role.');
+  }
+  if(entity==='ClientContact'&&data.version!=null){const current=await this.repo.get('ClientContact',data.id,c,true);if(Number(data.version)!==Number((current as any).version))throw new Refusal(409,'conflict','This contact was changed by someone else. Refresh it and try again.','optimistic-concurrency');data.version=Number((current as any).version)+1;}
   if(entity==='ProjectAssignment'){
    const employee=await this.repo.get('Employee',data.employeeId,c,true);
    const project=await this.repo.get('Project',data.projectId,c);
@@ -47,7 +53,7 @@ export function validate(entity:string,input:any){
    const boundaries=new Set([data.startDate,...existing.map(r=>r.start_date).filter(d=>d>=data.startDate&&d<=data.endDate)]);
    for(const day of boundaries){const total=existing.filter(r=>r.start_date<=day&&r.end_date>=day).reduce((sum,r)=>sum+Number(r.allocation_percent),data.allocationPercent);if(total>100.000001)rule('assignment-commitment',`Allocation would total ${total}% on ${day}. Reduce the percentage or change the dates.`);}
   }
-  return this.repo.save(entity,data,c);
+  return this.repo.save(entity,data,c,id);
  });}
 }
 @Module({providers:[EmployeeService],exports:[EmployeeService]})export class EmployeeModule{}

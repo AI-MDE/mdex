@@ -17,7 +17,7 @@ export class Repository {
  }
  async transaction<T>(fn:(c:pg.PoolClient)=>Promise<T>){const c=await this.pool.connect();try{await c.query('BEGIN');const result=await fn(c);await c.query('COMMIT');return result;}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}}
  async save(entity:string,data:Record<string,any>,c:pg.PoolClient,id?:string){
-  const keys=model[entity].fields.map(f=>f.key), values=keys.map(k=>data[k]??(entity==='Employee'&&k==='version'?1:null));
+  const keys=model[entity].fields.map(f=>f.key), values=keys.map(k=>data[k]??((entity==='Employee'||entity==='ClientContact')&&k==='version'?1:null));
   const q=id?`UPDATE ${model[entity].table} SET ${keys.map((k,i)=>`${snake(k)}=$${i+1}`).join(',')} WHERE id=$${keys.length+1} RETURNING *`:`INSERT INTO ${model[entity].table} (${keys.map(snake).join(',')},id) VALUES (${keys.map((_,i)=>'$'+(i+1)).join(',')},$${keys.length+1}) RETURNING *`;
   const r=await c.query(q,[...values,id??crypto.randomUUID()]);return camelRow(r.rows[0]);
  }

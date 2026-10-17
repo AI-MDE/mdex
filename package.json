@@ -1,43 +1,15 @@
 {
-  "name": "@ai-mde/runtime",
-  "version": "0.1.0",
-  "description": "The MDE runtime: runs an application from its design (model, engine, store, HTTP API), with no generated code.",
+  "name": "mdex-monorepo",
+  "private": true,
   "type": "module",
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/ai-mde/mdex.git"
-  },
-  "engines": {
-    "node": ">=24"
-  },
-  "files": [
-    "dist",
-    "README.md",
-    "architecture.md"
+  "workspaces": [
+    "packages/*",
+    "examples/*/app"
   ],
-  "exports": {
-    "./meta": { "types": "./dist/meta.d.ts", "default": "./dist/meta.js" },
-    "./engine": { "types": "./dist/engine.d.ts", "default": "./dist/engine.js" },
-    "./store": { "types": "./dist/store.d.ts", "default": "./dist/store.js" },
-    "./api": { "types": "./dist/api.d.ts", "default": "./dist/api.js" },
-    "./server": { "types": "./dist/server.d.ts", "default": "./dist/server.js" },
-    "./json-schema": { "types": "./dist/json-schema.d.ts", "default": "./dist/json-schema.js" },
-    "./model-types": { "types": "./dist/model-types.d.ts", "default": "./dist/model-types.js" }
-  },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "watch": "tsc -p tsconfig.build.json --watch",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "node --test test/*.test.js test/contract/*.test.js",
-    "prepare": "npm run build"
-  },
-  "dependencies": {
-    "pg": "^8.23.0"
-  },
-  "devDependencies": {
-    "@types/node": "^26.6.3",
-    "@types/pg": "^8.23.0",
-    "typescript": "^7.0.2"
+    "build": "npm run build -w @ai-mde/runtime",
+    "typecheck": "npm run typecheck -w @ai-mde/runtime",
+    "test": "npm run test -w @ai-mde/runtime",
+    "pack:check": "npm pack --dry-run -w @ai-mde/runtime"
   }
 }

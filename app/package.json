@@ -21,6 +21,7 @@
     "url": "http://127.0.0.1:${WEB_PORT}${BASE_PATH}"
   },
   "dependencies": {
+    "@ai-mde/runtime": "file:../../../mdex",
     "@carbon/react": "1.118.0",
     "dotenv": "18.0.8",
     "pg": "8.23.1",

@@ -2,3 +2,5 @@ node_modules/
 dist/
 test/.tmp/
 *.log
+.env
+evidence/tests/raw/

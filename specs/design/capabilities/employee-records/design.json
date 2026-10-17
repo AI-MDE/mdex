@@ -198,7 +198,10 @@
       "title": "Employee number uniqueness",
       "text": "Refuse Create or Update when another employee already has the supplied employee number.",
       "entity": "Employee",
-      "kind": "code",
+      "kind": "unique",
+      "attributes": [
+        "employeeNumber"
+      ],
       "message": "Another employee already has this employee number."
     },
     "employment-interval": {
@@ -206,7 +209,13 @@
       "title": "Employment interval",
       "text": "End date, when present, must not precede start date; refuse a change violating this rule.",
       "entity": "Employee",
-      "kind": "code",
+      "kind": "constraint",
+      "forbid": {
+        "endDate": {
+          "condition": "less",
+          "field": "startDate"
+        }
+      },
       "message": "The end date must not be before the start date."
     }
   },

@@ -42,6 +42,8 @@ function uuid(id:string){if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[
 const app=await NestFactory.create(AppModule);
 app.setGlobalPrefix(apiBase.replace(/^\//,''));app.useGlobalFilters(new Errors());
 app.use((req:Request,res:Response,next:()=>void)=>{res.setHeader('X-Content-Type-Options','nosniff');if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.headers.origin&&req.headers.origin!==`http://${process.env.HOST}:${process.env.WEB_PORT}`){res.status(403).json({code:'forbidden',message:'Cross-origin mutations are not allowed.'});return;}next();});
+// The pages' data source (frontend/src/data.ts): this backend, at API_BASE.
+app.use(base+'config.json',(_req:Request,res:Response)=>{res.json({source:'api',api:apiBase});});
 app.use(base,express.static(path.join(appDir,'frontend/dist'),{index:false}));
 app.use((req:Request,res:Response,next:()=>void)=>{if(req.method==='GET'&&!req.path.startsWith(apiBase)&&req.path.startsWith(base))return res.sendFile(path.join(appDir,'frontend/dist/index.html'));if(req.path==='/')return res.redirect(base);next();});
 app.enableShutdownHooks();await app.listen(Number(process.env.WEB_PORT),process.env.HOST);

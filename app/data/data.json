@@ -15,8 +15,9 @@
         "employeeNumber": "EMP-002",
         "fullName": "Alex Morgan",
         "email": "alex.morgan@example.test",
-        "jobTitle": "People Lead",
-        "startDate": "2025-01-06"
+        "jobTitle": "People Leader",
+        "startDate": "2025-01-06",
+        "endDate": null
       },
       {
         "id": "00000000-0000-4000-8000-000000000003",
@@ -45,6 +46,17 @@
         "strengths": "11",
         "developmentActions": "11",
         "assesses": "00000000-0000-4000-8000-000000000001"
+      },
+      {
+        "id": "c432da40-5a00-442f-bcc6-93564a1cdfbd",
+        "periodStart": "2026-10-10",
+        "periodEnd": "2026-10-29",
+        "reviewDate": "2026-10-30",
+        "summary": "test",
+        "strengths": "test",
+        "developmentActions": "test",
+        "assesses": "00000000-0000-4000-8000-000000000001",
+        "reviewedBy": "00000000-0000-4000-8000-000000000002"
       }
     ],
     "Client": [
@@ -57,6 +69,26 @@
         "id": "00000000-0000-4000-8000-000000000012",
         "clientCode": "EVER",
         "name": "Evergreen Works"
+      }
+    ],
+    "Project": [
+      {
+        "id": "00000000-0000-4000-8000-000000000021",
+        "projectCode": "NS-001",
+        "name": "Customer experience refresh",
+        "description": "Research and redesign the customer onboarding experience.",
+        "startDate": "2026-01-01",
+        "endDate": "2026-12-31",
+        "deliversWorkFor": "00000000-0000-4000-8000-000000000011"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000022",
+        "projectCode": "EW-002",
+        "name": "Operations workspace",
+        "description": "Create a shared workspace for the service delivery team.",
+        "startDate": "2026-01-01",
+        "endDate": "2026-12-31",
+        "deliversWorkFor": "00000000-0000-4000-8000-000000000012"
       }
     ],
     "ProjectAssignment": [
@@ -96,33 +128,13 @@
         "belongsTo": "00000000-0000-4000-8000-000000000022",
         "assigns": "00000000-0000-4000-8000-000000000003"
       }
-    ],
-    "Project": [
-      {
-        "id": "00000000-0000-4000-8000-000000000021",
-        "projectCode": "NS-001",
-        "name": "Customer experience refresh",
-        "description": "Research and redesign the customer onboarding experience.",
-        "startDate": "2026-01-01",
-        "endDate": "2026-12-31",
-        "deliversWorkFor": "00000000-0000-4000-8000-000000000011"
-      },
-      {
-        "id": "00000000-0000-4000-8000-000000000022",
-        "projectCode": "EW-002",
-        "name": "Operations workspace",
-        "description": "Create a shared workspace for the service delivery team.",
-        "startDate": "2026-01-01",
-        "endDate": "2026-12-31",
-        "deliversWorkFor": "00000000-0000-4000-8000-000000000012"
-      }
     ]
   },
   "history": {
     "Employee": {},
     "PerformanceReview": {},
     "Client": {},
-    "ProjectAssignment": {},
-    "Project": {}
+    "Project": {},
+    "ProjectAssignment": {}
   }
 }

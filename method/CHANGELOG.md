@@ -2,6 +2,27 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-17 — 0.3.131 — App Class is now Entity Class.
+
+- The concept is renamed [Entity Class](metamodel/design/entity-class.md) (`metamodel/design/entity-class.md`, formerly `app-class.md`): it holds one entity's functions, for the rules of that entity no condition can say. It still lives in `app/classes/<Entity>.ts`. The [mde-runtime stack](stacks/mde-runtime.yaml)'s key is `entity-classes`.
+
+2026-10-17 — 0.3.130 — App Class, said plainly.
+
+- [App Class](metamodel/design/entity-class.md): its description and opening say what it is. It is code the application writes for a business rule too complex for a condition in the design; the design names the function, and the runtime calls it to decide whether a change is allowed. An example of each kind of rule is given.
+
+2026-10-17 — 0.3.129 — Rules the runtime can enforce, App Classes, and the Features the runtime realizes.
+
+- **[Capability Design](metamodel/design/capability-design.md) rule kinds:**
+  - `precondition` (`when`);
+  - `constraint` (`forbid`, with an optional `when`; always without one);
+  - **`unique`** (`attributes`: no two records share their values);
+  - `code`, which may name its **App Class** function (`method`). Without a `method`, a `code` rule is the application's own code, as before.
+- **Conditions compare:** `less`, `atMost`, `greater`, `atLeast`, with a `value` or another attribute of the record (`field`). An optional end date not before the start is `"forbid": { "endDate": { "condition": "less", "field": "startDate" } }`. A comparison holds only when both sides are present. The design writes the condition whenever one can say the rule; `code` is for what none can.
+- **Refusals:** a broken rule is refused with the refusal its operation's `enforces` gives, naming the rule. A constraint or uniqueness rule holds on every change. An operation may enforce a rule evaluated on another entity.
+- **[App Class](metamodel/design/entity-class.md)**, a new concept: the application's own functions for what no condition can say. They live in `app/classes/<Entity>.ts`, one exported function per `code` rule, and are called with the record, the input and a context that reads the records and says which entity's operation is running.
+- [The design README](metamodel/design/README.md): a Business Rule is compiled into the design's `rules`, no longer "never restated".
+- [mde-runtime stack](stacks/mde-runtime.yaml): `app-classes: app/classes`, and the optional Features the runtime realizes (`features`).
+
 2026-10-16 — 0.3.128 — A rule of its own file is designed with the entity it is evaluated on.
 
 - [Capability Design](metamodel/design/capability-design.md): a Business Rule with its own file (one that spans entities) is designed in the capability of the entity it is evaluated on (its `entity`). Before, it was the capability of the first entity it applies to, which could put the rule in a capability other than the one whose entity it governs (HR-prototype's assignment commitment applies to Employee first, but is evaluated on ProjectAssignment).

@@ -376,6 +376,7 @@
       "text": "An assignment commits one employee to one project during an inclusive date interval within both the employment interval and project interval. For every calendar day, the sum of that employee's allocation percentages across all projects must not exceed 100%. Every recorded assignment contributes during its dates; this slice has no cancellation state.",
       "entity": "ProjectAssignment",
       "kind": "code",
+      "method": "assignmentCommitment",
       "message": "The assignment would take the employee over 100% on some day, or outside the employment or project dates."
     },
     "client-code-uniqueness": {
@@ -383,7 +384,10 @@
       "title": "Client code uniqueness",
       "text": "Refuse creation if the client code is already in use; select the existing client instead.",
       "entity": "Client",
-      "kind": "code",
+      "kind": "unique",
+      "attributes": [
+        "clientCode"
+      ],
       "message": "This client code is already in use; select the existing client instead."
     },
     "project-code-uniqueness": {
@@ -391,7 +395,10 @@
       "title": "Project code uniqueness",
       "text": "Refuse creation if the project code is already in use.",
       "entity": "Project",
-      "kind": "code",
+      "kind": "unique",
+      "attributes": [
+        "projectCode"
+      ],
       "message": "This project code is already in use."
     },
     "project-interval": {
@@ -399,7 +406,13 @@
       "title": "Project interval",
       "text": "End date must be on or after start date; refuse invalid dates.",
       "entity": "Project",
-      "kind": "code",
+      "kind": "constraint",
+      "forbid": {
+        "endDate": {
+          "condition": "less",
+          "field": "startDate"
+        }
+      },
       "message": "The end date must be on or after the start date."
     }
   },

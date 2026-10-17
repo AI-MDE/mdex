@@ -1,5 +1,6 @@
-HR-Prototype start 2026-10-16T23:32:39.381Z
-Creating database if absent, applying migrations and loading fictional seed.
-{"application":"HR-Prototype","status":"healthy","dependencies":{"database":{"status":"healthy","name":"hrproto"}}}
+HR-Prototype start 2026-10-17T09:29:21.974Z
+Data from the MDE runtime at http://127.0.0.1:3092 (its log: app/logs/runtime.log); no backend to start.
+Started the MDE runtime on port 3092.
+{"application":"HR-Prototype","status":"healthy","source":"runtime","dependencies":{"runtime":{"status":"healthy","url":"http://127.0.0.1:3092","application":"HR-Prototype","project":"C:\\mde\\ws\\samples\\HR-Prototype","source":"design","persistence":"postgres","entities":5}}}
 Ready: http://127.0.0.1:5173/hrproto/
 exit 0

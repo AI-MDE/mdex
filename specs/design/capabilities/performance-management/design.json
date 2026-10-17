@@ -154,7 +154,17 @@
       "title": "Review interval",
       "text": "Period end must be on or after period start, and review date on or after period end. Refuse invalid dates.",
       "entity": "PerformanceReview",
-      "kind": "code",
+      "kind": "constraint",
+      "forbid": {
+        "periodEnd": {
+          "condition": "less",
+          "field": "periodStart"
+        },
+        "reviewDate": {
+          "condition": "less",
+          "field": "periodEnd"
+        }
+      },
       "message": "The period must end on or after its start, and the review date must be on or after the period end."
     }
   },

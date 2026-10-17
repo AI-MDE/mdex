@@ -1,0 +1,362 @@
+{
+  "type": "capability-design",
+  "capability": "employee-records",
+  "realizes": "specs/requirements/capabilities/employee-records/overview.md",
+  "entities": {
+    "Employee": {
+      "realizes": "specs/requirements/capabilities/employee-records/employee/employee.md",
+      "title": "Employee",
+      "plural": "Employees",
+      "description": "A person employed by the organization; the primary entity of employee records.",
+      "storage": {
+        "table": "employees"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "description": "Record identity.",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "fullName": {
+          "title": "Full name",
+          "description": "Name used at work.",
+          "businessType": "string",
+          "column": "full_name",
+          "type": "text",
+          "nullable": false
+        },
+        "email": {
+          "title": "Email",
+          "description": "Work contact address.",
+          "businessType": "string",
+          "column": "email",
+          "type": "text",
+          "nullable": false
+        },
+        "jobTitle": {
+          "title": "Job title",
+          "description": "Current job title, as free text.",
+          "businessType": "string",
+          "column": "job_title",
+          "type": "text",
+          "nullable": false
+        },
+        "startDate": {
+          "title": "Start date",
+          "description": "First day of employment.",
+          "businessType": "date",
+          "column": "start_date",
+          "type": "date",
+          "nullable": false
+        },
+        "endDate": {
+          "title": "End date",
+          "description": "Last day of employment, inclusive; absent while ongoing.",
+          "businessType": "date",
+          "column": "end_date",
+          "type": "date",
+          "nullable": true,
+          "check": "end_date IS NULL OR end_date >= start_date"
+        }
+      },
+      "relationships": {},
+      "label": [
+        "fullName"
+      ],
+      "states": null,
+      "features": {
+        "optimistic-concurrency": {}
+      },
+      "operations": {
+        "read": {
+          "inputs": [],
+          "outputs": "list",
+          "failures": [
+            {
+              "when": "the employee does not exist",
+              "status": 404,
+              "code": "not-found"
+            }
+          ]
+        },
+        "create": {
+          "inputs": [
+            "fullName",
+            "email",
+            "jobTitle",
+            "startDate",
+            "endDate"
+          ],
+          "outputs": "record",
+          "enforces": [
+            {
+              "rule": "employment-interval",
+              "where": "both",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ],
+          "failures": [
+            {
+              "when": "an input is missing, malformed, or unexpected",
+              "status": 400,
+              "code": "invalid-input"
+            }
+          ]
+        },
+        "update": {
+          "inputs": [
+            "fullName",
+            "email",
+            "jobTitle",
+            "startDate",
+            "endDate"
+          ],
+          "outputs": "record",
+          "locks": {
+            "entities": [
+              "Employee"
+            ]
+          },
+          "enforces": [
+            {
+              "rule": "employment-interval",
+              "where": "both",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            },
+            {
+              "rule": "assignment-commitment",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ],
+          "failures": [
+            {
+              "when": "an input is missing, malformed, or unexpected",
+              "status": 400,
+              "code": "invalid-input"
+            },
+            {
+              "when": "the employee does not exist",
+              "status": 404,
+              "code": "not-found"
+            }
+          ],
+          "why": "The employee is locked and its assignments re-read, so a change of employment dates cannot invalidate an assignment made at the same time; no assignment is changed by it."
+        }
+      }
+    }
+  },
+  "rules": {
+    "employment-interval": {
+      "realizes": "specs/requirements/capabilities/employee-records/employee/employee.md",
+      "title": "Employment interval",
+      "text": "End date, when present, must not precede start date; refuse a change violating this rule.",
+      "entity": "Employee",
+      "kind": "constraint",
+      "forbid": {
+        "endDate": {
+          "condition": "less",
+          "field": "startDate"
+        }
+      },
+      "message": "The end date must not be before the start date."
+    }
+  },
+  "useCases": {
+    "establish-employee-record": {
+      "realizes": "specs/requirements/capabilities/employee-records/use-cases/establish-employee-record.md",
+      "title": "Establish employee record",
+      "goal": "The new employee has an identifiable record ready for reviews and assignments.",
+      "steps": [
+        "HR supplies the employee name and employment details.",
+        "HR reviews existing employees by name and details before confirming a new record.",
+        "HR confirms that this is a new employee and the system creates Employee.",
+        "HR sees the employee ready for reviews and assignments."
+      ],
+      "alternatives": [
+        "Invalid employment dates are refused; HR corrects and retries. Cancellation before confirmation makes no change."
+      ],
+      "actors": [
+        "hrAdministrator"
+      ],
+      "operations": [
+        "Employee.read",
+        "Employee.create"
+      ],
+      "pages": [
+        "establish"
+      ]
+    },
+    "correct-employee-details": {
+      "realizes": "specs/requirements/capabilities/employee-records/use-cases/correct-employee-details.md",
+      "title": "Correct employee details",
+      "goal": "The accepted correction is recorded without breaking existing assignments.",
+      "steps": [
+        "HR identifies Employee and reads the current record.",
+        "HR supplies corrected identity, contact, job or employment information.",
+        "System validates and updates Employee against its rules and existing commitments.",
+        "HR sees the corrected record."
+      ],
+      "alternatives": [
+        "No matching employee means no update. Duplicate numbers, invalid dates and changes invalidating assignments are refused. HR corrects the proposal or cancels with the record unchanged."
+      ],
+      "actors": [
+        "hrAdministrator"
+      ],
+      "operations": [
+        "Employee.read",
+        "Employee.update"
+      ],
+      "pages": [
+        "correct"
+      ]
+    }
+  },
+  "pages": {
+    "home": {
+      "realizes": "specs/design/page-set.md#home",
+      "title": "Home",
+      "description": "Role-specific dashboards (Dashboard canvas), each with three Critical Success Factor panels and its use-case launcher.",
+      "route": "/",
+      "kind": "dashboard",
+      "roles": [
+        "hrAdministrator",
+        "peopleManager",
+        "projectCoordinator"
+      ],
+      "fields": [],
+      "actions": [],
+      "links": [
+        "employees",
+        "reviews",
+        "clients",
+        "projects",
+        "establish",
+        "correct",
+        "discuss",
+        "prepare",
+        "assign"
+      ]
+    },
+    "employees": {
+      "realizes": "specs/design/page-set.md#employees",
+      "title": "Employees",
+      "description": "Employee list and selection.",
+      "route": "/employees",
+      "kind": "list",
+      "entity": "Employee",
+      "roles": [
+        "hrAdministrator",
+        "peopleManager",
+        "projectCoordinator"
+      ],
+      "fields": [
+        "fullName",
+        "email",
+        "jobTitle",
+        "startDate",
+        "endDate"
+      ],
+      "actions": [
+        "Employee.read"
+      ],
+      "links": [
+        "employee"
+      ]
+    },
+    "employee": {
+      "realizes": "specs/design/page-set.md#employee",
+      "title": "Employee profile",
+      "description": "Employee detail; HR correction; permitted related records.",
+      "route": "/employees/:id",
+      "kind": "detail",
+      "entity": "Employee",
+      "roles": [
+        "hrAdministrator",
+        "peopleManager",
+        "projectCoordinator"
+      ],
+      "fields": [
+        "fullName",
+        "email",
+        "jobTitle",
+        "startDate",
+        "endDate"
+      ],
+      "actions": [
+        "Employee.read"
+      ],
+      "links": [
+        "review",
+        "project",
+        "correct",
+        "discuss"
+      ]
+    },
+    "establish": {
+      "realizes": "specs/design/page-set.md#establish",
+      "title": "Establish employee record",
+      "description": "Employee entry, duplicate check, confirmation and result.",
+      "route": "/establish-employee-record",
+      "kind": "wizard",
+      "entity": "Employee",
+      "useCase": "establish-employee-record",
+      "roles": [
+        "hrAdministrator"
+      ],
+      "fields": [
+        "fullName",
+        "email",
+        "jobTitle",
+        "startDate",
+        "endDate"
+      ],
+      "actions": [
+        "Employee.read",
+        "Employee.create"
+      ],
+      "links": [
+        "employee"
+      ]
+    },
+    "correct": {
+      "realizes": "specs/design/page-set.md#correct",
+      "title": "Correct employee details",
+      "description": "Select employee, edit, confirm and result.",
+      "route": "/correct-employee-details",
+      "kind": "wizard",
+      "entity": "Employee",
+      "useCase": "correct-employee-details",
+      "roles": [
+        "hrAdministrator"
+      ],
+      "fields": [
+        "fullName",
+        "email",
+        "jobTitle",
+        "startDate",
+        "endDate"
+      ],
+      "actions": [
+        "Employee.read",
+        "Employee.update"
+      ],
+      "links": [
+        "employee"
+      ]
+    }
+  }
+}

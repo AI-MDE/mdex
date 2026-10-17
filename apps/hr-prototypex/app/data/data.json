@@ -1,0 +1,132 @@
+{
+  "type": "data",
+  "records": {
+    "Employee": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "fullName": "Maya Chen",
+        "email": "maya.chen@example.test",
+        "jobTitle": "Product Designer",
+        "startDate": "2025-01-06"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "fullName": "Alex Morgan",
+        "email": "alex.morgan@example.test",
+        "jobTitle": "People Leader",
+        "startDate": "2025-01-06",
+        "endDate": null
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "fullName": "Jordan Ellis",
+        "email": "jordan.ellis@example.test",
+        "jobTitle": "Software Engineer",
+        "startDate": "2025-01-06"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "fullName": "Priya Shah",
+        "email": "priya.shah@example.test",
+        "jobTitle": "Delivery Consultant",
+        "startDate": "2025-01-06"
+      }
+    ],
+    "PerformanceReview": [
+      {
+        "id": "15afd5bd-8211-4dfd-af93-0e7faae27af6",
+        "periodStart": "2026-10-15",
+        "periodEnd": "2026-10-12",
+        "reviewDate": "2026-10-09",
+        "summary": "OK",
+        "strengths": "11",
+        "developmentActions": "11",
+        "assesses": "00000000-0000-4000-8000-000000000001"
+      },
+      {
+        "id": "c432da40-5a00-442f-bcc6-93564a1cdfbd",
+        "periodStart": "2026-10-10",
+        "periodEnd": "2026-10-29",
+        "reviewDate": "2026-10-30",
+        "summary": "test",
+        "strengths": "test",
+        "developmentActions": "test",
+        "assesses": "00000000-0000-4000-8000-000000000001",
+        "reviewedBy": "00000000-0000-4000-8000-000000000002"
+      }
+    ],
+    "Client": [
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "name": "Northstar Studio"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000012",
+        "name": "Evergreen Works"
+      }
+    ],
+    "Project": [
+      {
+        "id": "00000000-0000-4000-8000-000000000021",
+        "name": "Customer experience refresh",
+        "description": "Research and redesign the customer onboarding experience.",
+        "startDate": "2026-01-01",
+        "endDate": "2026-12-31",
+        "deliversWorkFor": "00000000-0000-4000-8000-000000000011"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000022",
+        "name": "Operations workspace",
+        "description": "Create a shared workspace for the service delivery team.",
+        "startDate": "2026-01-01",
+        "endDate": "2026-12-31",
+        "deliversWorkFor": "00000000-0000-4000-8000-000000000012"
+      }
+    ],
+    "ProjectAssignment": [
+      {
+        "id": "00000000-0000-4000-8000-000000000041",
+        "responsibility": "Experience design",
+        "startDate": "2026-07-01",
+        "endDate": "2026-12-31",
+        "allocationPercent": 60,
+        "belongsTo": "00000000-0000-4000-8000-000000000021",
+        "assigns": "00000000-0000-4000-8000-000000000001"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000042",
+        "responsibility": "Design advisory",
+        "startDate": "2026-07-01",
+        "endDate": "2026-12-31",
+        "allocationPercent": 40,
+        "belongsTo": "00000000-0000-4000-8000-000000000022",
+        "assigns": "00000000-0000-4000-8000-000000000001"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000043",
+        "responsibility": "Application engineering",
+        "startDate": "2026-07-01",
+        "endDate": "2026-12-31",
+        "allocationPercent": 75,
+        "belongsTo": "00000000-0000-4000-8000-000000000022",
+        "assigns": "00000000-0000-4000-8000-000000000003"
+      },
+      {
+        "id": "542b140d-575d-4395-bdf9-b4835375d1fb",
+        "responsibility": "test",
+        "startDate": "2026-10-15",
+        "endDate": "2026-12-15",
+        "allocationPercent": "100",
+        "belongsTo": "00000000-0000-4000-8000-000000000022",
+        "assigns": "00000000-0000-4000-8000-000000000003"
+      }
+    ]
+  },
+  "history": {
+    "Employee": {},
+    "PerformanceReview": {},
+    "Client": {},
+    "Project": {},
+    "ProjectAssignment": {}
+  }
+}

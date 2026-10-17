@@ -1,0 +1,35 @@
+name: mde-runtime
+
+description: Prototype on the MDE runtime. The entity specs run as written against JSON data, with no backend code, SQL, or database to install; optional pages in React call the runtime's API.
+
+language: typescript
+runtime: node
+backend: mde-runtime   # the MDE runtime, its own server (`mde runtime`, MDE_RUNTIME_PORT, default 3092): no backend code
+api: mde-runtime       # GET /model; /api/<entity>[/<id>] to read and change; POST /api/<entity>/<operation>; see the Prototype Target
+database: json         # app/data/seed.json, loaded into app/data/data.json; or postgres (MDE_PERSISTENCE)
+scenarios: app/tests/features  # Gherkin in the runtime's steps, run by mdex-scenarios in mde:test, on JSON and PostgreSQL
+log: app/logs/runtime.log  # MDE_LOG_LEVEL: error, warn (refusals, with code and rule), info (every request; default), debug (what the engine did)
+frontend: react        # step 4 only, optional; plain pages when none is wanted
+app-code: app/backend/app.ts  # the application's code for the runtime: its Entity Classes (metamodel/design/entity-class.md)
+build: vite
+
+# The Targets in scope for a prototype on this stack (method/targets/).
+targets:
+  - business-requirements
+  - ui-design
+  - prototype
+
+# The optional Features the runtime realizes on this stack. An application may apply others; the
+# runtime's model says which of an entity's Features it does not realize (`realization`).
+features:
+  - audit-trail
+  - optimistic-concurrency
+  - soft-delete
+  - immutable-record
+  - state-machine
+  - aggregate-transaction
+  - role-based-access
+  - standard-errors
+  - partial-update
+  - restricted-delete
+  - last-write-wins

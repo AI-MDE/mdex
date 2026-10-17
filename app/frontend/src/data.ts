@@ -1,11 +1,8 @@
 // HR-Prototype's one data-access module (method/features/prototyping/data-source-switch.md): every
-// page reads and writes through it, and it alone knows which source answers. That is the
-// application's own backend (API_BASE) or the MDE runtime, as `config.json` says. The server builds
-// that file from the project-root .env, so switching source is a change to .env and a restart; the
-// pages never change.
+// page reads and writes through it, and it alone knows the MDE runtime, which holds the records. Where
+// the runtime is comes from `config.json`, which the pages' server builds from the project-root .env.
 //
-// From either source the pages get the same operations, records, grants, and errors. For the runtime
-// it maps:
+// It maps:
 //   paths       /api/<Entity>[/<id>], for the project named by `folder`
 //   the role    sent as the x-role header; the grants are read from the runtime's Authorization
 //   field names the runtime's are the design's (assigns, belongsTo); the pages' are each field's
@@ -13,7 +10,7 @@
 type Row = Record<string, any>;
 export type Grants = Record<string, Record<string, string[]>>;
 export type Session = { role: string; grants: Grants };
-type Config = { source: 'api'; api: string } | { source: 'runtime'; runtime: string; project: string };
+type Config = { source: 'runtime'; runtime: string; project: string };
 
 let settings: Promise<Config> | undefined;
 const config = () => settings ??= fetch(import.meta.env.BASE_URL + 'config.json').then((r) => r.json());
@@ -22,11 +19,6 @@ async function answer(r: Response) {
   const data = r.status === 204 ? {} : await r.json();
   if (!r.ok) throw new Error(data.message || data.error || 'The request failed.');
   return data;
-}
-
-// ---- the application's own backend ----
-function backend(c: { api: string }, url: string, method = 'GET', body?: unknown) {
-  return fetch(c.api + url, { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }).then(answer);
 }
 
 // ---- the MDE runtime ----
@@ -60,7 +52,6 @@ async function runtimeGrants(c: { runtime: string; project: string }): Promise<G
 /** The chosen demo role and what it may do; refused when no role is chosen yet. */
 export async function session(): Promise<Session> {
   const c = await config();
-  if (c.source === 'api') return backend(c, '/session');
   const role = sessionStorage.getItem(ROLE);
   if (!role) throw new Error('Choose a demo role to continue.');
   return { role, grants: await runtimeGrants(c) };
@@ -69,7 +60,6 @@ export async function session(): Promise<Session> {
 /** Chooses the demo role. */
 export async function chooseRole(role: string): Promise<Session> {
   const c = await config();
-  if (c.source === 'api') return backend(c, '/session', 'POST', { role });
   sessionStorage.setItem(ROLE, role);
   return { role, grants: await runtimeGrants(c) };
 }
@@ -77,7 +67,6 @@ export async function chooseRole(role: string): Promise<Session> {
 /** An entity's records the role may read. */
 export async function list(entity: string): Promise<Row[]> {
   const c = await config();
-  if (c.source === 'api') return backend(c, '/records/' + entity);
   const { toPage } = await names(c, entity);
   return (await runtime(c, '/api/' + entity)).map((r: Row) => rename(r, toPage));
 }
@@ -85,7 +74,6 @@ export async function list(entity: string): Promise<Row[]> {
 /** Creates a record; returns it as stored. */
 export async function create(entity: string, data: Row): Promise<Row> {
   const c = await config();
-  if (c.source === 'api') return backend(c, '/records/' + entity, 'POST', data);
   const { toPage, toRuntime } = await names(c, entity);
   return rename(await runtime(c, '/api/' + entity, 'POST', rename(data, toRuntime)), toPage);
 }
@@ -93,7 +81,6 @@ export async function create(entity: string, data: Row): Promise<Row> {
 /** Updates a record; returns it as stored. */
 export async function update(entity: string, id: string, data: Row): Promise<Row> {
   const c = await config();
-  if (c.source === 'api') return backend(c, '/records/' + entity + '/' + id, 'PUT', data);
   const { toPage, toRuntime } = await names(c, entity);
   return rename(await runtime(c, '/api/' + entity + '/' + encodeURIComponent(id), 'PATCH', rename(data, toRuntime)), toPage);
 }

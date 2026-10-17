@@ -1,7 +1,7 @@
-// The web server for SERVER_SOURCE=runtime: the built pages (frontend/dist) at BASE_PATH, and
-// `config.json`, which tells the pages' data-access module (frontend/src/data.ts) to call the MDE
-// runtime. There is no backend and no database: the runtime (served by the Workbench) holds the data
-// and enforces the design, and writes its log to app/logs/runtime.log.
+// The pages' web server: the built pages (frontend/dist) at BASE_PATH, and `config.json`, which tells
+// the pages' data-access module (frontend/src/data.ts) where the MDE runtime is. The application has
+// no backend of its own: the runtime (`mde runtime`) holds the records and enforces the design, and
+// writes its log to app/logs/runtime.log.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';

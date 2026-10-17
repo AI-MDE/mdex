@@ -1,4 +1,5 @@
-// Entity Class of ProjectAssignment (method/metamodel/design/entity-class.md): the assignment commitment,
+// Entity Class of ProjectAssignment (method/metamodel/design/entity-class.md), given to the runtime by
+// app.ts: the assignment commitment,
 // which no condition can say (specs/requirements/rules/assignment-commitment.md). The runtime calls
 // it for the operations that enforce the rule: ProjectAssignment.create, and Employee.update.
 type Rec = Record<string, any>;

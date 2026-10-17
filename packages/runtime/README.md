@@ -64,3 +64,7 @@ Columns are attribute names or titles. A reference is its record's label or id, 
 - `npm run typecheck`.
 
 The MDE tools (CLI and Workbench) depend on this package.
+
+## Lifecycle and validation architecture (proposed)
+
+The authoritative proposed execution contract is [MDEX Runtime Lifecycle](../../docs/runtime-lifecycle.md). It defines the Application-owned transaction lifecycle (`beforeTransaction`, `beforeCommit`, `afterCommit`, `afterRollback`, `afterTransaction`), awaited EntityClass hooks (`beforeQuery`, `beforeCreate`, `beforeUpdate`, etc.), mandatory framework validation of the final candidate, and ordering of Feature hooks. **Do not treat those interfaces as implemented APIs yet.** The current runtime invokes named EntityClass rule functions and Feature hooks, with transactions managed by the Store.

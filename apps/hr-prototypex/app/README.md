@@ -38,3 +38,7 @@ Verification logs live in `evidence/tests/logs`.
 ## Configuration
 
 The root `.env.example` lists all settings: `HOST`, `WEB_PORT` and `BASE_PATH` for the pages (`BASE_PATH` ends in `/`); `MDE_RUNTIME_PORT` (or `MDE_RUNTIME_URL`) for the runtime; `MDE_PERSISTENCE` and `MDE_LOG_LEVEL`; and, only for `postgres`, the `DB_*` settings. `DB_MODE=docker` uses the named, workspace-labeled container and persistent volume; `DB_MODE=external` uses an explicitly configured PostgreSQL server. For a missing login, optionally set `DB_ADMIN_USER` and `DB_ADMIN_PASSWORD` for `db:create`: it creates `DB_USER` with `DB_PASSWORD` and makes it the owner of a new database. Existing logins, passwords and database ownership are never changed. Changing ports or paths requires rebuilding the pages.
+
+## MDEX lifecycle reference and acceptance scenarios
+
+The proposed platform lifecycle is specified in [MDEX Runtime Lifecycle](../../../docs/runtime-lifecycle.md). HR-Prototype X serves as the reference test application for entity hooks, required-field validation, transaction commit/rollback behavior, and authorization-aware queries. In particular, the planned `Employee.beforeQuery` example restricts department managers to authorized employee rows, and assignment business-rule scenarios exercise rejection without partial writes. **Those new lifecycle hooks and conditional query interception are not yet implemented**; this section records expected future behavior, not existing capabilities.

@@ -21,3 +21,7 @@ npm run scenarios       # the app's business-rule scenarios, on JSON (and Postgr
 The app depends on the runtime by path (`file:../../../packages/runtime`), so a change to the runtime reaches it after `npm run build`. The app is not an npm workspace: its scripts use the tools in its own `node_modules`.
 
 The MDE tools (the `mde` CLI and the Workbench, in the `mde` repository) depend on `packages/runtime` the same way.
+
+## Runtime lifecycle architecture
+
+The proposed Application, transaction, EntityClass and validation lifecycle is documented in [docs/runtime-lifecycle.md](docs/runtime-lifecycle.md). It specifies where mandatory authorization, `beforeQuery`, required-field checks, entity hooks, and transaction completion callbacks belong. **This is an architecture proposal; these new hooks have not yet been implemented.** The HR application is the reference integration test for these contracts.

@@ -1,0 +1,50 @@
+{
+  "operations": {
+    "total": 14,
+    "covered": 1,
+    "missing": [
+      "Employee.read",
+      "Employee.create",
+      "Employee.update",
+      "PerformanceReview.read",
+      "PerformanceReview.create",
+      "Client.read",
+      "Client.create",
+      "Project.read",
+      "Project.create",
+      "ClientContact.read",
+      "ClientContact.create",
+      "ClientContact.update",
+      "ProjectAssignment.read"
+    ]
+  },
+  "useCases": {
+    "total": 5,
+    "proven": 0,
+    "missing": [
+      "establish-employee-record (no scenario)",
+      "correct-employee-details (no scenario)",
+      "record-performance-discussion (no scenario)",
+      "prepare-client-project (no scenario)",
+      "assign-employee-to-project (no scenario)"
+    ]
+  },
+  "rules": {
+    "total": 6,
+    "proven": 1,
+    "missing": [
+      "employment-interval (no refusal by it, no case where it holds)",
+      "review-interval (no refusal by it, no case where it holds)",
+      "project-interval (no refusal by it, no case where it holds)",
+      "client-project-match (no refusal by it, no case where it holds)",
+      "configured-contact-role (no refusal by it, no case where it holds)"
+    ]
+  },
+  "pages": {
+    "total": 14,
+    "used": 0,
+    "missing": [],
+    "notMeasured": "no browser scenarios ran (@e2e)"
+  },
+  "problems": []
+}

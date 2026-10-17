@@ -5,3 +5,4 @@ export { runScenarios, mergeReports } from "./src/testing/runner.ts";
 export type { RunOptions, Persistence, CucumberFeature } from "./src/testing/runner.ts";
 export { parseFeature, rowsOf } from "./src/testing/gherkin.ts";
 export { STEPS } from "./src/testing/steps.ts";
+export { measureCoverage, type Coverage } from "./src/testing/coverage.ts";

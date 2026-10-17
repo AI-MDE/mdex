@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>People</title></head>
+<body><main id="app"></main>
+<script>
+// A fixture application that follows the browser steps' conventions: /login with a button per role,
+// pages at the design's routes, fields labelled with the attributes' titles, a "Create" button,
+// refusals in role="alert".
+const role = () => sessionStorage.getItem("role") || "";
+const app = document.getElementById("app");
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: { "content-type": "application/json", "x-role": role() }, body: body && JSON.stringify(body) });
+  return { ok: r.ok, body: await r.json().catch(() => null) };
+}
+const path = location.pathname;
+if (path === "/login") {
+  app.innerHTML = '<h1>Sign in</h1><button id="clerk">Clerk</button>';
+  document.getElementById("clerk").onclick = () => { sessionStorage.setItem("role", "clerk"); location.href = "/people"; };
+} else if (path === "/people") {
+  api("GET", "/api/Person").then((r) => {
+    app.innerHTML = "<h1>People</h1><table><thead><tr><th>Name</th></tr></thead><tbody>" + r.body.map((p) => "<tr><td>" + p.name + "</td></tr>").join("") + "</tbody></table>";
+  });
+} else if (path === "/people/new") {
+  app.innerHTML = '<h1>New person</h1><label for="n">Name</label><input id="n"><label for="a">Age</label><input id="a"><button id="save">Create</button><div id="msg"></div>';
+  document.getElementById("save").onclick = async () => {
+    const age = document.getElementById("a").value;
+    const r = await api("POST", "/api/Person", { name: document.getElementById("n").value, ...(age ? { age: Number(age) } : {}) });
+    if (r.ok) location.href = "/people";
+    else document.getElementById("msg").innerHTML = '<p role="alert">' + r.body.message + "</p>";
+  };
+}
+</script></body></html>

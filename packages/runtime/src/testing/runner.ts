@@ -13,12 +13,15 @@ import pg from "pg";
 import { loadApplication } from "../meta/load.ts";
 import { JsonStore } from "../store/json-store.ts";
 import { PostgresStore, connectionFrom } from "../store/postgres-store.ts";
-import { runtimeEnvironmentOf } from "../services/environment.ts";
+import { runtimeEnvironmentOf, readEnvFile } from "../services/environment.ts";
+import { pathToFileURL } from "node:url";
 import { createEngine } from "../engine/engine.ts";
 import { createRoutes } from "../http/routes.ts";
 import { parseFeature, type Feature, type Step } from "./gherkin.ts";
-import { STEPS } from "./steps.ts";
+import { STEPS, type StepDefinition } from "./steps.ts";
+import { pageAt } from "./browser.ts";
 import { World } from "./world.ts";
+import { measureCoverage, type ScenarioOutcome } from "./coverage.ts";
 
 export type Persistence = "json" | "postgres";
 export type RunOptions = {
@@ -30,7 +33,20 @@ export type RunOptions = {
   methodDir?: string;
   /** The application's SQL migrations, applied in name order to a run's database; default <project>/app/migrations. */
   migrations?: string;
+  /** The application's built pages, for browser scenarios (@e2e); default <project>/app/frontend/dist, served at .env's BASE_PATH. */
+  pages?: string;
 };
+
+const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".json": "application/json" };
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+
+/** The application's own steps (app/tests/steps.mjs, .js or .ts), tried before the generic ones. */
+async function ownSteps(project: string): Promise<StepDefinition[]> {
+  const file = ["steps.mjs", "steps.js", "steps.ts"].map((f) => path.join(project, "app", "tests", f)).find((f) => fs.existsSync(f));
+  if (!file) return [];
+  const module = await import(pathToFileURL(file).href);
+  return (module.steps ?? module.default ?? []) as StepDefinition[];
+}
 
 type Status = "passed" | "failed" | "skipped" | "undefined";
 type CucumberStep = { keyword: string; name: string; line: number; result: { status: Status; duration: number; error_message?: string } };
@@ -85,11 +101,40 @@ export async function runScenarios(options: RunOptions) {
   const db = persistence === "postgres" ? await scenarioDatabase(environment, options.migrations ?? path.join(project, "app", "migrations"), tables) : null;
   const pgStore = db ? new PostgresStore({ entities }, db.connection) : null;
 
-  // One HTTP server for the run; each scenario puts its own runtime behind it.
+  // One HTTP server for the run, as the application serves itself: its pages at BASE_PATH (with the
+  // config.json that points them at this runtime) and the runtime's API, on one origin. Each scenario
+  // puts its own runtime behind it, and every API call is recorded for the scenario's world.
+  const basePath = ((readEnvFile(path.join(project, ".env")).BASE_PATH || "/").replace(/\/?$/, "/"));
+  const pagesDir = options.pages ?? path.join(project, "app", "frontend", "dist");
   let handle: (req: http.IncomingMessage, res: http.ServerResponse) => Promise<void> = async (_req, res) => { res.writeHead(503); res.end(); };
-  const server = http.createServer((req, res) => { void handle(req, res); });
+  let world: World | undefined;
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url || "/", "http://localhost");
+    if (basePath !== "/" && url.pathname.startsWith(basePath) || basePath === "/" && !/^\/(api|model|use-cases|history|capabilities)(\/|$)/.test(url.pathname)) {
+      const rel = decodeURIComponent(url.pathname.slice(basePath.length));
+      if (rel === "config.json") { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify({ source: "runtime", runtime: base, project })); return; }
+      const file = path.resolve(pagesDir, rel);
+      const page = rel && file.startsWith(pagesDir) && fs.existsSync(file) && fs.statSync(file).isFile() ? file : path.join(pagesDir, "index.html");
+      if (!fs.existsSync(page)) { res.writeHead(404); res.end("the application's pages are not built"); return; }
+      res.writeHead(200, { "content-type": TYPES[path.extname(page)] || "application/octet-stream" }); res.end(fs.readFileSync(page)); return;
+    }
+    // The answer, recorded: the operation performed and, for a refusal, the rule.
+    const chunks: Buffer[] = [];
+    const end = res.end.bind(res);
+    (res as any).end = (chunk?: any, ...rest: any[]) => {
+      if (chunk) chunks.push(Buffer.from(chunk));
+      let body: any = null; try { body = JSON.parse(Buffer.concat(chunks).toString() || "null"); } catch { /* not JSON */ }
+      world?.record(req.method || "GET", url.pathname, res.statusCode, body);
+      return end(chunk, ...rest);
+    };
+    void handle(req, res);
+  });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  const steps = [...(await ownSteps(project)), ...STEPS];
+  let browser: any;   // launched for the first @e2e scenario
+  const shotsRoot = path.join(project, "evidence", "tests", "screenshots", "e2e");
+  const storyboard: string[] = [];
   const entityFromPath = (segment: string) => {
     const wanted = decodeURIComponent(segment || "").toLowerCase();
     return [...entities.keys()].find((n) => n.toLowerCase() === wanted || `${n.toLowerCase()}s` === wanted);
@@ -99,6 +144,7 @@ export async function runScenarios(options: RunOptions) {
   const logFile = path.join(project, "evidence", "tests", "logs", "scenarios.log");
   fs.mkdirSync(path.dirname(logFile), { recursive: true });
   const report: CucumberFeature[] = [];
+  const outcomes: ScenarioOutcome[] = [];
   let passed = 0, failed = 0;
   try {
     for (const file of files) {
@@ -109,33 +155,71 @@ export async function runScenarios(options: RunOptions) {
         if (db) await db.empty();
         const engine = createEngine({ entities, useCases: model.useCases, store });
         handle = createRoutes({ engine, entityFromPath, modelObject: () => Object.fromEntries(entities), runtimeLogFile: logFile } as Parameters<typeof createRoutes>[0]);
-        const world = new World(model, engine as any, store, base);
-        const steps: CucumberStep[] = [];
+        world = new World(model, engine as any, store, base);
+        const e2e = scenario.tags.includes("@e2e");
+        let context: any;
+        if (e2e) {
+          // The browser, as a person uses the application; screenshots after each When, and at the end.
+          browser ??= await (await import("playwright")).chromium.launch();
+          context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+          const page = await context.newPage();
+          world.ui = { page, origin: base, basePath, signedInAs: null, pagesUsed: new Set() };
+          page.on("framenavigated", (frame: any) => { if (frame === page.mainFrame()) { const at = pageAt(world!, new URL(frame.url()).pathname); if (at) world!.ui!.pagesUsed.add(at); } });
+        }
+        const shots = path.join(shotsRoot, slug(feature.name), slug(scenario.name));
+        if (e2e) fs.rmSync(shots, { recursive: true, force: true });
+        let shot = 0;
+        const snap = async (name: string) => {
+          if (!world!.ui) return null;
+          fs.mkdirSync(shots, { recursive: true });
+          const file = path.join(shots, `${String(++shot).padStart(2, "0")}-${slug(name)}.png`);
+          await world!.ui.page.screenshot({ path: file, fullPage: true }).catch(() => undefined);
+          return path.relative(path.join(project, "evidence", "tests"), file).split(path.sep).join("/");
+        };
+        const board: string[] = [`## ${scenario.name}`, "", `${feature.uri}:${scenario.line} · ${scenario.tags.join(" ")}`, ""];
+        const results: CucumberStep[] = [];
         let failing = false;
         for (const step of [...(feature.background?.steps ?? []), ...scenario.steps] as Step[]) {
           const started = process.hrtime.bigint();
           const entry: CucumberStep = { keyword: `${step.keyword} `, name: step.text, line: step.line, result: { status: "skipped", duration: 0 } };
           if (!failing) {
-            const found = STEPS.map((d) => ({ d, m: step.text.match(d.pattern) })).find((x) => x.m);
+            const found = steps.map((d) => ({ d, m: step.text.match(d.pattern) })).find((x) => x.m);
             if (!found) { entry.result = { status: "undefined", duration: 0, error_message: `no step says "${step.text}"` }; failing = true; }
             else {
-              try { await found.d.run(world, found.m!, step); entry.result = { status: "passed", duration: Number(process.hrtime.bigint() - started) }; }
+              try { await found.d.run(world!, found.m!, step); entry.result = { status: "passed", duration: Number(process.hrtime.bigint() - started) }; }
               catch (error) { entry.result = { status: "failed", duration: Number(process.hrtime.bigint() - started), error_message: (error as Error).message }; failing = true; }
             }
+            if (e2e && (step.keyword === "When" || entry.result.status !== "passed")) {
+              const image = await snap(step.text);
+              board.push(`- ${entry.result.status === "passed" ? "✔" : "✖"} **${step.keyword}** ${step.text}${entry.result.error_message ? `  \n  _${entry.result.error_message}_` : ""}`, ...(image ? ["", `  ![${step.text}](${image})`, ""] : []));
+            } else if (e2e) board.push(`- ${entry.result.status === "passed" ? "✔" : entry.result.status === "skipped" ? "–" : "✖"} **${step.keyword}** ${step.text}`);
           }
-          steps.push(entry);
+          results.push(entry);
+        }
+        if (e2e) {
+          const image = await snap("end");
+          board.push("", `Result: **${failing ? "failed" : "passed"}**`, ...(image ? ["", `![the end](${image})`] : []), "");
+          storyboard.push(...board);
+          await context.close();
         }
         if (failing) failed++; else passed++;
-        elements.push({ keyword: "Scenario", type: "scenario", name: persistence === "json" ? scenario.name : `${scenario.name} [${persistence}]`, line: scenario.line, tags: scenario.tags.map((name) => ({ name })), steps });
+        outcomes.push({ uri: feature.uri, line: scenario.line, name: scenario.name, tags: scenario.tags, passed: !failing, performed: world.performed, browser: e2e, pages: e2e ? [...world.ui!.pagesUsed] : [] });
+        elements.push({ keyword: "Scenario", type: "scenario", name: persistence === "json" ? scenario.name : `${scenario.name} [${persistence}]`, line: scenario.line, tags: scenario.tags.map((name) => ({ name })), steps: results });
       }
       report.push({ uri: feature.uri, keyword: "Feature", name: feature.name, line: feature.line, tags: feature.tags.map((name) => ({ name })), elements });
     }
+    // The browser scenarios' storyboard: each step, with the screenshot taken after it.
+    if (storyboard.length) {
+      const e2eReport = path.join(project, "evidence", "tests", "e2e.md");
+      fs.writeFileSync(e2eReport, [`# End-to-end scenarios (${persistence})`, "", ...storyboard].join("\n"));
+    }
   } finally {
+    await browser?.close();
     server.close();
     await pgStore?.close();
     await db?.drop();
   }
-  return { persistence, features: report, passed, failed };
+  return { persistence, features: report, passed, failed, coverage: measureCoverage(model, outcomes) };
 }
 
 /**

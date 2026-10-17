@@ -58,6 +58,11 @@ Feature: Names are unique
 
   Scenario: A step nobody wrote is undefined
     When the clerk paints a Person
+
+  @person.update @person.fly @nonsense
+  Scenario: Tags that claim too much
+    When the clerk lists the People
+    Then they see 1 Person
 `;
 
 function project() {
@@ -75,14 +80,14 @@ test("gherkin: tags, background, scenarios, steps with And, and tables", () => {
   const f = parseFeature(FEATURE, "names.feature");
   assert.equal(f.name, "Names are unique");
   assert.equal(f.background.steps[0].table[1][0], "Ada");
-  assert.equal(f.scenarios.length, 4);
+  assert.equal(f.scenarios.length, 5);
   assert.deepEqual(f.scenarios[0].tags, ["@rule:name-unique"]);
   assert.equal(f.scenarios[0].steps[2].keyword, "Then", "And continues the step before it");
 });
 
 test("runScenarios: each scenario on an empty store, through the API as its role; results as Cucumber JSON", async () => {
   const run = await runScenarios({ project: project() });
-  assert.equal(run.passed, 2);
+  assert.equal(run.passed, 3);
   assert.equal(run.failed, 2);
   const [feature] = run.features;
   assert.equal(feature.uri, "app/tests/features/names.feature");
@@ -91,4 +96,15 @@ test("runScenarios: each scenario on an empty store, through the API as its role
   assert.ok(refused.steps.every((s) => s.result.status === "passed"), "the background seeded Ada again: each scenario starts empty");
   assert.match(wrong.steps.at(-1).result.error_message, /refused 409 duplicate by rule name-unique/);
   assert.equal(undefinedStep.steps.at(-1).result.status, "undefined");
+});
+
+test("coverage: what the scenarios performed, against the model; tags that name nothing, or claim what was not done", async () => {
+  const { coverage } = await runScenarios({ project: project() });
+  assert.deepEqual(coverage.operations, { total: 3, covered: 2, missing: ["Person.update"] }, "create and read were performed and accepted");
+  assert.deepEqual(coverage.rules, { total: 1, proven: 1, missing: [] }, "refused by the rule, and held, in scenarios tagged with it");
+  assert.equal(coverage.pages.notMeasured, "no browser scenarios ran (@e2e)");
+  const problems = coverage.problems.join("\n");
+  assert.match(problems, /tagged @person\.update, but the scenario never performed it/);
+  assert.match(problems, /@person\.fly: Person has no operation fly/);
+  assert.match(problems, /@nonsense names no use case, operation, rule, or page/);
 });

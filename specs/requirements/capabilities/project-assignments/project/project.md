@@ -20,7 +20,7 @@ A defined body of work for one client; owns its employee assignments.
 | startDate | date | Yes | First planned day. |
 | endDate | date | Yes | Last planned day, inclusive. |
 
-**Display label:** projectCode name
+**Display label:** name
 
 ## Relationships
 

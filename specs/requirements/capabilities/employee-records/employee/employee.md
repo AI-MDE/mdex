@@ -21,7 +21,7 @@ A person employed by the organization; the primary entity of employee records.
 | startDate | date | Yes | First day of employment. |
 | endDate | date | No | Last day of employment, inclusive; absent while ongoing. |
 
-**Display label:** employeeNumber fullName
+**Display label:** fullName
 
 ## Relationships
 

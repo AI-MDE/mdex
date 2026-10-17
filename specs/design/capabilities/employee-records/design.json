@@ -73,7 +73,6 @@
       },
       "relationships": {},
       "label": [
-        "employeeNumber",
         "fullName"
       ],
       "states": null,

@@ -15,6 +15,10 @@ Employee identity, job title and employment dates; narrative performance reviews
 
 Payroll, recruiting, leave, billing, time entry, contracts, approval workflows and automated matching are outside this slice. Employee business records are distinct from login identities. Detailed access policies and operational safeguards belong to the later design checkpoint.
 
+## Record recognition
+
+Every entity declares a Display label: the attributes people recognize a record by in lists, lookups and related records. This is its business-facing identity, never its technical id. A code or number belongs in a label only when people actually recognize the record by it. If no recognizable attribute exists, add a meaningful name or title to the model rather than using an id. Employees use their full name; clients and projects use their name. Reviews use their review period in employee context; assignments use their responsibility and start date. Codes remain available as business reference fields, without serving as default display labels.
+
 ## Capability Map
 
 - [Employee records](capabilities/employee-records/overview.md)

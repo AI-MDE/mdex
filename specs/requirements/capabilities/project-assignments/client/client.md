@@ -17,7 +17,7 @@ The organization receiving work through one or more projects.
 | clientCode | string | Yes | Unique business reference. |
 | name | string | Yes | Client organization name. |
 
-**Display label:** clientCode name
+**Display label:** name
 
 ## Relationships
 

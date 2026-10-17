@@ -40,7 +40,6 @@
       },
       "relationships": {},
       "label": [
-        "clientCode",
         "name"
       ],
       "states": null,
@@ -164,7 +163,6 @@
         }
       },
       "label": [
-        "projectCode",
         "name"
       ],
       "states": null,

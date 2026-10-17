@@ -8,6 +8,8 @@ type: finding
 |---|---|---|---|
 | F-001 | Vite development proxy cannot coexist with backend | non-blocking | Open |
 | F-002 | UI operation coverage remains not-run after scenario trace repair | blocking | Open |
+| F-006 | Client-contact maintenance is absent from the page design and frontend | blocking | Open |
+| F-007 | Configured ports serve another workspace; local startup and browser provenance are blocked | blocking | Open |
 
 ## F-001
 
@@ -50,3 +52,21 @@ The business rules written inline in an entity's Rules section (employee number 
 Feature checks, 2026-10-16 UTC. Non-blocking; a tools question rather than an application defect. Disposition: Open.
 
 The Features check (`features-proven`, as the old Features check before it) decides whether there is a backend by looking for `app/backend/src`, `app/server/src`, or `app/src`. This application's backend is `app/backend/main.ts`, with no `src/` folder, so the check reads it as having no backend and does not hold the optional Features' promises to tests ("not applicable"). The tools should take the backend from the architecture or the runtime scripts, not from a folder name.
+
+## F-006
+
+Full verification, 2026-10-17. Blocking UI-design completion. Disposition: Open.
+
+The routed `complete-design-json/design-pages` check now fails for a substantive reason in addition to F-002's package mapping: prepare-client-project invokes ClientContact.create and ClientContact.update, but its only designed page (prepare) exposes neither. Inspection of app/frontend/src/main.tsx confirms no contact maintenance UI exists. Adding action names alone would falsely imply usable coverage. See [feature checks](../../evidence/checks/feature-checks.md). Implement a contact maintenance page and connect it to the project workflow, with create/update, role selection, refusal and stale-version behavior tested, before claiming the use case is fully usable. The existing browser walkthrough exercises the older five-workflow slice, not contact maintenance.
+
+### F-002 verification observation - 2026-10-17, tools 0.3.212
+
+The package still reports use-cases-real and design-pages as not run. The routed use-cases-real check passes, but design-pages genuinely fails (F-006). Operation coverage lacks executable scenarios for client-project-match, configured-contact-role, employment-interval, project-interval and review-interval. Twenty assignment-commitment scenario executions pass. The prior repeated-failure stop remains in effect; no placeholder scenarios, invented judgments or completion stamps were added.
+
+## F-007
+
+Full verification after one regression-adapter repair, 2026-10-17. Blocking startup verification and a claim that browser results verify this checkout. Disposition: Open.
+
+The adapter required a deleted api.test.ts startup assertion. Added executable startup.test.ts for fresh PostgreSQL creation, migrations/seed, repeat start, health, foreign-port refusal and cleanup/restoration; retained failures as failures. The test fails because port 5173 is already occupied and startup refuses to stop an unowned process. The runtime health response at port 3092 identifies project `C:/mde/ws/samples/HR-Prototype`, not this checkout `C:/mde/ws/mdex/apps/hr-prototypex`. Thus the four browser tests pass against a different running workspace. See [test log](../../evidence/tests/logs/test.log) and [health log](../../evidence/tests/logs/health.log).
+
+The repair rerun still fails; stopped under the Method's one-fix rule. No unrelated process was killed, private configuration changed, or failed assertion removed. Allocate separate web/runtime ports and ensure the browser configuration and health assertion identify this checkout before rerunning. The generated disposable database name was cleaned up; the other workspace remains healthy.

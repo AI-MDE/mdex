@@ -1,5 +1,5 @@
 Feature: Runnable prototype verification
-  The executable assertions live in api.test.ts and the full regression runner.
+  The executable assertions live in startup.test.ts, browser/workflows.spec.ts and the full regression runner.
   The runner translates their current results for the Method's Cucumber-only Check reader.
 
   @feature:app-start-contract/one-command-start
@@ -11,5 +11,5 @@ Feature: Runnable prototype verification
     Then both executable suites pass and the runner writes their current output and successful exit to test.log
 
   @establish-employee-record @correct-employee-details @record-performance-discussion @prepare-client-project @assign-employee-to-project
-  Scenario: All five business workflows execute through the browser and persist through the API
-    Then the browser workflow scenario and API persistence scenario both pass in the current regression run
+  Scenario: All five business workflows execute through the browser and persist in PostgreSQL
+    Then the browser workflow scenario including its database readback passes in the current regression run

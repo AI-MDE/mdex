@@ -1,15 +1,15 @@
 ---
 type: evidence-package
-commit: d4419bc
-produced-by: mde verify 0.3.195
-produced-at: 2026-10-16T23:33:11.395Z
+commit: 78c54f5
+produced-by: mde verify 0.3.212
+produced-at: 2026-10-17T21:20:50.208Z
 ---
 
 # Evidence
 
-**Partial — not release-ready.** Evidence is short of what is wanted; 1 blocking finding is open. Short of what is wanted: Audit report: business-requirements. 1 Check not run.
+**Partial — not release-ready.** Evidence is short of what is wanted; 2 blocking findings are open. Short of what is wanted: Audit report: business-requirements. 1 Check not run.
 
-Produced by `mde verify` at 2026-10-16T23:33:11.395Z, commit `d4419bc` plus uncommitted changes.
+Produced by `mde verify` at 2026-10-17T21:20:50.208Z, commit `78c54f5` plus uncommitted changes.
 
 For: the whole application, under the Prototype Strategy, at the design stage (verification optional: information, not a gate). The Targets are those the Goal records.
 
@@ -30,15 +30,15 @@ Most severe fakes (each report lists them all, with its witness):
 
 | Evidence | Status | Result | Rule |
 |---|---|---|---|
-| [OKF compliance](checks/feature-checks.md) | ✅ Passed | 30 files conform | Every requirement Spec is as the OKF profile requires: front matter naming a concept type the Meta-model defines, the reserved files, semantic identifiers, and links that resolve. |
+| [OKF compliance](checks/feature-checks.md) | ✅ Passed | 31 files conform | Every requirement Spec is as the OKF profile requires: front matter naming a concept type the Meta-model defines, the reserved files, semantic identifiers, and links that resolve. |
 | [Requirements diagrams](checks/feature-checks.md) | ✅ Passed | 11 of 11 diagrams (100%) | The diagrams the Method requires of the requirements are delivered (data models, use cases, states), and those rendered from DOT are current. |
-| [Entity placement](checks/feature-checks.md) | ✅ Passed | 5 entities placed | Every entity is in an ABE folder under its capability, each ABE has its Primary Entity, and entity names are unique. |
-| [Entity model](checks/feature-checks.md) | ✅ Passed | 5 entities well formed | Each entity has typed attributes and a key, its relationships as the table linking real entities, and transitions between its declared states, held by an enum attribute. |
-| [Requirement links](checks/feature-checks.md) | ✅ Passed | 90 links resolve | Every link inside the requirements resolves. |
+| [Entity placement](checks/feature-checks.md) | ✅ Passed | 6 entities placed | Every entity is in an ABE folder under its capability, each ABE has its Primary Entity, and entity names are unique. |
+| [Entity model](checks/feature-checks.md) | ✅ Passed | 6 entities well formed | Each entity has typed attributes and a key, its relationships as the table linking real entities, and transitions between its declared states, held by an enum attribute. |
+| [Requirement links](checks/feature-checks.md) | ✅ Passed | 97 links resolve | Every link inside the requirements resolves. |
 | [Use case references](checks/feature-checks.md) | ✅ Passed | 5 use cases reference real roles and operations | Every use case names roles that exist as its actors, and invokes operations its entities declare. |
-| [Operations used](checks/feature-checks.md) | ✅ Passed | 6 of 6 operations invoked by a use case | Every operation that changes something is invoked by some use case. |
+| [Operations used](checks/feature-checks.md) | ✅ Passed | 8 of 8 operations invoked by a use case | Every operation that changes something is invoked by some use case. |
 | [Roles](checks/feature-checks.md) | ✅ Passed | 3 roles, each an actor | Roles are kept at the top level, each the actor of some use case. |
-| [Business rules](checks/feature-checks.md) | ✅ Passed | 7 rules, each id once | Each rule of its own file is linked from an entity it governs, and each rule id is used once. |
+| [Business rules](checks/feature-checks.md) | ✅ Passed | 6 rules, each id once | Each rule of its own file is linked from an entity it governs, and each rule id is used once. |
 | [Capabilities](checks/feature-checks.md) | ✅ Passed | 3 capabilities with their overview | Each capability's overview lists its ABEs, its own first, and links its workflows. |
 | [Domain](checks/feature-checks.md) | ✅ Passed | Purpose and Scope written | The Domain's Purpose and Scope are written. |
 | [Audit report: business-requirements](audit/business-requirements.md) | ⚠️ Partial | 2 of 3 concerns genuine (67%) | A second agent judged the Target's Audit concerns, each with a verdict and a witness. |
@@ -89,11 +89,10 @@ Checks: 1 later
 |---|---|---|---|
 | `prototype/authorization-current` | 🕒 Later | — | For role-based behavior: is `specs/design/authorization.json` current with the use cases (`mde authorization --check`)? |
 
-Not kept for this Goal: Architecture (left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.), Application design (left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.), API design (left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.), Persistence design (left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.), API (left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.), Persistence (left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.), Server (left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.), Web UI (left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.), Testing (left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.), Evidence (left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.), Documentation (left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.), Deployment (left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.), Development setup (left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.), Run the application (left out by the Goal, not part of this strategy: Replaced by the Prototype Strategy (Method 0.3.118), whose Targets are business-requirements, ui-design and prototype; its full-stack runnable baseline now sits in the Strategy (On a full stack). Left out by the user on 2026-10-15; the dates above are its history.).
-
 ## Open findings
 
 - **Blocking** [F-002](../work/current/findings.md#f-002) — UI operation coverage remains not-run after scenario trace repair (Open)
+- **Blocking** [F-006](../work/current/findings.md#f-006) — Client-contact maintenance is absent from the page design and frontend (Open)
 - [F-001](../work/current/findings.md#f-001) — Vite development proxy cannot coexist with backend (Open)
 
 All findings: [findings](../work/current/findings.md).

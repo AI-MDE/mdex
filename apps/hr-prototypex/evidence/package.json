@@ -1,11 +1,11 @@
 {
   "type": "evidence-package",
   "producedBy": "mde verify",
-  "producedAt": "2026-10-16T23:33:11.395Z",
-  "commit": "d4419bc",
+  "producedAt": "2026-10-17T21:20:50.208Z",
+  "commit": "78c54f5",
   "dirty": true,
   "verdict": "Partial",
-  "summary": "Evidence is short of what is wanted; 1 blocking finding is open. Short of what is wanted: Audit report: business-requirements. 1 Check not run.",
+  "summary": "Evidence is short of what is wanted; 2 blocking findings are open. Short of what is wanted: Audit report: business-requirements. 1 Check not run.",
   "groups": [
     {
       "name": "Build and tests",
@@ -15,7 +15,7 @@
           "title": "Build",
           "proves": "The application builds from its sources, every part.",
           "status": "passed",
-          "detail": "exit 0, 50.6s · built backend (app/dist, 5 files), frontend (app/frontend/dist, 93 files)",
+          "detail": "exit 0, 22.5s · built shared model (app/dist, 2 files), frontend (app/frontend/dist, 93 files)",
           "report": "evidence/tests/logs/build.log",
           "log": "evidence/tests/logs/build.log",
           "count": "2 of 2 parts built (100%)",
@@ -25,11 +25,11 @@
           "id": "tests",
           "title": "Tests",
           "proves": "The application's own test suites pass (mde:test).",
-          "status": "passed",
-          "detail": "exit 0, 52.0s · 10 of 10 tests passed (api) · 4 of 4 tests passed (browser)",
+          "status": "failed",
+          "detail": "exit 1, 32.3s · 5 of 6 tests passed, 1 failed (api) · 4 of 4 tests passed (browser) · 20 of 20 scenarios passed (scenarios)",
           "report": "evidence/tests/mde-test.md",
           "log": "evidence/tests/logs/test.log",
-          "count": "14 of 14 tests passed (100%)",
+          "count": "29 of 30 tests passed (97%)",
           "target": "testing"
         }
       ]
@@ -52,21 +52,21 @@
           "title": "Storage tested",
           "proves": "Each entity's writes are read back from the database itself by a passing test, not only from the API's answer.",
           "status": "failed",
-          "detail": "0 of 5 entities read back from the database by a passing test; not yet: Client, Employee, PerformanceReview, ProjectAssignment, Project",
+          "detail": "0 of 6 entities read back from the database by a passing test; not yet: ClientContact, Client, Employee, PerformanceReview, ProjectAssignment, Project",
           "report": "evidence/checks/feature-checks.md",
           "log": null,
-          "count": "0 of 5 entities (0%)",
+          "count": "0 of 6 entities (0%)",
           "target": "persistence"
         },
         {
           "id": "seed-data",
           "title": "Seed data",
           "proves": "The last seed loaded rows for every entity of the Specs in the Goal's scope.",
-          "status": "passed",
-          "detail": "Every entity seeded, 2026-10-16T23:32:39.656Z",
+          "status": "partial",
+          "detail": "Empty: ClientContact",
           "report": "evidence/built/seed.json",
           "log": null,
-          "count": "5 of 5 entities seeded (100%)",
+          "count": "5 of 6 entities seeded (83%)",
           "target": "persistence"
         },
         {
@@ -74,10 +74,10 @@
           "title": "API built",
           "proves": "Everything the server realizes (operations, use cases, rules, Features) has its code.",
           "status": "partial",
-          "detail": "5 of 26 requirements tested (19%)",
+          "detail": "1 of 29 requirements tested (3%)",
           "report": "evidence/coverage/api.md",
           "log": null,
-          "count": "5 of 26 requirements (19%)",
+          "count": "1 of 29 requirements (3%)",
           "target": "api"
         },
         {
@@ -85,10 +85,10 @@
           "title": "API tested",
           "proves": "Each of those is proven by passing tests through the API.",
           "status": "failed",
-          "detail": "5 of 26 requirements tested (19%)",
+          "detail": "1 of 29 requirements tested (3%)",
           "report": "evidence/checks/feature-checks.md",
           "log": null,
-          "count": "5 of 26 requirements (19%)",
+          "count": "1 of 29 requirements (3%)",
           "target": "testing"
         },
         {
@@ -150,7 +150,7 @@
           "detail": "The application does not report its pages yet",
           "report": "evidence/checks/feature-checks.md",
           "log": null,
-          "count": "0 of 11 operations (0%)",
+          "count": "0 of 14 operations (0%)",
           "target": "testing"
         },
         {
@@ -195,7 +195,7 @@
           "title": "Feature checks",
           "proves": "The Checks the Features write as steps hold over the requirements, the design, and the database; each Check's result is in the report, with how many Checks are proved by test, lint, or ask, and how many are not yet proved.",
           "status": "failed",
-          "detail": "42 of 104 Checks hold, 9 fail, 5 short, 45 missing, 2 not applicable; 0 not yet proved",
+          "detail": "33 of 105 Checks hold, 18 fail, 6 short, 45 missing, 2 not applicable; 0 not yet proved",
           "report": "evidence/checks/feature-checks.md",
           "log": null,
           "target": "application-design"
@@ -205,7 +205,7 @@
           "title": "Scenarios",
           "proves": "Every use case and business rule is proven by a scenario.",
           "status": "failed",
-          "detail": "7 of 7 business rules have no scenario (@rule:assignment-commitment, @rule:client-code-uniqueness, @rule:employee-number-uniqueness, @rule:employment-interval, @rule:project-code-uniqueness, @rule:project-interval, @rule:review-interval)",
+          "detail": "5 of 6 business rules have no scenario (@rule:client-project-match, @rule:configured-contact-role, @rule:employment-interval, @rule:project-interval, @rule:review-interval)",
           "report": "evidence/checks/feature-checks.md",
           "log": null,
           "target": "testing"
@@ -287,8 +287,8 @@
           "id": "schema",
           "title": "Schema",
           "proves": "Entities, their storage, and the database agree.",
-          "status": "passed",
-          "detail": "1 check holds",
+          "status": "failed",
+          "detail": "Employee: employees.version is in the database, but not in the design; …",
           "report": "evidence/checks/feature-checks.md",
           "log": null,
           "target": "persistence"
@@ -325,7 +325,7 @@
           "title": "Entity placement",
           "proves": "Every entity is in an ABE folder under its capability, each ABE has its Primary Entity, and entity names are unique.",
           "status": "passed",
-          "detail": "5 entities placed",
+          "detail": "6 entities placed",
           "report": "evidence/checks/feature-checks.md",
           "log": null,
           "target": "business-requirements"
@@ -335,7 +335,7 @@
           "title": "Entity model",
           "proves": "Each entity has typed attributes and a key, its relationships as the table linking real entities, and transitions between its declared states, held by an enum attribute.",
           "status": "passed",
-          "detail": "5 entities well formed",
+          "detail": "6 entities well formed",
           "report": "evidence/checks/feature-checks.md",
           "log": null,
           "target": "business-requirements"
@@ -345,7 +345,7 @@
           "title": "Requirement links",
           "proves": "Every link inside the requirements resolves.",
           "status": "passed",
-          "detail": "90 links resolve",
+          "detail": "97 links resolve",
           "report": "evidence/checks/feature-checks.md",
           "log": null,
           "target": "business-requirements"
@@ -365,7 +365,7 @@
           "title": "Operations used",
           "proves": "Every operation that changes something is invoked by some use case.",
           "status": "passed",
-          "detail": "6 of 6 operations invoked by a use case",
+          "detail": "8 of 8 operations invoked by a use case",
           "report": "evidence/checks/feature-checks.md",
           "log": null,
           "target": "business-requirements"
@@ -385,7 +385,7 @@
           "title": "Business rules",
           "proves": "Each rule of its own file is linked from an entity it governs, and each rule id is used once.",
           "status": "passed",
-          "detail": "7 rules, each id once",
+          "detail": "6 rules, each id once",
           "report": "evidence/checks/feature-checks.md",
           "log": null,
           "target": "business-requirements"
@@ -415,7 +415,7 @@
           "title": "OKF compliance",
           "proves": "Every requirement Spec is as the [OKF profile](../../metamodel/okf.md) requires: front matter naming a concept type the Meta-model defines, the reserved files, semantic identifiers, and links that resolve.",
           "status": "passed",
-          "detail": "30 files conform",
+          "detail": "31 files conform",
           "report": "evidence/checks/feature-checks.md",
           "log": null,
           "target": "business-requirements"
@@ -425,7 +425,7 @@
           "title": "Architecture overview",
           "proves": "The architecture names a stack of the Method and Targets that exist, with nothing left as a placeholder.",
           "status": "passed",
-          "detail": "stack `nest-carbon`, 16 Targets",
+          "detail": "stack `mde-runtime`, 3 Targets",
           "report": "evidence/checks/feature-checks.md",
           "log": null,
           "target": "architecture"
@@ -534,8 +534,8 @@
           "id": "start-and-health",
           "title": "Start and health",
           "proves": "The last start succeeded, and health names the application and its dependencies.",
-          "status": "passed",
-          "detail": "started; health names the application and its dependencies",
+          "status": "failed",
+          "detail": "start.log: the last start ended with exit 1",
           "report": "evidence/checks/feature-checks.md",
           "log": null,
           "target": "run-app"
@@ -554,8 +554,8 @@
           "id": "configuration",
           "title": "Configuration",
           "proves": "Every .env key is in .env.example, .env is not tracked, and no port or secret is written in source.",
-          "status": "missing",
-          "detail": "no lint report (evidence/tests/lint.sarif): `mde:lint` writes it",
+          "status": "failed",
+          "detail": ".env: `SERVER_SOURCE` is not listed in .env.example; …",
           "report": "evidence/checks/feature-checks.md",
           "log": null,
           "target": "dev-setup"
@@ -648,7 +648,7 @@
         "run-app": "Replaced by the Prototype Strategy (Method 0.3.118), whose Targets are business-requirements, ui-design and prototype; its full-stack runnable baseline now sits in the Strategy (On a full stack). Left out by the user on 2026-10-15; the dates above are its history."
       },
       "work": {
-        "file": "C:\\mde\\ws\\samples\\HR-Prototype\\work\\targets.json",
+        "file": "C:\\mde\\ws\\mdex\\apps\\hr-prototypex\\work\\targets.json",
         "exists": true,
         "legacy": false,
         "scope": "whole",
@@ -705,193 +705,11 @@
         }
       },
       {
-        "id": "architecture",
-        "title": "Architecture",
-        "stage": "architecture",
-        "state": "not-kept",
-        "why": "left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.",
-        "dates": {
-          "completed": null,
-          "verified": null,
-          "audited": null
-        },
-        "stale": null
-      },
-      {
-        "id": "application-design",
-        "title": "Application design",
-        "stage": "design",
-        "state": "not-kept",
-        "why": "left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.",
-        "dates": {
-          "completed": null,
-          "verified": null,
-          "audited": null
-        },
-        "stale": null
-      },
-      {
-        "id": "api-design",
-        "title": "API design",
-        "stage": "design",
-        "state": "not-kept",
-        "why": "left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.",
-        "dates": {
-          "completed": null,
-          "verified": null,
-          "audited": null
-        },
-        "stale": null
-      },
-      {
         "id": "ui-design",
         "title": "UI design",
         "stage": "design",
         "state": "in-progress",
         "why": "in progress: feature:role-success-factors not completed",
-        "dates": {
-          "completed": null,
-          "verified": null,
-          "audited": null
-        },
-        "stale": null
-      },
-      {
-        "id": "persistence-design",
-        "title": "Persistence design",
-        "stage": "design",
-        "state": "not-kept",
-        "why": "left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.",
-        "dates": {
-          "completed": null,
-          "verified": null,
-          "audited": null
-        },
-        "stale": null
-      },
-      {
-        "id": "api",
-        "title": "API",
-        "stage": "backend",
-        "state": "not-kept",
-        "why": "left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.",
-        "dates": {
-          "completed": null,
-          "verified": null,
-          "audited": null
-        },
-        "stale": null
-      },
-      {
-        "id": "persistence",
-        "title": "Persistence",
-        "stage": "backend",
-        "state": "not-kept",
-        "why": "left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.",
-        "dates": {
-          "completed": null,
-          "verified": null,
-          "audited": null
-        },
-        "stale": null
-      },
-      {
-        "id": "server",
-        "title": "Server",
-        "stage": "backend",
-        "state": "not-kept",
-        "why": "left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.",
-        "dates": {
-          "completed": null,
-          "verified": null,
-          "audited": null
-        },
-        "stale": null
-      },
-      {
-        "id": "web-ui",
-        "title": "Web UI",
-        "stage": "frontend",
-        "state": "not-kept",
-        "why": "left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.",
-        "dates": {
-          "completed": null,
-          "verified": null,
-          "audited": null
-        },
-        "stale": null
-      },
-      {
-        "id": "testing",
-        "title": "Testing",
-        "stage": "testing",
-        "state": "not-kept",
-        "why": "left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.",
-        "dates": {
-          "completed": null,
-          "verified": null,
-          "audited": null
-        },
-        "stale": null
-      },
-      {
-        "id": "evidence",
-        "title": "Evidence",
-        "stage": "testing",
-        "state": "not-kept",
-        "why": "left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.",
-        "dates": {
-          "completed": null,
-          "verified": null,
-          "audited": null
-        },
-        "stale": null
-      },
-      {
-        "id": "documentation",
-        "title": "Documentation",
-        "stage": "docs",
-        "state": "not-kept",
-        "why": "left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.",
-        "dates": {
-          "completed": null,
-          "verified": null,
-          "audited": null
-        },
-        "stale": null
-      },
-      {
-        "id": "deployment",
-        "title": "Deployment",
-        "stage": "release",
-        "state": "not-kept",
-        "why": "left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.",
-        "dates": {
-          "completed": null,
-          "verified": null,
-          "audited": null
-        },
-        "stale": null
-      },
-      {
-        "id": "dev-setup",
-        "title": "Development setup",
-        "stage": "skeleton",
-        "state": "not-kept",
-        "why": "left out by the Goal, not part of this strategy: Optional formal Target under the Prototype selection approved by mde proceed on 2026-10-14; applicable minimal prototype outputs and runnable baseline are still required.",
-        "dates": {
-          "completed": null,
-          "verified": null,
-          "audited": null
-        },
-        "stale": null
-      },
-      {
-        "id": "run-app",
-        "title": "Run the application",
-        "stage": "skeleton",
-        "state": "not-kept",
-        "why": "left out by the Goal, not part of this strategy: Replaced by the Prototype Strategy (Method 0.3.118), whose Targets are business-requirements, ui-design and prototype; its full-stack runnable baseline now sits in the Strategy (On a full stack). Left out by the user on 2026-10-15; the dates above are its history.",
         "dates": {
           "completed": null,
           "verified": null,
@@ -1188,6 +1006,12 @@
         "topic": "UI operation coverage remains not-run after scenario trace repair",
         "disposition": "Open",
         "blocking": true
+      },
+      {
+        "id": "F-006",
+        "topic": "Client-contact maintenance is absent from the page design and frontend",
+        "disposition": "Open",
+        "blocking": true
       }
     ],
     "closed": 0
@@ -1222,6 +1046,6 @@
       }
     ]
   },
-  "toolsVersion": "0.3.195",
-  "fingerprint": "b2139fa96843aa06f08278c6202b60f93a9db3fb53eb72c7480d671195e4ffb5"
+  "toolsVersion": "0.3.212",
+  "fingerprint": "7b4bd9cd1d1b949341b015b9ecbc270bfce1fb7f368f7a6136e010bce43dbb1e"
 }

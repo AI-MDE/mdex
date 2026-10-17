@@ -2,11 +2,11 @@
   "config": {
     "argv": [
       "C:\\Program Files\\nodejs\\node.exe",
-      "C:\\mde\\ws\\samples\\HR-Prototype\\app\\node_modules\\playwright\\cli.js",
+      "C:\\mde\\ws\\mdex\\apps\\hr-prototypex\\app\\node_modules\\playwright\\cli.js",
       "test"
     ],
-    "configFile": "C:\\mde\\ws\\samples\\HR-Prototype\\app\\playwright.config.ts",
-    "rootDir": "C:/mde/ws/samples/HR-Prototype/app/tests/browser",
+    "configFile": "C:\\mde\\ws\\mdex\\apps\\hr-prototypex\\app\\playwright.config.ts",
+    "rootDir": "C:/mde/ws/mdex/apps/hr-prototypex/app/tests/browser",
     "failOnFlakyTests": false,
     "forbidOnly": false,
     "fullyParallel": false,
@@ -22,7 +22,7 @@
     "preserveOutput": "always",
     "projects": [
       {
-        "outputDir": "C:/mde/ws/samples/HR-Prototype/app/test-results",
+        "outputDir": "C:/mde/ws/mdex/apps/hr-prototypex/app/test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -30,7 +30,7 @@
         },
         "id": "",
         "name": "",
-        "testDir": "C:/mde/ws/samples/HR-Prototype/app/tests/browser",
+        "testDir": "C:/mde/ws/mdex/apps/hr-prototypex/app/tests/browser",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -42,15 +42,15 @@
       {
         "grep": {},
         "grepInvert": null,
-        "outputDir": "C:\\mde\\ws\\samples\\HR-Prototype\\app\\test-results",
+        "outputDir": "C:\\mde\\ws\\mdex\\apps\\hr-prototypex\\app\\test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
           "actualWorkers": 1
         },
         "name": "",
-        "testDir": "C:\\mde\\ws\\samples\\HR-Prototype\\app\\tests\\browser",
-        "snapshotDir": "C:\\mde\\ws\\samples\\HR-Prototype\\app\\tests\\browser",
+        "testDir": "C:\\mde\\ws\\mdex\\apps\\hr-prototypex\\app\\tests\\browser",
+        "snapshotDir": "C:\\mde\\ws\\mdex\\apps\\hr-prototypex\\app\\tests\\browser",
         "testIgnore": [],
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 30000,
@@ -117,12 +117,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3946,
+                  "duration": 3030,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-17T10:21:54.958Z",
+                  "startTime": "2026-10-17T21:20:31.636Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -151,12 +151,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1501,
+                  "duration": 929,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-17T10:21:59.318Z",
+                  "startTime": "2026-10-17T21:20:35.062Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -193,12 +193,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 8032,
+                  "duration": 7042,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-17T10:22:00.974Z",
+                  "startTime": "2026-10-17T21:20:36.136Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -227,12 +227,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3110,
+                  "duration": 3041,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-17T10:22:09.034Z",
+                  "startTime": "2026-10-17T21:20:43.203Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -250,8 +250,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-17T10:21:53.964Z",
-    "duration": 19929.295000000002,
+    "startTime": "2026-10-17T21:20:30.858Z",
+    "duration": 16701.620000000003,
     "expected": 4,
     "skipped": 0,
     "unexpected": 0,

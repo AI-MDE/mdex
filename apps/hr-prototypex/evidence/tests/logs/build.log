@@ -1,7 +1,7 @@
 # mde:build
 # command: npm run mde:build
-# cwd: C:\mde\ws\samples\HR-Prototype
-# exit: 0  time: 31.1s  at: 2026-10-17T10:03:45.154Z
+# cwd: C:\mde\ws\mdex\apps\hr-prototypex
+# exit: 0  time: 22.5s  at: 2026-10-17T21:20:15.725Z
 
 
 > hrproto@0.1.0 mde:build
@@ -16,7 +16,7 @@ transforming...
 ✓ 955 modules transformed.
 rendering chunks...
 computing gzip size...
-dist/index.html                                                      0.44 kB │ gzip:   0.30 kB
+dist/index.html                                                      0.44 kB │ gzip:   0.31 kB
 dist/assets/IBMPlexSans-Regular-Latin3-B7f3PIUA.woff2                7.09 kB
 dist/assets/IBMPlexSans-Light-Latin3-Dzanp4Xn.woff2                  7.21 kB
 dist/assets/IBMPlexSans-SemiBold-Latin3-b1rxH0LD.woff2               7.28 kB
@@ -108,9 +108,9 @@ dist/assets/IBMPlexSerif-LightItalic-Cyrillic-DCNFWp7P.woff2        25.76 kB
 dist/assets/IBMPlexSerif-SemiBoldItalic-Latin1-CiJDESOc.woff2       25.93 kB
 dist/assets/IBMPlexSerif-SemiBoldItalic-Cyrillic-Bssk48wx.woff2     26.77 kB
 dist/assets/index-BEw7nzeg.css                                   1,213.18 kB │ gzip: 115.78 kB
-dist/assets/index-DBta9HeX.js                                      377.55 kB │ gzip: 119.00 kB
-✓ built in 28.82s
-Built and typechecked NestJS backend and React frontend.
+dist/assets/index-D2a1qXu2.js                                      377.61 kB │ gzip: 118.97 kB
+✓ built in 19.74s
+Built and typechecked the shared model and the React pages.
 DEPRECATION WARNING [if-function]: The Sass if() syntax is deprecated in favor of the modern CSS syntax.
 
 Suggestion: if(sass($kind): $kind; else: "nothing")

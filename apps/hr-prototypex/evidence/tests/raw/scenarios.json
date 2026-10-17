@@ -1,0 +1,1301 @@
+[
+  {
+    "uri": "app/tests/features/assignment-commitment.feature",
+    "keyword": "Feature",
+    "name": "Assignment commitment",
+    "line": 2,
+    "tags": [
+      {
+        "name": "@rule:assignment-commitment"
+      }
+    ],
+    "elements": [
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Concurrent 40% and 60% assignments on valid dates are accepted",
+        "line": 19,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 3746000
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 2415500
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 707000
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these ProjectAssignments exist:",
+            "line": 20,
+            "result": {
+              "status": "passed",
+              "duration": 1312200
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 23,
+            "result": {
+              "status": "passed",
+              "duration": 47771400
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is accepted",
+            "line": 26,
+            "result": {
+              "status": "passed",
+              "duration": 108400
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "there are 2 ProjectAssignments",
+            "line": 27,
+            "result": {
+              "status": "passed",
+              "duration": 130500
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Adding 1% on a day already allocated 100% is refused",
+        "line": 29,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 368500
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 460000
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 391800
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these ProjectAssignments exist:",
+            "line": 30,
+            "result": {
+              "status": "passed",
+              "duration": 343300
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 33,
+            "result": {
+              "status": "passed",
+              "duration": 10174500
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused 422 by rule assignment-commitment",
+            "line": 36,
+            "result": {
+              "status": "passed",
+              "duration": 230900
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "there are 1 ProjectAssignments",
+            "line": 37,
+            "result": {
+              "status": "passed",
+              "duration": 80700
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Two 60% assignments sharing only their boundary day are refused",
+        "line": 39,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 145200
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 364800
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 218900
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these ProjectAssignments exist:",
+            "line": 40,
+            "result": {
+              "status": "passed",
+              "duration": 242500
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 43,
+            "result": {
+              "status": "passed",
+              "duration": 6574900
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused by rule assignment-commitment",
+            "line": 46,
+            "result": {
+              "status": "passed",
+              "duration": 27300
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "An assignment outside the employment dates is refused",
+        "line": 48,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 149000
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 273100
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 233400
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 49,
+            "result": {
+              "status": "passed",
+              "duration": 6074100
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused by rule assignment-commitment",
+            "line": 52,
+            "result": {
+              "status": "passed",
+              "duration": 27100
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "An assignment outside the project dates is refused",
+        "line": 54,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 181000
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 510600
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 233800
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 55,
+            "result": {
+              "status": "passed",
+              "duration": 5935800
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused by rule assignment-commitment",
+            "line": 58,
+            "result": {
+              "status": "passed",
+              "duration": 28900
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Shortening employment so an assignment falls outside it is refused",
+        "line": 60,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 177800
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 345400
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 228400
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these ProjectAssignments exist:",
+            "line": 61,
+            "result": {
+              "status": "passed",
+              "duration": 282100
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the hrAdministrator updates the Employee \"Maya Chen\":",
+            "line": 64,
+            "result": {
+              "status": "passed",
+              "duration": 7251500
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused by rule assignment-commitment",
+            "line": 67,
+            "result": {
+              "status": "passed",
+              "duration": 48200
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "the Employee \"Maya Chen\" has:",
+            "line": 68,
+            "result": {
+              "status": "passed",
+              "duration": 249300
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Zero allocation is refused",
+        "line": 72,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 124300
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 343600
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 189000
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 73,
+            "result": {
+              "status": "passed",
+              "duration": 7868700
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused by rule assignment-commitment",
+            "line": 76,
+            "result": {
+              "status": "passed",
+              "duration": 56800
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "An end before the start is refused",
+        "line": 78,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 356300
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 868000
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 230300
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 79,
+            "result": {
+              "status": "passed",
+              "duration": 6704300
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused by rule assignment-commitment",
+            "line": 82,
+            "result": {
+              "status": "passed",
+              "duration": 24200
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "100% on one valid day is accepted",
+        "line": 84,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 306100
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 304600
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 231900
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 85,
+            "result": {
+              "status": "passed",
+              "duration": 10359600
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is accepted",
+            "line": 88,
+            "result": {
+              "status": "passed",
+              "duration": 16200
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Only the project coordinator may assign",
+        "line": 90,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 147900
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 372300
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 186200
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the peopleManager creates a ProjectAssignment:",
+            "line": 91,
+            "result": {
+              "status": "passed",
+              "duration": 6630200
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused as forbidden",
+            "line": 94,
+            "result": {
+              "status": "passed",
+              "duration": 22500
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Concurrent 40% and 60% assignments on valid dates are accepted [postgres]",
+        "line": 19,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 132445600
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 14337500
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 7861500
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these ProjectAssignments exist:",
+            "line": 20,
+            "result": {
+              "status": "passed",
+              "duration": 14226300
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 23,
+            "result": {
+              "status": "passed",
+              "duration": 13325000
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is accepted",
+            "line": 26,
+            "result": {
+              "status": "passed",
+              "duration": 15800
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "there are 2 ProjectAssignments",
+            "line": 27,
+            "result": {
+              "status": "passed",
+              "duration": 736700
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Adding 1% on a day already allocated 100% is refused [postgres]",
+        "line": 29,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 8404300
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 18470800
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 9321900
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these ProjectAssignments exist:",
+            "line": 30,
+            "result": {
+              "status": "passed",
+              "duration": 15432700
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 33,
+            "result": {
+              "status": "passed",
+              "duration": 13563200
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused 422 by rule assignment-commitment",
+            "line": 36,
+            "result": {
+              "status": "passed",
+              "duration": 58500
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "there are 1 ProjectAssignments",
+            "line": 37,
+            "result": {
+              "status": "passed",
+              "duration": 1164000
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Two 60% assignments sharing only their boundary day are refused [postgres]",
+        "line": 39,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 6592900
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 9452300
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 5752300
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these ProjectAssignments exist:",
+            "line": 40,
+            "result": {
+              "status": "passed",
+              "duration": 11968900
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 43,
+            "result": {
+              "status": "passed",
+              "duration": 12472100
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused by rule assignment-commitment",
+            "line": 46,
+            "result": {
+              "status": "passed",
+              "duration": 35600
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "An assignment outside the employment dates is refused [postgres]",
+        "line": 48,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 6038100
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 8750700
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 5166300
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 49,
+            "result": {
+              "status": "passed",
+              "duration": 11386900
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused by rule assignment-commitment",
+            "line": 52,
+            "result": {
+              "status": "passed",
+              "duration": 40600
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "An assignment outside the project dates is refused [postgres]",
+        "line": 54,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 6362600
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 9699900
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 6184700
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 55,
+            "result": {
+              "status": "passed",
+              "duration": 12239300
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused by rule assignment-commitment",
+            "line": 58,
+            "result": {
+              "status": "passed",
+              "duration": 16700
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Shortening employment so an assignment falls outside it is refused [postgres]",
+        "line": 60,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 5803900
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 10010100
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 5861300
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these ProjectAssignments exist:",
+            "line": 61,
+            "result": {
+              "status": "passed",
+              "duration": 9096200
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the hrAdministrator updates the Employee \"Maya Chen\":",
+            "line": 64,
+            "result": {
+              "status": "passed",
+              "duration": 5538400
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused by rule assignment-commitment",
+            "line": 67,
+            "result": {
+              "status": "passed",
+              "duration": 14000
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "the Employee \"Maya Chen\" has:",
+            "line": 68,
+            "result": {
+              "status": "passed",
+              "duration": 793200
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Zero allocation is refused [postgres]",
+        "line": 72,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 6564600
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 9890900
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 5637300
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 73,
+            "result": {
+              "status": "passed",
+              "duration": 11412200
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused by rule assignment-commitment",
+            "line": 76,
+            "result": {
+              "status": "passed",
+              "duration": 16600
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "An end before the start is refused [postgres]",
+        "line": 78,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 6806200
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 10055100
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 6684400
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 79,
+            "result": {
+              "status": "passed",
+              "duration": 11879700
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused by rule assignment-commitment",
+            "line": 82,
+            "result": {
+              "status": "passed",
+              "duration": 18400
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "100% on one valid day is accepted [postgres]",
+        "line": 84,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 5055800
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 9107700
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 5749400
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 85,
+            "result": {
+              "status": "passed",
+              "duration": 13847500
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is accepted",
+            "line": 88,
+            "result": {
+              "status": "passed",
+              "duration": 15700
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Only the project coordinator may assign [postgres]",
+        "line": 90,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 6893200
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 12691800
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 7630100
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the peopleManager creates a ProjectAssignment:",
+            "line": 91,
+            "result": {
+              "status": "passed",
+              "duration": 5882600
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused as forbidden",
+            "line": 94,
+            "result": {
+              "status": "passed",
+              "duration": 31900
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

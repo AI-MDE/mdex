@@ -16,3 +16,7 @@ The full-stack prototype includes role CSFs and dashboards at [HR-Prototype](htt
 - [Architecture](../../specs/architecture/overview.md)
 - [Page set](../../specs/design/page-set.md)
 - [Status and verification](status.md)
+
+## Latest verification - 2026-10-17
+
+Full verification is **Partial**, with regression failing. The build and 20 rule scenario executions pass; 5 of 6 unit/integration tests pass. The restored startup test refuses an occupied port. Runtime health identifies the running application as a different workspace, so the four passing browser tests cannot verify this checkout. See [Status](status.md), [F-007](findings.md#f-007), the missing contact UI in [F-006](findings.md#f-006), and the repeated mapping/coverage gap in [F-002](findings.md#f-002). This supersedes earlier runtime availability and verification claims above. No new audit was performed.

@@ -1,6 +1,3 @@
-HR-Prototype start 2026-10-17T10:23:18.347Z
-Data from the MDE runtime at http://127.0.0.1:3092 (its log: app/logs/runtime.log); no backend to start.
-Started the MDE runtime on port 3092.
-{"application":"HR-Prototype","status":"healthy","source":"runtime","dependencies":{"runtime":{"status":"healthy","url":"http://127.0.0.1:3092","application":"HR-Prototype","project":"C:\\mde\\ws\\samples\\HR-Prototype","source":"design","persistence":"postgres","entities":5}}}
-Ready: http://127.0.0.1:5173/hrproto/
-exit 0
+HR-Prototype start 2026-10-17T21:20:25.189Z
+Failed: Port 5173 on 127.0.0.1 is occupied by another process; it was left alone.
+exit 1

@@ -1,35 +1,98 @@
-$ node node_modules/vitest/vitest.mjs run --reporter=default --reporter=json --outputFile=../evidence/tests/raw/api.json
+# mde:test
+# command: npm run mde:test
+# cwd: C:\mde\ws\mdex\apps\hr-prototypex
+# exit: 1  time: 32.3s  at: 2026-10-17T21:20:48.016Z
 
- RUN  v5.0.5 C:/mde/ws/samples/HR-Prototype/app
 
- ✓ tests/api.test.ts (5 tests) 22194ms
-   ✓ Business workflows persist records and reject invalid employment changes 365ms
-   ✓ Fresh database start, repeat start, health and foreign-port refusal @feature:app-start-contract/one-command-start 21324ms
- ✓ tests/provisioning.test.ts (1 test) 1988ms
-   ✓ External provisioning creates a login and owned database without altering existing credentials 1986ms
- ✓ tests/dashboard.test.ts (4 tests) 8ms
+> hrproto@0.1.0 mde:test
+> npm --prefix app run mde:test
 
- Test Files  3 passed (3)
-      Tests  10 passed (10)
-   Start at  06:21:25
-   Duration  26.85s (tests 96%, transform 2%, import 1%)
 
-JSON report written to C:/mde/ws/samples/HR-Prototype/evidence/tests/raw/api.json
+> hrproto@0.1.0 mde:test
+> node scripts/test.mjs
 
-exit 0
+json: 10 passed, 0 failed
+postgres: 10 passed, 0 failed
 
-$ node node_modules/playwright/cli.js test
+coverage of the model
+operations performed through the API: 1 of 14
+  · not covered: Employee.read
+  · not covered: Employee.create
+  · not covered: Employee.update
+  · not covered: PerformanceReview.read
+  · not covered: PerformanceReview.create
+  · not covered: Client.read
+  · not covered: Client.create
+  · not covered: Project.read
+  · not covered: Project.create
+  · not covered: ClientContact.read
+  · not covered: ClientContact.create
+  · not covered: ClientContact.update
+  · not covered: ProjectAssignment.read
+use cases proven: 0 of 5
+  · not covered: establish-employee-record (no scenario)
+  · not covered: correct-employee-details (no scenario)
+  · not covered: record-performance-discussion (no scenario)
+  · not covered: prepare-client-project (no scenario)
+  · not covered: assign-employee-to-project (no scenario)
+business rules proven (refused and held): 1 of 6
+  · not covered: employment-interval (no refusal by it, no case where it holds)
+  · not covered: review-interval (no refusal by it, no case where it holds)
+  · not covered: project-interval (no refusal by it, no case where it holds)
+  · not covered: client-project-match (no refusal by it, no case where it holds)
+  · not covered: configured-contact-role (no refusal by it, no case where it holds)
+pages used in the browser: not measured (no browser scenarios ran (@e2e))
+report: evidence\tests\raw\scenarios.json
+
+ RUN  v5.0.5 C:/mde/ws/mdex/apps/hr-prototypex/app
+
+ ❯ tests/startup.test.ts (1 test | 1 failed) 635ms
+   × Fresh database start, repeat start, health and foreign-port refusal 634ms
+ ✓ tests/provisioning.test.ts (1 test) 3902ms
+   ✓ External provisioning creates a login and owned database without altering existing credentials 3895ms
+ ✓ tests/dashboard.test.ts (4 tests) 7ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 5 passed (6)
+   Start at  17:20:24
+   Duration  5.71s (tests 91%, import 6%, transform 2%, worker 1%)
+
+    Isolate  3 workers spawned · ~228ms startup each (spawn + environment, per file)
+             at least ~456ms faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to C:/mde/ws/mdex/apps/hr-prototypex/evidence/tests/raw/api.json
 
 Running 4 tests using 1 worker
 
-  ok 1 tests\browser\dashboards.spec.ts:3:1 › Role dashboards expose measures, filtered records and the selected corrective action (3.9s)
-  ok 2 tests\browser\dashboards.spec.ts:32:1 › Dashboard loading errors never masquerade as empty or successful measures and retry recovers (1.5s)
-  ok 3 tests\browser\workflows.spec.ts:3:1 › Every page opens and all five workflows are usable (8.0s)
-  ok 4 tests\browser\workflows.spec.ts:19:1 › Refusal preserves input, role routes deny access, and mobile navigation fits (3.1s)
+  ok 1 tests\browser\dashboards.spec.ts:3:1 › Role dashboards expose measures, filtered records and the selected corrective action (3.0s)
+  ok 2 tests\browser\dashboards.spec.ts:32:1 › Dashboard loading errors never masquerade as empty or successful measures and retry recovers (929ms)
+  ok 3 tests\browser\workflows.spec.ts:3:1 › Every page opens and all five workflows are usable (7.0s)
+  ok 4 tests\browser\workflows.spec.ts:19:1 › Refusal preserves input, role routes deny access, and mobile navigation fits (3.0s)
 
-  4 passed (19.9s)
-(node:38332) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+  4 passed (16.7s)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/startup.test.ts > Fresh database start, repeat start, health and foreign-port refusal
+AssertionError: Failed: Port 5173 on 127.0.0.1 is occupied by another process; it was left alone.
+exit 1
+: expected 1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 1
+
+ ❯ tests/startup.test.ts:36:114
+     34|   try {await admin.query(`DROP DATABASE IF EXISTS "${database}" WITH (…
+     35|    await admin.end();
+     36|    const restored=run('start',process.env as typeof env);expect(restor…
+       |                                                                                                                  ^
+     37|   }
+     38|  }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+(node:36868) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-
-exit 0
-Regression exit 0

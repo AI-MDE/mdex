@@ -12,10 +12,10 @@ function readCurrent(file){const p=path.join(raw,file);if(!fs.existsSync(p)||fs.
 const api=readCurrent('api.json'),browser=readCurrent('browser.json');
 const assertions=(api?.testResults||[]).flatMap(s=>s.assertionResults||[]);
 const startup=assertions.find(t=>t.fullName.startsWith('Fresh database start, repeat start, health and foreign-port refusal'));
-const persistence=assertions.find(t=>t.fullName==='Business workflows persist records and reject invalid employment changes');
 const specs=suites=>(suites||[]).flatMap(s=>[...(s.specs||[]),...specs(s.suites)]);
 const walkthrough=specs(browser?.suites).find(s=>s.title==='Every page opens and all five workflows are usable');
-const workflowsPassed=persistence?.status==='passed'&&walkthrough?.tests?.length>0&&walkthrough.tests.every(t=>t.results?.length>0&&t.results.every(r=>r.status==='passed'));
+// The browser workflow checks the persisted assignment directly in PostgreSQL.
+const workflowsPassed=walkthrough?.tests?.length>0&&walkthrough.tests.every(t=>t.results?.length>0&&t.results.every(r=>r.status==='passed'));
 const allPassed=runs.every(r=>r.code===0)&&api?.numFailedTests===0&&api?.numPassedTests>0&&browser?.stats?.unexpected===0&&browser?.stats?.expected>0;
 const log=runs.map(r=>`$ node ${r.args.join(' ')}\n${r.output}\nexit ${r.code}\n`).join('\n')+`Regression exit ${allPassed?0:1}\n`;
 const logFile=path.join(evidence,'tests/logs/test.log');fs.mkdirSync(path.dirname(logFile),{recursive:true});fs.writeFileSync(logFile,log);

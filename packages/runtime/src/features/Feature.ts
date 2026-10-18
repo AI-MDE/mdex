@@ -2,26 +2,31 @@
  * A runtime Feature: the runtime's realization of one of the Method's optional Features (or a
  * design word such as `unique`), by its id (method/optional-features/catalog.json).
  *
- * A Feature may add model elements to an entity at load time (`contributions`), and take part in
- * the engine's lifecycle. Its hooks may be async and may refuse (throw a RuntimeError). Each gets
- * the context of the change: `{ entity, record, current, patch, input, actor, store, config }`
- * (`record` is the record as it will be written; `current` the stored one, on an update, transition,
- * or delete). `beforeDelete` may return `{ keep: patch }`: the record is kept, changed by the patch,
- * instead of removed. `visible` says whether a record shows in a list.
+ * It takes part in an entity's life twice, both when the model loads, for each entity whose design
+ * enables it, with that entity's configuration of it:
+ *   - `contributions`: the attributes it adds to the entity's model (the audit fields, `version`,
+ *     `deactivatedAt`), so the store, the API and the pages know them like any designed attribute;
+ *   - `initHooks`: the handlers it adds to the entity's lifecycle points (`entity.addHandler`).
+ * Nothing is looked up per call: the entity runs its handlers at each point, after its own hook.
+ *
+ * What a handler may do depends on its point (docs/runtime-application-architecture.md, Features):
+ * `before…` may set the Feature's own attributes, and refuse; `validate` may only refuse;
+ * `beforeQuery` may only narrow a read; `beforeDelete` may keep the record (`ctx.keep`);
+ * `beforeUpdate`/`beforeTransition` may make the write conditional (`ctx.expect`).
  */
+import type { EntityClass } from "../entity/EntityClass.ts";
+
 export class Feature {
   name: string;
   constructor(name: string) {
     this.name = name;
   }
 
+  /** The attributes this Feature adds to the entity's model, when the model loads. */
   contributions(_entity: any, _config: any = {}): { attributes?: Record<string, object> } {
     return {};
   }
 
-  beforeCreate(_context: any): unknown { return undefined; }
-  beforeUpdate(_context: any): unknown { return undefined; }
-  beforeDelete(_context: any): unknown { return undefined; }
-  beforeTransition(_context: any): unknown { return undefined; }
-  visible(_record: Record<string, unknown>, _config: any = {}): boolean { return true; }
+  /** Adds this Feature's handlers to the entity's lifecycle points, once, when the engine loads it. */
+  initHooks(_entity: EntityClass, _config: any = {}): void {}
 }

@@ -6,52 +6,52 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 
 | Check | Target | Result |
 |---|---|---|
-| `api-checks/api-requirements-built` | api | 🟡 partial: 1 of 29 requirements tested (3%) |
+| `api-checks/api-requirements-built` | api | 🟡 partial: 8 of 34 requirements tested (24%) |
 | `application-design-aspect-realization/features-known` | application-design | ✅ passed |
 | `application-design-aspect-realization/features-allowed` | application-design | ✅ passed |
 | `application-design-aspect-realization/features-realized` | application-design | ✅ passed |
 | `application-design-aspect-realization/features-current-forms` | application-design | ✅ passed |
 | `application-design-aspect-realization/features-proven` | application-design | ◻️ not-applicable: not applicable: the application has a backend |
 | `complete-design-json/design-valid` | application-design | ✅ passed |
-| `complete-design-json/design-complete` | application-design | ✅ passed |
-| `complete-design-json/design-meaning` | application-design | ❌ failed: ClientContact.role has the values Sponsor, Decision maker, Operational contact, Procurement, but its requirement's are Configurable client-project role, initially Sponsor, Decision maker, Operational contact, or Procurement |
+| `complete-design-json/design-complete` | application-design | ❌ failed: Employee.version is not designed; ClientContact.version is not designed |
+| `complete-design-json/design-meaning` | application-design | ✅ passed |
 | `complete-design-json/design-realizes` | application-design | ✅ passed |
 | `complete-design-json/design-labels-states` | application-design | ✅ passed |
 | `complete-design-json/design-use-cases` | application-design | ✅ passed |
 | `design-in-catalog-terms/designs-use-catalog` | application-design | ✅ passed |
 | `okf-compliance/okf-design` | application-design | ✅ passed: 2 files conform |
-| `architecture-content/decisions-stated` | architecture | ✅ passed: 7 decisions stated |
-| `architecture-content/decisions-audited` | architecture | 🟡 partial: 0 of 7 decisions audited: not audited yet; say `mde audit` to the agent (a sub-agent or a new session audits) |
+| `architecture-content/decisions-stated` | architecture | ✅ passed: 8 decisions stated |
+| `architecture-content/decisions-audited` | architecture | 🟡 partial: 0 of 8 decisions audited: not audited yet; say `mde audit` to the agent (a sub-agent or a new session audits) |
 | `architecture-diagrams/architecture-interaction-diagrams` | architecture | ✅ passed: 2 of 2 delivered |
 | `architecture-resolve-selections-into-specs/overview-resolved` | architecture | ✅ passed: stack `mde-runtime`, 3 Targets |
 | `okf-compliance/okf-architecture` | architecture | ✅ passed: 3 files conform |
-| `business-requirements-abe/entity-placement` | business-requirements | ✅ passed: 6 entities placed |
-| `business-requirements-business-rule/rule-ids` | business-requirements | ✅ passed: 6 rules, each id once |
+| `business-requirements-abe/entity-placement` | business-requirements | ✅ passed: 7 entities placed |
+| `business-requirements-business-rule/rule-ids` | business-requirements | ✅ passed: 8 rules, each id once |
 | `business-requirements-capability/overview-lists` | business-requirements | ✅ passed: 3 capabilities with their overview |
-| `business-requirements-diagrams/requirements-diagrams-delivered` | business-requirements | ✅ passed: 11 of 11 delivered |
+| `business-requirements-diagrams/requirements-diagrams-delivered` | business-requirements | ✅ passed: 13 of 13 delivered |
 | `business-requirements-domain/domain-written` | business-requirements | ✅ passed: Purpose and Scope written |
-| `business-requirements-domain/links-resolve` | business-requirements | ✅ passed: 97 links resolve |
-| `business-requirements-entity/entity-model` | business-requirements | ✅ passed: 6 entities well formed |
-| `business-requirements-entity/operations-used` | business-requirements | ✅ passed: 8 of 8 operations invoked by a use case |
-| `business-requirements-role/roles` | business-requirements | ✅ passed: 3 roles, each an actor |
+| `business-requirements-domain/links-resolve` | business-requirements | ✅ passed: 110 links resolve |
+| `business-requirements-entity/entity-model` | business-requirements | ✅ passed: 7 entities well formed |
+| `business-requirements-entity/operations-used` | business-requirements | ✅ passed: 10 of 10 operations invoked by a use case |
+| `business-requirements-role/roles` | business-requirements | ✅ passed: 5 roles, each an actor |
 | `business-requirements-use-case/use-case-references` | business-requirements | ✅ passed: 5 use cases reference real roles and operations |
 | `business-requirements-use-case/use-cases-real` | business-requirements | ✅ passed |
-| `okf-compliance/okf-requirements` | business-requirements | ✅ passed: 31 files conform |
+| `okf-compliance/okf-requirements` | business-requirements | ✅ passed: 36 files conform |
 | `dev-setup-readiness-logs/readiness-logs-present` | dev-setup | ❌ failed: env-check.log: missing `env-check.log`: nothing proves configuration resolved; db-connect.log: missing `db-connect.log`: nothing proves the database is reachable; smoke.log: missing `smoke.log`: nothing proves the smoke test passed; teardown.log: missing `teardown.log`: nothing proves what was started was stopped |
 | `env-contract/env-declares-source` | dev-setup | ✅ passed: SERVER_SOURCE=runtime, API_BASE=/hrproto/api |
 | `env-contract/config-declared` | dev-setup | ❌ failed: .env: `SERVER_SOURCE` is not listed in .env.example; .env: `API_PORT` is not listed in .env.example; .env: `API_BASE` is not listed in .env.example |
 | `user-guide/guides-written` | documentation | 🟡 partial: the user-guide is not written yet (app/docs/user-guide.md); the admin-guide is not written yet (app/docs/admin-guide.md) |
 | `runnable-migrate-seed/migrations-run` | persistence | ✅ passed: The last run passed |
-| `runnable-migrate-seed/seed-covers-entities` | persistence | 🟡 partial: Empty: ClientContact |
+| `runnable-migrate-seed/seed-covers-entities` | persistence | 🟡 partial: Empty: AssignmentRequest |
 | `complete-design-json/design-storage` | persistence-design | ❌ failed: Employee: employees.version is in the database, but not in the design; ClientContact: client_contacts.version is in the database, but not in the design |
 | `persistence-design-rules/database-matches-mapping` | persistence-design | ❌ failed: Employee: employees.version is in the database, but not in the design; ClientContact: client_contacts.version is in the database, but not in the design |
 | `persistence-design-rules/physical-model-drawn` | persistence-design | 🟡 partial: Physical data model of all tables is not delivered (specs/design/diagrams/pdm.md) |
 | `schema-from-entities/migration-per-entity` | persistence-design | ❌ failed: Employee: employees.version is in the database, but not in the design; ClientContact: client_contacts.version is in the database, but not in the design |
 | `prototype/authorization-current` | prototype | ✅ passed |
 | `app-runtime-scripts/roles-declared` | run-app | ✅ passed: 5 roles declared |
-| `app-start-contract/start-logged` | run-app | ❌ failed: start.log: the last start ended with exit 1 |
-| `build-and-regression/build-log-present` | run-app | ✅ passed: exit 0, 22.5s · built shared model (app/dist, 2 files), frontend (app/frontend/dist, 93 files) |
-| `build-and-regression/test-log-present` | run-app | ❌ failed: exit 1, 32.3s · 5 of 6 tests passed, 1 failed (api) · 4 of 4 tests passed (browser) · 20 of 20 scenarios passed (scenarios) |
+| `app-start-contract/start-logged` | run-app | ✅ passed: started; health names the application and its dependencies |
+| `build-and-regression/build-log-present` | run-app | ✅ passed: not rebuilt: the sources are unchanged since the build at 2026-10-17T22:12:22.594Z · built shared model (app/dist, 2 files), frontend (app/frontend/dist, 93 files) |
+| `build-and-regression/test-log-present` | run-app | ✅ passed: exit 0, 77.7s · 22 of 22 tests passed (api) · 4 of 4 tests passed (browser) · 18 of 18 scenarios passed (scenarios) |
 | `capability-vertical-slices/slices-live` | server | ➖ missing: no backend source yet |
 | `stack-conformant-source/stack-dependencies` | server | ➖ missing: no backend source yet |
 | `coverage-threshold/backend-exercised` | testing | ➖ missing: not measured (want 80%) |
@@ -59,13 +59,13 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `end-to-end-tests/page-operations-tested` | testing | ❌ failed: The application does not report its pages yet |
 | `end-to-end-tests/screenshots-left` | testing | 🟡 partial: 0 screenshots from 0 scenarios |
 | `end-to-end-tests/pages-tested` | testing | ❌ failed: The application does not report its pages yet |
-| `readable-test-data/rules-proven` | testing | ❌ failed: 5 of 6 business rules have no scenario (@rule:client-project-match, @rule:configured-contact-role, @rule:employment-interval, @rule:project-interval, @rule:review-interval) |
+| `readable-test-data/rules-proven` | testing | ❌ failed: 6 of 8 business rules have no scenario (@rule:assignment-approval-required, @rule:client-project-match, @rule:configured-contact-role, @rule:employment-interval, @rule:project-interval, @rule:review-interval) |
 | `readable-test-data/terms-verified` | testing | ◻️ not-applicable: not applicable: the application has a backend |
-| `readable-test-data/storage-checked` | testing | ❌ failed: 0 of 6 entities read back from the database by a passing test; not yet: ClientContact, Client, Employee, PerformanceReview, ProjectAssignment, Project |
-| `test-scenarios/api-requirements-tested` | testing | ❌ failed: 1 of 29 requirements tested (3%) |
+| `readable-test-data/storage-checked` | testing | ❌ failed: 0 of 7 entities read back from the database by a passing test; not yet: AssignmentRequest, ClientContact, Client, Employee, PerformanceReview, ProjectAssignment, Project |
+| `test-scenarios/api-requirements-tested` | testing | ❌ failed: 8 of 34 requirements tested (24%) |
 | `complete-design-json/design-pages` | ui-design | ❌ failed: the use case prepare-client-project changes data with ClientContact.create, ClientContact.update, but none of its pages (prepare) offers them |
 | `ui-design-navigation-diagram/navigation-drawn` | ui-design | ✅ passed: 1 of 1 delivered |
-| `ui-design-operation-coverage/use-cases-proven` | ui-design | ❌ failed: 5 of 6 business rules have no scenario (@rule:client-project-match, @rule:configured-contact-role, @rule:employment-interval, @rule:project-interval, @rule:review-interval) |
+| `ui-design-operation-coverage/use-cases-proven` | ui-design | ❌ failed: 6 of 8 business rules have no scenario (@rule:assignment-approval-required, @rule:client-project-match, @rule:configured-contact-role, @rule:employment-interval, @rule:project-interval, @rule:review-interval) |
 | `ui-design-the-page-set/page-set-recorded` | ui-design |  present: recorded in specs/design/page-set.md |
 | `web-ui-checks/pages-built` | web-ui | ❌ failed: The application does not report its pages yet |
 | `web-ui-checks/specs-on-pages` | web-ui | ❌ failed: The application does not report its pages yet |
@@ -79,7 +79,7 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `end-to-end-tests/use-cases-walked` | evidence | ➖ missing: no scenario is tagged `@feature:end-to-end-tests/use-cases-walked` |
 | `contract-and-failure-tests/failure-tests-run` | integration | ➖ missing: no scenario is tagged `@feature:contract-and-failure-tests/failure-tests-run` |
 | `runnable-migrate-seed/fresh-clone-starts` | persistence | ➖ missing: no scenario is tagged `@feature:runnable-migrate-seed/fresh-clone-starts` |
-| `app-start-contract/one-command-start` | run-app | ❌ failed: app/tests/runtime.feature:6 Fresh database startup and safe restart: failed |
+| `app-start-contract/one-command-start` | run-app | ✅ passed: 1 of 1 scenarios tagged `@feature:app-start-contract/one-command-start` pass |
 | `required-operation-ui-coverage/rendered-operations-performed` | testing | ➖ missing: no scenario is tagged `@feature:required-operation-ui-coverage/rendered-operations-performed` |
 
 ## By lint

@@ -9,14 +9,20 @@ HTTP          src/http/routes.ts       requests in, the engine's results or refu
   │
 Engine        src/engine/              every read and change: checks, rules, authorization, transactions
   │   │
-  │   Store   src/store/json-store.ts  records and history, persisted to app/data/data.json
+  │   Store   src/store/               records and history (Store.ts: the interface; JsonStore, PostgresStore), persisted to app/data/data.json
   │
 Meta          src/meta/                reads and loads the application's model: the design, or the requirements before there is one
 ```
 
 Each layer depends only on those below it. The meta component depends on nothing above it: it can read an application without starting anything.
 
-Code outside the runtime imports only its boundary files: `meta.ts` (the meta component), `engine.ts`, `store.ts`, `api.ts`. Its internal layout under `src/` can change without its callers knowing.
+Code outside the runtime imports only the package's exports (`package.json`), each a folder's `index.ts`: `src/meta/`, `src/engine/`, `src/store/`, `src/http/` (and `src/http/server.ts`), `src/testing/`, and the root `src/index.ts` for an application's own code. Its layout inside each folder can change without its callers knowing. Nothing but the package's files sits at its root: the code is all under `src/`.
+
+## Entity Classes and the lifecycle (`src/entity/`)
+
+The engine (`src/engine/Engine.ts`) keeps the frame around every read and change: authorization, the transaction and its hooks, refusals, history. Each entity's work is its Entity Class (`src/entity/EntityClass.ts`): the application's class for the entity, else the base, which carries out the entity's operations from the design, in the order of the [lifecycle contract](../../docs/portable-application-lifecycle.md): the operation calls its hook (`this.beforeCreate(record, ctx)`), the base hook runs the Features' handlers, an override calls `super`, and the checks run on the record as the hooks left it. When the engine is made it loads them, one per entity, and gives each the handlers of the Features its design enables (`Feature.initHooks` → `entity.addHandler`). Every call gets a `Context` (`src/entity/Context.ts`): the principal, the transaction (reads and further operations in it), the logger, and what is running.
+
+The code keeps one class or interface per file, named after it (`EntityClass.ts`, `LifecycleHandlers.ts`, `Store.ts`); a folder's `index.ts` only re-exports, and `types.ts` holds a folder's plain data shapes.
 
 ## The meta component (`src/meta/`)
 

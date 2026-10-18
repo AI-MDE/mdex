@@ -6,9 +6,9 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
 import path from "node:path";
-import { loadApplication, ModelError } from "../meta.ts";
-import { JsonStore } from "../src/store/json-store.ts";
-import { createEngine } from "../src/engine/engine.ts";
+import { loadApplication, ModelError } from "../src/meta/index.ts";
+import { JsonStore } from "../src/store/JsonStore.ts";
+import { createEngine } from "../src/engine/Engine.ts";
 
 // The Method files the model needs (the design schema, the Feature catalog), as an application has them.
 const METHOD = fileURLToPath(new URL("./fixtures/method", import.meta.url));
@@ -178,7 +178,7 @@ test("features: two writers at once never lose a write: on JSON they run one aft
 });
 
 test("stores: a write that expects a version is refused when the stored one moved on (JSON store)", async () => {
-  const { JsonStore } = await import("../src/store/json-store.ts");
+  const { JsonStore } = await import("../src/store/JsonStore.ts");
   const store = new JsonStore({ entities: new Map([["Person", { key: "id" }]]) });
   store.put("Person", "p1", { id: "p1", version: 2 });
   assert.throws(() => store.put("Person", "p1", { id: "p1", version: 2 }, { expect: { attribute: "version", value: 1 } }), (e) => e.status === 409);
@@ -200,4 +200,84 @@ test("entity classes: the application's module, app/backend/app.mjs, gives them 
   // An entity it names that the design does not have is a problem in the model.
   fs.writeFileSync(path.join(backend, "app.mjs"), 'import * as Assignment from "./capacity.mjs";\nexport const entityClasses = { Assignment, Nobody: {} };\n');
   await assert.rejects(loadApplication(specs), /entityClasses names Nobody, which is not a designed entity/);
+});
+
+// Entity Classes as classes extending the base: the lifecycle's order, Features after the class's
+// own hook, a code rule refusing with this.refuse, and the transaction hooks, once per transaction.
+const BASE = new URL("../src/entity/EntityClass.ts", import.meta.url).href;
+const PERSON_CLASS = `
+import { EntityClass } from "${BASE}";
+export default class Person extends EntityClass {
+  async beforeCreate(record, ctx) {
+    record.createdBy = "a hook";                                    // the audit Feature runs in super, after, and wins
+    if (record.name === "Backdated") record.endDate = "2000-01-01"; // the rules check the record as the hook left it
+    await super.beforeCreate(record, ctx);
+  }
+}`;
+const ASSIGNMENT_CLASS = `
+import { EntityClass } from "${BASE}";
+const seen = (globalThis.lifecycle ??= []);
+export default class Assignment extends EntityClass {
+  async withinCapacity(record, ctx) {
+    if (ctx.entity === "Person") return true;
+    const others = (await ctx.tx.records("Assignment")).filter((a) => a.assigns === record.assigns && a.id !== record.id);
+    const total = others.reduce((sum, a) => sum + Number(a.share), Number(record.share));
+    if (total > 100) this.refuse("This would commit the person to " + total + "%.");
+    return true;
+  }
+  async afterCreate(record, ctx) { seen.push("afterCreate " + record.share); await super.afterCreate(record, ctx); }
+  async beforeCommit(data, ctx) {
+    JSON.stringify(data);   // one plain JSON object
+    const mine = data.operations.filter((o) => o.entity === this.name);
+    seen.push("beforeCommit " + mine.map((o) => o.action + " " + o.record.share).join(", "));
+    if (mine.some((o) => Number(o.record.share) === 13)) this.refuse("Not 13.");
+    await super.beforeCommit(data, ctx);
+  }
+  async afterCommit(data, ctx) { seen.push("afterCommit " + data.operations.length + " by " + data.principal.id); throw new Error("a mail server down never undoes the change"); }
+  async afterRollback(data, ctx, error) { seen.push("afterRollback " + error.message); await super.afterRollback(data, ctx, error); }
+  async afterTransaction(data, ctx, outcome) { seen.push("afterTransaction " + outcome); await super.afterTransaction(data, ctx, outcome); }
+}`;
+
+test("entity classes: a class extending EntityClass runs the lifecycle in order; Features after its hook; transaction hooks once", async () => {
+  const specs = app(design({ personFeatures: { "audit-trail": {} } }), { entityClass: ASSIGNMENT_CLASS });
+  fs.writeFileSync(path.join(path.dirname(specs), "app", "classes", "Person.mjs"), PERSON_CLASS);
+  const { engine } = await engineFor(specs);
+  globalThis.lifecycle.length = 0;
+
+  const person = await engine.run("Person", "create", { data: ada });
+  assert.equal(person.createdBy, "System", "the audit Feature's handler runs after the class's hook");
+  await refused(engine.run("Person", "create", { data: { ...ada, code: "P2", name: "Backdated" } }), 422, "business-rule", "employment-interval");
+
+  await engine.run("Assignment", "create", { data: { assigns: person.id, share: 60 } });
+  assert.deepEqual(globalThis.lifecycle, ["afterCreate 60", "beforeCommit create 60", "afterCommit 1 by System", "afterTransaction committed"], "an afterCommit failure is logged, not thrown");
+  await refused(engine.run("Assignment", "create", { data: { assigns: person.id, share: 50 } }), 422, "business-rule", "within-capacity", /110%/);
+
+  // Two operations in one transaction: the hooks run once, over both changes.
+  globalThis.lifecycle.length = 0;
+  await engine.transaction({ actor: "System", bypass: true }, async (tx) => {
+    await tx.run("Assignment", "create", { data: { assigns: person.id, share: 10 } });
+    await tx.run("Assignment", "create", { data: { assigns: person.id, share: 15 } });
+  });
+  assert.deepEqual(globalThis.lifecycle, ["afterCreate 10", "afterCreate 15", "beforeCommit create 10, create 15", "afterCommit 2 by System", "afterTransaction committed"]);
+
+  // A refusal in beforeCommit rolls the whole transaction back.
+  globalThis.lifecycle.length = 0;
+  await assert.rejects(engine.transaction({ actor: "System", bypass: true }, async (tx) => {
+    await tx.run("Assignment", "create", { data: { assigns: person.id, share: 1 } });
+    await tx.run("Assignment", "create", { data: { assigns: person.id, share: 13 } });
+  }), (e) => e.status === 422 && e.code === "business-rule" && /Not 13/.test(e.message));
+  assert.deepEqual(globalThis.lifecycle.slice(-2), ["afterRollback Not 13.", "afterTransaction rolledBack"]);
+  assert.deepEqual((await engine.list("Assignment", undefined, { bypass: true })).map((a) => Number(a.share)).sort((a, b) => a - b), [10, 15, 60], "neither 1 nor 13 was stored");
+});
+
+test("entity classes: a hook override that does not call super is an error, not a silent skip of the Features", async () => {
+  const specs = app(design({ personFeatures: { "audit-trail": {} } }), { entityClass: null });
+  fs.mkdirSync(path.join(path.dirname(specs), "app", "classes"), { recursive: true });
+  fs.writeFileSync(path.join(path.dirname(specs), "app", "classes", "Person.mjs"), `
+import { EntityClass } from "${BASE}";
+export default class Person extends EntityClass { async beforeCreate(record, ctx) { record.name = record.name.trim(); } }`);
+  fs.writeFileSync(path.join(path.dirname(specs), "app", "classes", "Assignment.mjs"), "export const withinCapacity = () => true;");
+  const { engine } = await engineFor(specs);
+  await assert.rejects(engine.run("Person", "create", { data: ada }), /Person\.beforeCreate does not call super\.beforeCreate/);
+  assert.deepEqual(await engine.list("Person", undefined, { bypass: true }), [], "nothing was written");
 });

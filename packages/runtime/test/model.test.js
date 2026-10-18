@@ -5,10 +5,10 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
 import path from "node:path";
-import { loadModel, hasModel, ModelError, loadApplication } from "../meta.ts";
+import { loadModel, hasModel, ModelError, loadApplication } from "../src/meta/index.ts";
 import { loadSeed } from "../src/engine/seed.js";
-import { JsonStore } from "../src/store/json-store.ts";
-import { createEngine } from "../src/engine/engine.ts";
+import { JsonStore } from "../src/store/JsonStore.ts";
+import { createEngine } from "../src/engine/Engine.ts";
 
 // The Method files the model needs (the design schema, the Feature catalog), as an application has them.
 const METHOD = fileURLToPath(new URL("./fixtures/method", import.meta.url));

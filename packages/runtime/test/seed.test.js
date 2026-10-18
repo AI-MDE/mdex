@@ -4,8 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { loadEntities } from "../src/meta/requirements/entity.ts";
-import { JsonStore } from "../src/store/json-store.ts";
-import { createEngine } from "../src/engine/engine.ts";
+import { JsonStore } from "../src/store/JsonStore.ts";
+import { createEngine } from "../src/engine/Engine.ts";
 import { loadSeed } from "../src/engine/seed.js";
 
 const entity = (title, rows, extra = "") => `---\ntype: entity\ntitle: ${title}\n---\n\n# ${title}\n\n## Attributes\n\n| Attribute | Type | Required | Description |\n|---|---|---|---|\n${rows}\n\n## Operations\n\n- **Create** — add.\n- **Read** — view.\n${extra}`;

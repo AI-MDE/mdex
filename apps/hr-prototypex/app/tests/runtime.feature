@@ -13,3 +13,7 @@ Feature: Runnable prototype verification
   @establish-employee-record @correct-employee-details @record-performance-discussion @prepare-client-project @assign-employee-to-project
   Scenario: All five business workflows execute through the browser and persist in PostgreSQL
     Then the browser workflow scenario including its database readback passes in the current regression run
+
+  @rule:assignment-approval-sequence @feature:optimistic-concurrency/increments @feature:optimistic-concurrency/stale-rejected @feature:optimistic-concurrency/no-silent-overwrite
+  Scenario: Assignment approvals preserve order, history, identity and atomic confirmation
+    Then the six assignment request integration tests and complete approval browser workflow pass in the current regression run

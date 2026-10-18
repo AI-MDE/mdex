@@ -35,6 +35,8 @@ One employee's responsibility and capacity commitment to one project for a perio
 
 ## Rules
 
+- **Assignment approval required** — New commitments are created only by the final AssignmentRequest confirmation transaction; direct creation cannot bypass approval.
+
 
 - [Assignment commitment](../../../rules/assignment-commitment.md)
 

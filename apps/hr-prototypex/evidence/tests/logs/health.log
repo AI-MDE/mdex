@@ -1,3 +1,3 @@
-HR-Prototype health 2026-10-17T21:20:45.621Z
-{"application":"HR-Prototype","status":"healthy","source":"runtime","dependencies":{"runtime":{"status":"healthy","url":"http://127.0.0.1:3092","application":"HR-Prototype","project":"C:\\mde\\ws\\samples\\HR-Prototype","source":"design","persistence":"postgres","entities":6}}}
+HR-Prototype health 2026-10-17T22:18:08.267Z
+{"application":"HR-Prototype","status":"healthy","source":"runtime","dependencies":{"runtime":{"status":"healthy","url":"http://127.0.0.1:3093","application":"hr-prototypex","project":"C:\\mde\\ws\\mdex\\apps\\hr-prototypex","source":"design","persistence":"postgres","entities":7}}}
 exit 0

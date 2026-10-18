@@ -8,7 +8,7 @@ export const model:Record<string,Entity>={
  ProjectAssignment:{title:'Assignments',singular:'Assignment',table:'project_assignments',label:['responsibility','startDate'],fields:[{key:'projectId',label:'Project',ref:'Project'},{key:'employeeId',label:'Employee',ref:'Employee'},{key:'responsibility',label:'Responsibility'},{key:'startDate',label:'Assignment start',type:'date'},{key:'endDate',label:'Assignment end',type:'date'},{key:'allocationPercent',label:'Allocation (%)',type:'number'}]},
  ClientContact:{title:'Client contacts',singular:'Client contact',table:'client_contacts',label:['name','role'],fields:[{key:'version',label:'Version',type:'number',hidden:true,optional:true},{key:'clientId',label:'Client',ref:'Client'},{key:'projectId',label:'Project',ref:'Project'},{key:'name',label:'Contact name'},{key:'email',label:'Contact email',type:'email'},{key:'role',label:'Project role'}]}
 };
-export const roles:Record<string,string>={hrAdministrator:'HR Administrator',peopleManager:'People Manager',projectCoordinator:'Project Coordinator'};
+export const roles:Record<string,string>={hrAdministrator:'HR Administrator',peopleManager:'People Manager',projectCoordinator:'Project Coordinator',employee:'Employee',clientApprover:'Client Approver'};
 export const routes:Record<string,string>={Employee:'employees',PerformanceReview:'performance-reviews',Client:'clients',Project:'projects',ClientContact:'client-contacts'};
 export const flows:Record<string,{title:string;entity:string;role:string;update?:boolean;description:string}>={
  'establish-employee-record':{title:'Establish employee record',entity:'Employee',role:'hrAdministrator',description:'Give a new colleague a reliable record for reviews and project work.'},

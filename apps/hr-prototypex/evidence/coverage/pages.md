@@ -5,11 +5,11 @@ Pages are not designed one by one: the application reports the pages it generate
 | | Want | Have | % |
 |---|---|---|---|
 | Pages built (of those reported) | not reported | not reported | — |
-| Entities on pages | 6 | not reported | — |
-| Operations on pages | 14 | not reported | — |
+| Entities on pages | 7 | not reported | — |
+| Operations on pages | 17 | not reported | — |
 | Use cases on pages | 5 | not reported | — |
 | Pages tested | not reported | not reported | — |
-| Operations tested through pages | 14 | 0 | 0% |
+| Operations tested through pages | 17 | 0 | 0% |
 | Use cases walked in the browser | 5 | 0 | 0% |
 | Frontend code exercised | 80% of its lines | not measured | — |
 
@@ -19,6 +19,7 @@ Nothing is deferred: everything the Specs state is in scope. The application doe
 
 | Entity | On a page | Pages |
 |---|---|---|
+| AssignmentRequest | ❌ | — |
 | ClientContact | ❌ | — |
 | Client | ❌ | — |
 | Employee | ❌ | — |
@@ -30,6 +31,9 @@ Nothing is deferred: everything the Specs state is in scope. The application doe
 
 | Operation | On a page | Tested through a page |
 |---|---|---|
+| AssignmentRequest.read | ❌ | — |
+| AssignmentRequest.create | ❌ | — |
+| AssignmentRequest.update | ❌ | — |
 | ClientContact.read | ❌ | — |
 | ClientContact.create | ❌ | — |
 | ClientContact.update | ❌ | — |

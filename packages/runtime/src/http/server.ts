@@ -11,13 +11,13 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { loadApplication } from "./src/meta/load.ts";
-import { loadCapabilities } from "./src/meta/requirements/capability.ts";
-import { createStore, persistenceMode } from "./store.ts";
-import { runtimeEnvironmentOf } from "./src/services/environment.ts";
-import { createEngine, loadSeed } from "./engine.ts";
-import { createRoutes } from "./src/http/routes.ts";
-import { setLogLevel } from "./src/services/logging.js";
+import { loadApplication } from "../meta/load.ts";
+import { loadCapabilities } from "../meta/requirements/capability.ts";
+import { createStore, persistenceMode } from "../store/index.ts";
+import { runtimeEnvironmentOf } from "../services/environment.ts";
+import { createEngine, loadSeed } from "../engine/index.ts";
+import { createRoutes } from "./routes.ts";
+import { setLogLevel } from "../services/logging.js";
 
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 function allowedOrigin(origin: string | undefined) {

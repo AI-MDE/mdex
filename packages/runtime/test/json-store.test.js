@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { JsonStore } from "../src/store/json-store.ts";
+import { JsonStore } from "../src/store/JsonStore.ts";
 
 const entities = new Map([
   ["Employee", { type: "entity", name: "Employee", key: "id", attributes: { id: { type: "uuid" }, name: { type: "string" } }, features: {} }],

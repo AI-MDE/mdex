@@ -15,8 +15,8 @@
 // values: dates as `YYYY-MM-DD`, times as ISO strings, numbers as numbers.
 import { AsyncLocalStorage } from "node:async_hooks";
 import pg from "pg";
-import type { Store, StoredRecord, HistoryEvent, PutOptions } from "./json-store.ts";
-import { staleWrite } from "./json-store.ts";
+import type { Store, StoredRecord, HistoryEvent, PutOptions } from "./Store.ts";
+import { staleWrite } from "./Store.ts";
 
 type Attribute = { type?: string; column?: string; entity?: string };
 type Entity = { name: string; key?: string; attributes?: Record<string, Attribute>; design?: { storage?: { table?: string } } };

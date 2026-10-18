@@ -84,3 +84,8 @@ export async function update(entity: string, id: string, data: Row): Promise<Row
   const { toPage, toRuntime } = await names(c, entity);
   return rename(await runtime(c, '/api/' + entity + '/' + encodeURIComponent(id), 'PATCH', rename(data, toRuntime)), toPage);
 }
+
+/** Local assignment approval service; all request writes go through its guarded commands. */
+export async function assignmentRequest(path='',body?:Row,person=''):Promise<any>{
+ return fetch(import.meta.env.BASE_URL+'assignment-requests'+path,{method:body?'POST':'GET',headers:{'x-role':sessionStorage.getItem(ROLE)||'','x-person':person,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}).then(answer);
+}

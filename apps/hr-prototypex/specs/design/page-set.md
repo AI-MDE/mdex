@@ -104,3 +104,9 @@ The role Specs own measures, targets, populations and actions: [HR Administrator
 Home is the default after role selection; only that role's factors are shown. Each panel links to a filtered attention list and its corrective workflow. Each attention row opens its record and a workflow with that exact employee/project preselected; no arbitrary record is selected. Empty lists explicitly say no records need attention.
 
 Employee attention filters: `/employees?factor=employee-identity`, `employee-contact`, `employee-role` for HR; `discussion-recency`, `discussion-strengths`, `discussion-development` for managers. Project attention filters: `/projects?factor=delivery-today`, `starts-week`, `starts-month` for coordinators. Query parameters refine existing list routes. Unknown or other-role filters are refused. Clear filter restores the full authorized list.
+
+<a id="requests"></a>
+
+### Assignment requests
+
+`/requests` ? Coordinator submits fixed terms and selects approvers. Employee/manager decisions run in parallel; client approval follows. Selected request shows status, decisions and append-only history. Roles: Project Coordinator, Employee, People Manager, Client Approver. `/assign-employee-to-project` opens this same working page.

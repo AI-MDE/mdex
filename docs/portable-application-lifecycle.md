@@ -1,6 +1,13 @@
+---
+type: proposal
+title: MDE Portable Application Lifecycle Contract
+status: draft, for discussion
+date: 2026-10-17
+---
+
 # MDE Portable Application Lifecycle Contract
 
-**Status:** Proposed architecture for review. **Owner:** MDE Method (technology-independent).
+**Status:** Proposed architecture for review; to move into the Method (`method/architecture/`) when adopted. **Owner:** MDE Method (technology-independent).
 **Implementations:** MDEX dynamic runtime; NestJS generated application; future Spring/other stacks.
 
 ## Purpose
@@ -71,12 +78,12 @@ verification:
 
 | Contract | MDEX runtime | NestJS application |
 |---|---|---|
-| Initialization | Entity Loader creates runtime entity; enabled Features initialize and call `entity.addHandler` | Module/providers assembled by Nest DI or generated registration |
-| beforeQuery | Engine invokes the entity's prebuilt handler array | Authorized repository/query service invokes providers; not only HTTP interceptor |
-| Required fields | Engine checks final candidate | Generated domain validation, even for non-HTTP writes |
-| beforeCreate/update | Entity handler table | Generated service pipeline/provider hooks |
-| Transaction boundary | Application transaction coordinator | Transaction service/unit-of-work |
-| afterCommit | Application completion handler/outbox | Transaction service/outbox |
+| Initialization | `Application.start()` loads the model; the entity loader creates each runtime entity, and each enabled Feature's `initHooks(entity, config)` calls `entity.addHandler(point, fn)` | Module/providers assembled by Nest DI or generated registration |
+| beforeQuery | Inside the mandatory read restriction (`Authorizer.restrict`), `EntityClass.beforeQuery`, then the entity's prebuilt handler array | Authorized repository/query service invokes providers; not only HTTP interceptor |
+| Required fields | Base `EntityClass.validate` on the final candidate | Generated domain validation, even for non-HTTP writes |
+| beforeCreate/update | The `EntityClass` hook method (the custom class's override), then the entity's handler array (Features) | Generated service pipeline/provider hooks |
+| Transaction boundary | The engine; `app.transaction(principal, …)` to group operations | Transaction service/unit-of-work |
+| afterCommit | `Application`/`EntityClass.afterCommit`; outbox to come | Transaction service/outbox |
 | Business rule | Model/EntityClass code-rule handler | Generated domain/service code |
 
 NestJS guards, pipes and interceptors can assist, but HTTP-level hooks alone **cannot guarantee** lifecycle execution for background jobs and internal service calls. Similarly, repository-level authorization must not depend on a controller route.
@@ -92,6 +99,6 @@ NestJS guards, pipes and interceptors can assist, but HTTP-level hooks alone **c
 8. Application can run through non-HTTP entry points with the same protections.
 
 ## Related implementation documentation
-See [MDEX proposed lifecycle](https://github.com/AI-MDE/mdex/blob/docs/entity-lifecycle-contract/docs/runtime-lifecycle.md) and its forthcoming MDEX Feature-registration appendix. The same Method contract applies regardless of runtime choice.
+See [The MDE runtime and the application](runtime-application-architecture.md), §9, for how MDEX realizes each point. The same Method contract applies regardless of runtime choice.
 
 **Decision:** one portable lifecycle specification, independently realizable per architecture. MDEX dynamic registration is a realization, **not** the definition of a Feature.

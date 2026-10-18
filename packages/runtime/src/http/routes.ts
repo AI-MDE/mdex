@@ -1,4 +1,4 @@
-// The runtime's HTTP API: a thin layer over the engine (../engine/engine.ts). It reads the request,
+// The runtime's HTTP API: a thin layer over the engine (../engine/Engine.ts). It reads the request,
 // names the caller (actor, role, the development bypass), calls one engine function, and answers
 // with its result or its refusal's status. Every rule lives in the engine; nothing here decides.
 //
@@ -13,7 +13,8 @@
 //   GET    /history/<Entity>/<id>                    a record's changes
 //   POST   /use-cases/<name>/run                     run a use case's steps, as one transaction
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { Engine, Caller } from "../engine/engine.ts";
+import type { Engine } from "../engine/Engine.ts";
+import type { Caller } from "../engine/Caller.ts";
 import { RuntimeError } from "../engine/errors.ts";
 import { withCorrelationId, logLine } from "../services/logging.js";
 

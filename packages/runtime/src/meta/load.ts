@@ -13,8 +13,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import type { ApplicationModel } from "./model.ts";
-import { hasModel, loadModel, modelFolder, rolesFrom, ModelError } from "./model.ts";
+import type { ApplicationModel } from "./ApplicationModel.ts";
+import { hasModel, loadModel, modelFolder, rolesFrom } from "./model.ts";
+import { ModelError } from "./ModelError.ts";
 import { applyAuthorizationFile } from "./authorization-file.ts";
 import { specFolders, loadEntitiesFrom, loadUseCasesFrom } from "./requirements/application.ts";
 
@@ -52,6 +53,12 @@ export async function loadApplication(specsDir: string, { entityDirs, useCaseDir
 // (Node imports a URL once per process; the Workbench reloads the model when the files change).
 const fresh = (file: string) => `${pathToFileURL(file).href}?v=${fs.statSync(file).mtimeMs}`;
 
+// An Entity Class is a class extending the runtime's EntityClass (it has the base's operations); the
+// older form is a module of functions. A file of its own gives it as its default export, or by the
+// entity's name, else it is the module.
+const isClass = (value: unknown) => typeof value === "function" && typeof (value as { prototype?: { create?: unknown } }).prototype?.create === "function";
+const methodsOf = (entityClass: unknown) => (isClass(entityClass) ? (entityClass as { prototype: Record<string, unknown> }).prototype : entityClass) as Record<string, unknown> | undefined;
+
 /** Loads each entity's Entity Class (from the application's module, else its own file), and checks that every function a rule names is there. */
 async function loadEntityClasses(model: ApplicationModel, dir: string, appFile?: string) {
   const problems: string[] = [];
@@ -70,13 +77,16 @@ async function loadEntityClasses(model: ApplicationModel, dir: string, appFile?:
     if (model.entities.entityClasses.has(name)) continue;
     const file = [".ts", ".js", ".mjs"].map((ext) => path.join(dir, name + ext)).find((f) => fs.existsSync(f));
     if (!file) continue;
-    try { model.entities.entityClasses.set(name, await import(fresh(file))); }
+    try {
+      const module = await import(fresh(file));
+      model.entities.entityClasses.set(name, isClass(module.default) ? module.default : isClass(module[name]) ? module[name] : module);
+    }
     catch (e) { problems.push(`${file}: ${(e as Error).message}`); }
     model.files.push(file);
   }
   for (const rule of model.rules.values()) {
     if (rule.kind !== "code" || !rule.method) continue;
-    const entityClass = model.entities.entityClasses.get(rule.entity) as Record<string, unknown> | undefined;
+    const entityClass = methodsOf(model.entities.entityClasses.get(rule.entity));
     if (typeof entityClass?.[rule.method] !== "function") problems.push(`the rule ${rule.id} names ${rule.entity}.${rule.method}, which ${entityClass ? `${rule.entity}'s Entity Class does not export` : `has no Entity Class (give it in app/backend/app.ts's entityClasses)`}`);
   }
   if (problems.length) throw new ModelError(problems);

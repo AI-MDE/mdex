@@ -1,11 +1,11 @@
 // Runtime import boundary: storage. The JSON store (the default) or the PostgreSQL store, behind the
 // same Store interface; the project chooses with MDE_PERSISTENCE in its .env.
-export { JsonStore } from "./src/store/json-store.ts";
-export { PostgresStore, connectionFrom } from "./src/store/postgres-store.ts";
-export type { Store, StoredRecord, HistoryEvent } from "./src/store/json-store.ts";
-export { runtimeEnvironmentOf, readEnvFile } from "./src/services/environment.ts";
-import { JsonStore } from "./src/store/json-store.ts";
-import { PostgresStore, connectionFrom } from "./src/store/postgres-store.ts";
+export { JsonStore } from "./JsonStore.ts";
+export { PostgresStore, connectionFrom } from "./PostgresStore.ts";
+export type { Store, StoredRecord, HistoryEvent } from "./Store.ts";
+export { runtimeEnvironmentOf, readEnvFile } from "../services/environment.ts";
+import { JsonStore } from "./JsonStore.ts";
+import { PostgresStore, connectionFrom } from "./PostgresStore.ts";
 
 /** The persistence a project asks for (MDE_PERSISTENCE): `json` (the default) or `postgres`. */
 export function persistenceMode(environment: Record<string, string | undefined> = process.env) {

@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { runScenarios } from "../testing.ts";
+import { runScenarios } from "../src/testing/index.ts";
 
 const METHOD = fileURLToPath(new URL("./fixtures/method", import.meta.url));
 const PAGES = fileURLToPath(new URL("./fixtures/pages", import.meta.url));

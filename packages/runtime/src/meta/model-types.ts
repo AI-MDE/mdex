@@ -1,26 +1,12 @@
-// Contracts for the runtime's extensible authored model. Individual feature payloads
-// remain open while identity, source locations, and schema sections are explicit.
-export interface ModelField {
-  type?: string; entity?: string; foreignKey?: string; label?: string;
-  generated?: boolean; rules?: string[]; action?: string; cardinality?: string;
-  [key: string]: any;
-}
-export interface EntityDefinition {
-  name: string; type: string; key?: string; tags?: string[];
-  attributes?: Record<string, ModelField>;
-  relationships?: Record<string, ModelField>;
-  operations?: Record<string, ModelField>;
-  rules?: Record<string, ModelField>;
-  transitions?: Record<string, ModelField>;
-  states?: { initial?: string; values?: string[] | Record<string, { terminal?: boolean }> };
-  features?: Record<string, ModelField | boolean>;
-  [key: string]: any;
-}
+// Contracts for the runtime's extensible authored model (published as @ai-mde/runtime/model-types).
+// Individual feature payloads remain open while identity, source locations, and schema sections are
+// explicit. Each interface is in its own file; the maps of them are here.
+import type { EntityDefinition } from "./EntityDefinition.ts";
+
+export type { ModelField } from "./ModelField.ts";
+export type { EntityDefinition } from "./EntityDefinition.ts";
+export type { PageDefinition } from "./PageDefinition.ts";
+export type { UseCaseDefinition } from "./UseCaseDefinition.ts";
+
 export type SourceMap<T> = Map<string, T> & { sourceFiles: Map<string, string> };
 export type EntityMap = SourceMap<EntityDefinition> & { entityClasses: Map<string, unknown> };
-export interface PageDefinition {
-  type: string; id: string; name: string; entity: string; view: string; route: string; slug: string;
-  [key: string]: any;
-}
-
-export interface UseCaseDefinition { name: string; type: string; goal: string; steps: any[]; tags?: string[]; [key: string]: any; }

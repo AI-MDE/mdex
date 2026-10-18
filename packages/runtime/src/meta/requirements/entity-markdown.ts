@@ -12,7 +12,7 @@
 //   ## Authorization   `| Operation | <Role> | <Role> |` with Yes, No, or Conditional (prose
 //                      authorization stays readable but enforces nothing)
 // Rules stay prose: they are not executed.
-import type { EntityDefinition, ModelField } from "../../../model-types.ts";
+import type { EntityDefinition, ModelField } from "../model-types.ts";
 import type { RelationshipSpec } from "../relationships.ts";
 export { deriveRelationships } from "../relationships.ts";
 export type { RelationshipSpec } from "../relationships.ts";

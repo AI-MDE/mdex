@@ -7,13 +7,11 @@
 // Its data model page is diagrams/erd-<capability>.md when there is one, else erd.md.
 import fs from "node:fs";
 import path from "node:path";
+import type { AbeInfo } from "./AbeInfo.ts";
+import type { CapabilityInfo } from "./CapabilityInfo.ts";
 
-export interface AbeInfo { id: string; primary: string | null; entities: string[]; dataModel: string | null }
-export interface CapabilityInfo {
-  id: string; title: string; description: string; entities: string[]; abes: AbeInfo[]; dataModel: string | null;
-  /** Its use cases (use-cases/*.md), by title: the names the runtime's GET /use-cases keys them by. */
-  useCases: string[];
-}
+export type { AbeInfo, CapabilityInfo };
+
 
 /** Folders inside a capability that are not ABEs. */
 export const CAPABILITY_RESERVED_FOLDERS = new Set(["use-cases", "business-rules", "events", "workflows"]);

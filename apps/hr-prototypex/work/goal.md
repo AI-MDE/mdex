@@ -23,3 +23,7 @@ Requirements first, then minimal architecture and design for review together. Bu
 ## Dashboard refinement
 
 User requested role CSF fixes and working dashboards on 2026-10-15. Extend the existing approved full-stack application, retaining the selected Strategy and Targets. Role measures and provisional policy defaults are recorded in Specs and Questions.
+
+## Local assignment approvals
+
+User authorized a local implementation with one request/approval entity, status and history on 2026-10-17. Employee and manager decisions run in parallel; client agreement follows. Keep the existing runtime prototype and selected Targets; a local PostgreSQL command handler executes this process without a BPMN engine.

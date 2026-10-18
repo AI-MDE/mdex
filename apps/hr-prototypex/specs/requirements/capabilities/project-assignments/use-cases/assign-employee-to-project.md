@@ -7,41 +7,67 @@ title: Assign employee to project
 
 ## Goal
 
-The specified commitment exists, or no new commitment exists after refusal or cancellation; project staffing completeness is not asserted.
+Obtain employee and manager approval in parallel, then client agreement to terms, and confirm one valid capacity commitment.
 
 ## Actors
 
-- [Project Coordinator](../../../roles/project-coordinator.md) — primary actor.
+- [Project Coordinator](../../../roles/project-coordinator.md) — submits and cancels proposals.
+- [Employee](../../../roles/employee.md) — decides their assignment with comments.
+- [People Manager](../../../roles/people-manager.md) — nominated employee manager decides capacity suitability.
+- [Client Approver](../../../roles/client-approver.md) — selected project contact agrees terms.
 
 ## Trigger
 
-A coordinator decides to commit a named employee to a project responsibility and period.
+A coordinator proposes an employee for project work.
 
 ## Preconditions
 
-The actor acts in the named business responsibility; referenced records must exist before an operation uses them.
+Employee, nominated manager, project and its client contact exist; employee and manager differ.
+
+## Input
+
+Responsibility, employee, manager, project, client contact, start/end dates, allocation, proposed rate, currency and rate basis. A decision supplies the version read, decision and comments; final approval explicitly agrees the terms.
+
+## Context
+
+Pending requests do not reserve capacity. Local demo actors select their role and person.
 
 ## Flow
 
-1. Coordinator selects Project and reads scope and dates.
-2. Coordinator selects Employee and reads employment dates and existing ProjectAssignments.
-3. Coordinator supplies responsibility, assignment dates and allocation percentage.
-4. System validates the commitment and creates ProjectAssignment if all constraints hold.
-5. Coordinator sees the employee commitment against the project.
+1. Coordinator reads project, employee and contact information and submits an AssignmentRequest.
+2. Employee and nominated manager review the same fixed terms independently, in either order. Employee supplies comments.
+3. Once both approve, the request becomes Client approval.
+4. Client contact reviews and approves the rate and start date explicitly.
+5. System rechecks dates and available capacity and atomically records Confirmed, history and the ProjectAssignment.
+6. Participants can inspect status, decisions and the complete history.
 
 ## Alternatives / Conditions
 
-Missing employee or project prevents assignment. Invalid dates or insufficient capacity are refused with no assignment; the coordinator may revise the proposal or cancel. Partial allocation is never automatic.
+Any rejection closes the request without an assignment and requires a comment. The coordinator may cancel a pending request. Changed terms require a new request. A stale decision returns a conflict without losing prior decisions. If capacity or references are no longer valid, client approval is refused without recording approval or creating an assignment.
 
 ## Outcome
 
-The specified commitment exists, or no new commitment exists after refusal or cancellation; project staffing completeness is not asserted.
+The request is confirmed with one assignment, rejected or cancelled without a commitment, or remains pending with its recorded decisions.
+
+## Output
+
+Request status, the three decisions, immutable history and, when confirmed, the assignment.
+
+## Postconditions
+
+No confirmation before all approvals; no duplicate assignment from repeated or concurrent decisions.
 
 ## Invoked Entity Operations
 
 - [Project](../project/project.md) — Read
 - [Employee](../../employee-records/employee/employee.md) — Read
-- [ProjectAssignment](../project/project-assignment.md) — Read, Create
+- [ClientContact](../client/client-contact.md) — Read
+- [AssignmentRequest](../assignment-request/assignment-request.md) — Read, Create, Update
+- [ProjectAssignment](../project/project-assignment.md) — Read, Create (system result of final confirmation)
+
+## Related Pages
+
+[Assignment requests](../../../../design/page-set.md#requests)
 
 ## Behavior
 

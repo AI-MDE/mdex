@@ -8,14 +8,14 @@
 // failure, and exits 1 when any scenario failed.
 import fs from "node:fs";
 import path from "node:path";
-import { runScenarios, mergeReports, type Persistence } from "./testing.ts";
-import { runtimeEnvironmentOf } from "./src/services/environment.ts";
+import { runScenarios, mergeReports, type Persistence } from "./index.ts";
+import { runtimeEnvironmentOf } from "../services/environment.ts";
 
 const args = process.argv.slice(2);
 
 // --steps: the phrases scenarios are written in, one per line: what the AI reads, instead of a document.
 if (args.includes("--steps")) {
-  const { STEPS } = await import("./testing.ts");
+  const { STEPS } = await import("./index.ts");
   console.log("Steps (tables: columns are attribute names or titles; references by their record's label; roles by id or title).");
   console.log("Through the API; tagged @e2e, the same phrases run in a browser. Add your own in app/tests/steps.mjs (export const steps = [{ phrase, pattern, run }]).");
   for (const s of STEPS) console.log(`  ${s.phrase}`);

@@ -16,7 +16,7 @@ function available(){return new Promise((resolve,reject)=>{const s=net.createSer
 export async function health(){
   const page=await fetch(`http://${config.host}:${config.port}${config.base}config.json`,{signal:AbortSignal.timeout(4000)});if(!page.ok)throw new Error('The web server of the pages did not answer.');
   const s=runtimeSource();let runtime='unhealthy',detail={};
-  try{const r=await fetch(s.runtime.replace(/\/$/,'')+'/health',{signal:AbortSignal.timeout(8000)});detail=await r.json();if(r.ok&&detail.status==='healthy')runtime='healthy';}catch{}
+  try{const r=await fetch(s.runtime.replace(/\/$/,'')+'/health',{signal:AbortSignal.timeout(2000)});detail=await r.json();if(r.ok&&detail.status==='healthy'&&path.resolve(detail.project).toLowerCase()===root.toLowerCase())runtime='healthy';}catch{}
   const data={application:'HR-Prototype',status:runtime,source:'runtime',dependencies:{runtime:{status:runtime,url:s.runtime,...detail}}};
   if(runtime!=='healthy')throw new Error('HR-Prototype health failed: the MDE runtime at '+s.runtime+' did not answer; inspect app/logs/runtime-server.log. '+JSON.stringify(data));
   return data;
@@ -37,10 +37,11 @@ try{
   // pages' server. Its output goes to app/logs/runtime-server.log; its requests to app/logs/runtime.log.
   let runtimeProcess;
   {const port=new URL(runtimeSource().runtime).port||'3092';const rout=fs.openSync(path.join(appDir,'logs/runtime-server.log'),'a');
-   const r=spawn('mde',['runtime',`"${root}"`,'--port',port],{cwd:root,env:process.env,stdio:['ignore',rout,rout],detached:true,windowsHide:true,shell:true});
-   await new Promise((resolve,reject)=>{r.once('spawn',resolve);r.once('error',reject);});r.unref();fs.closeSync(rout);runtimeProcess={pid:r.pid,marker:'mde runtime',port};log(`Started the MDE runtime on port ${port}.`);}
+   const runtimeEntry=path.join(appDir,'scripts/runtime-server.mjs');
+   const r=spawn(process.execPath,[runtimeEntry],{cwd:root,env:process.env,stdio:['ignore',rout,rout],detached:true,windowsHide:true});
+   await new Promise((resolve,reject)=>{r.once('spawn',resolve);r.once('error',reject);});r.unref();fs.closeSync(rout);runtimeProcess={pid:r.pid,marker:runtimeEntry,port};log(`Started the MDE runtime on port ${port}.`);}
   writeJson(statePath,{pid:child.pid,entry,...(runtimeProcess?{runtime:runtimeProcess}:{}),startedAt:new Date().toISOString(),url:config.url});
-  let ok=false;for(let i=0;i<240;i++){try{log(JSON.stringify(await health()));ok=true;break;}catch{await new Promise(r=>setTimeout(r,500));}}
+  let ok=false;for(let i=0;i<40;i++){try{log(JSON.stringify(await health()));ok=true;break;}catch{await new Promise(r=>setTimeout(r,500));}}
   if(!ok){await stop(log);throw new Error('Server did not become healthy; inspect app/logs/server.log.');}log(`Ready: ${config.url}`);
  }else throw new Error('Unknown runtime action.');
  log('exit 0');

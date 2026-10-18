@@ -4,7 +4,7 @@
 // every role. An entity it does not name keeps the Authorization table of its own spec, if any
 // (applications from before the file).
 import fs from "node:fs";
-import type { EntityDefinition } from "../../model-types.ts";
+import type { EntityDefinition } from "./model-types.ts";
 
 type Grants = Record<string, Record<string, string>>;
 

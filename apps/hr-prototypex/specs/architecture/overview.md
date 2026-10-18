@@ -47,3 +47,9 @@ The mde-runtime stack's Targets: business-requirements, ui-design and prototype,
 
 - [Architecture](diagrams/architecture.md)
 - [Request interaction](diagrams/interactions.md)
+
+## Local assignment approval command handler
+
+AssignmentRequest is one domain entity holding decisions, current status and append-only JSON history. The local pages server dispatches `/assignment-requests` commands to app/backend/assignment-requests.mjs, using the existing PostgreSQL store. This bounded application handler supplies the multi-person process that the installed runtime does not execute. It validates the demo role/person and serializes updates with row locks and a version check. Final approval locks the referenced tables, rechecks the shared assignment commitment rule, and writes the confirmed assignment, request status and history in one transaction. Generic runtime writes to requests and direct assignment creation are refused so they cannot bypass this process. Existing records remain readable through the runtime.
+
+The coordinator nominates the employee manager for this demo; no organization hierarchy is inferred. Pending requests reserve no capacity. Terms are immutable after submission; cancellation and resubmission handle changed terms. No BPMN engine or separate Approval entity is introduced. This local workflow requires PostgreSQL; JSON-only deployments show an explicit unavailable response. The role/person selector is demonstration identity, not authentication.

@@ -14,11 +14,14 @@ A person who represents a client on a specific project.
 | Attribute | Type | Required | Description |
 |---|---|---|---|
 | id | uuid | Yes | Contact identity. |
+| version | integer | Yes | Optimistic concurrency version. |
 | clientId | Client | Yes | Client represented by the contact. |
 | projectId | Project | Yes | Project where the contact has this role. |
 | name | string | Yes | Contact's name. |
 | email | string | Yes | Contact's work email. |
-| role | enum | Yes | Configurable client-project role, initially Sponsor, Decision maker, Operational contact, or Procurement, selected from the administrator-maintained role list. |
+| role | enum | Yes | Sponsor, Decision maker, Operational contact, Procurement. |
+
+The role is selected from the administrator-maintained role list, which is configurable.
 
 **Display label:** name role
 

@@ -1,6 +1,6 @@
 {
   "operations": {
-    "total": 14,
+    "total": 17,
     "covered": 1,
     "missing": [
       "Employee.read",
@@ -15,7 +15,10 @@
       "ClientContact.read",
       "ClientContact.create",
       "ClientContact.update",
-      "ProjectAssignment.read"
+      "ProjectAssignment.read",
+      "AssignmentRequest.read",
+      "AssignmentRequest.create",
+      "AssignmentRequest.update"
     ]
   },
   "useCases": {
@@ -30,18 +33,20 @@
     ]
   },
   "rules": {
-    "total": 6,
+    "total": 8,
     "proven": 1,
     "missing": [
       "employment-interval (no refusal by it, no case where it holds)",
       "review-interval (no refusal by it, no case where it holds)",
       "project-interval (no refusal by it, no case where it holds)",
       "client-project-match (no refusal by it, no case where it holds)",
-      "configured-contact-role (no refusal by it, no case where it holds)"
+      "configured-contact-role (no refusal by it, no case where it holds)",
+      "assignment-approval-sequence (no refusal by it, no case where it holds)",
+      "assignment-approval-required (no refusal by it, no case where it holds)"
     ]
   },
   "pages": {
-    "total": 14,
+    "total": 15,
     "used": 0,
     "missing": [],
     "notMeasured": "no browser scenarios ran (@e2e)"

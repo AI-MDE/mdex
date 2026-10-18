@@ -2,9 +2,9 @@
 // at the start of each scenario), and the runtime's HTTP API in front of it. Seeded records are made
 // as the system; actions go through the API as the role the step names, so authorization and the
 // refusals are the ones the application's pages get.
-import type { ApplicationModel } from "../meta/model.ts";
-import type { Store } from "../store/json-store.ts";
-import { SYSTEM } from "../engine/engine.ts";
+import type { ApplicationModel } from "../meta/ApplicationModel.ts";
+import type { Store } from "../store/Store.ts";
+import { SYSTEM } from "../engine/Caller.ts";
 import { designOperation, type Performed } from "./coverage.ts";
 
 type Rec = Record<string, unknown>;

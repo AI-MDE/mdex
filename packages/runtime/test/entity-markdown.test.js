@@ -4,8 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { loadEntities } from "../src/meta/requirements/entity.ts";
-import { JsonStore } from "../src/store/json-store.ts";
-import { createEngine } from "../src/engine/engine.ts";
+import { JsonStore } from "../src/store/JsonStore.ts";
+import { createEngine } from "../src/engine/Engine.ts";
 import { authorizationDecision } from "../src/engine/authorization.ts";
 
 const engineFor = (entities) => createEngine({ entities, store: new JsonStore({ entities }) });

@@ -2,7 +2,7 @@
 // relationship for each child that references it, with the role, cardinality, kind, and cascade of
 // the parent's own Relationships row when it has one. Shared by the model loader and the
 // requirement readers.
-import type { EntityDefinition } from "../../model-types.ts";
+import type { EntityDefinition } from "./model-types.ts";
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const camel = (s: string) => slug(s).replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());

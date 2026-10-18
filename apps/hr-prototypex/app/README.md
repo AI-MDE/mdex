@@ -38,3 +38,9 @@ Verification logs live in `evidence/tests/logs`.
 ## Configuration
 
 The root `.env.example` lists all settings: `HOST`, `WEB_PORT` and `BASE_PATH` for the pages (`BASE_PATH` ends in `/`); `MDE_RUNTIME_PORT` (or `MDE_RUNTIME_URL`) for the runtime; `MDE_PERSISTENCE` and `MDE_LOG_LEVEL`; and, only for `postgres`, the `DB_*` settings. `DB_MODE=docker` uses the named, workspace-labeled container and persistent volume; `DB_MODE=external` uses an explicitly configured PostgreSQL server. For a missing login, optionally set `DB_ADMIN_USER` and `DB_ADMIN_PASSWORD` for `db:create`: it creates `DB_USER` with `DB_PASSWORD` and makes it the owner of a new database. Existing logins, passwords and database ownership are never changed. Changing ports or paths requires rebuilding the pages.
+
+## Local assignment approvals
+
+Open **Assignment requests** as Project Coordinator (or Assign employee to project). Submit the employee, nominated manager, project contact, dates, allocation and billing rate. Employee and People Manager can decide in either order using **Acting as (local demo)**. Once both approve, Client Approver can agree to the fixed rate and start date. Every decision stays in the request history. Rejection closes the request; cancel and resubmit to change terms. The demo seed includes Jordan Lee as a contact for Customer experience refresh.
+
+This workflow uses the existing PostgreSQL database and migration 005; one AssignmentRequest row holds the decisions and history. The small local command handler in backend/assignment-requests.mjs validates and records decisions atomically. Generic runtime writes cannot bypass approval. Pending requests do not reserve capacity. Runtime health checks the project path, and startup launches the installed runtime server directly without a Windows shell wrapper.

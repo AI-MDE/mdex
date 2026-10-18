@@ -102,5 +102,15 @@
       "endDate": "2026-12-31",
       "allocationPercent": 75
     }
+  ],
+  "ClientContact": [
+    {
+      "id": "00000000-0000-4000-8000-000000000051",
+      "clientId": "00000000-0000-4000-8000-000000000011",
+      "projectId": "00000000-0000-4000-8000-000000000021",
+      "name": "Jordan Lee",
+      "email": "jordan.lee@example.test",
+      "role": "Sponsor"
+    }
   ]
 }

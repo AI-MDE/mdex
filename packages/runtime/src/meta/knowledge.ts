@@ -1,4 +1,4 @@
-import type { EntityMap, SourceMap } from "../../model-types.ts";
+import type { EntityMap, SourceMap } from "./model-types.ts";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -121,7 +121,7 @@ export function featuresFor(catalog, concept) {
   return new Map((catalog.features || []).filter((f) => f.appliesTo.includes(concept)).map((f) => [f.name, f]));
 }
 
-export function validateArchitecture(architecture, entities: Map<string, import("../../model-types.ts").EntityDefinition>, useCases: Map<string, Record<string, any>>) {
+export function validateArchitecture(architecture, entities: Map<string, import("./model-types.ts").EntityDefinition>, useCases: Map<string, Record<string, any>>) {
   const findings = [];
   const add=(status,subject,message)=>findings.push({status,subject,message});
   for (const [name,e] of entities) {

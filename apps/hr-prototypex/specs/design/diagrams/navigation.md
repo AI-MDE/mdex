@@ -7,6 +7,9 @@ title: HR-Prototype navigation
 
 ```mermaid
 flowchart LR
+  home --> requests[Assignment requests]
+  employeeApprover[Employee] --> requests
+  clientApprover[Client Approver] --> requests
   hr([HR Administrator]) --> home
   manager([People Manager]) --> home
   coordinator([Project Coordinator]) --> home

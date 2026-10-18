@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { runScenarios, parseFeature } from "../testing.ts";
+import { runScenarios, parseFeature } from "../src/testing/index.ts";
 
 const METHOD = fileURLToPath(new URL("./fixtures/method", import.meta.url));
 const id = { title: "Id", businessType: "uuid", column: "id", type: "uuid", nullable: false, key: "primary" };

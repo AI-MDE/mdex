@@ -12,8 +12,14 @@
 // An invalid design does not load: loadModel throws a ModelError listing every problem, by file.
 import fs from "node:fs";
 import path from "node:path";
-import type { EntityDefinition, EntityMap, ModelField, SourceMap, UseCaseDefinition } from "../../model-types.ts";
-import { validateJson } from "../../json-schema.js";
+import type { EntityDefinition, EntityMap, ModelField, SourceMap, UseCaseDefinition } from "./model-types.ts";
+import type { RuleDefinition } from "./RuleDefinition.ts";
+import type { Realization } from "./Realization.ts";
+import type { RoleDefinition } from "./RoleDefinition.ts";
+import type { PageDesign } from "./PageDesign.ts";
+import type { ApplicationModel } from "./ApplicationModel.ts";
+import { ModelError } from "./ModelError.ts";
+import { validateJson } from "./json-schema.js";
 import { applyFeatureContributions } from "./features.ts";
 import { deriveRelationships } from "./relationships.ts";
 import { applyAuthorizationFile } from "./authorization-file.ts";
@@ -29,39 +35,6 @@ const RUNTIME_TYPE: Record<string, string> = {
 };
 // The operations the engine carries out from the model alone; any other is the application's code.
 const CRUD = new Set(["create", "read", "update", "delete"]);
-
-export interface RuleDefinition {
-  id: string; capability: string; realizes: string; title: string; text: string; entity: string;
-  kind: "precondition" | "constraint" | "unique" | "code"; when?: Record<string, unknown>; forbid?: Record<string, unknown>;
-  attributes?: string[]; method?: string; message: string;
-}
-/** Which of the Features an entity (or the application) applies the runtime realizes, and which it does not. */
-export interface Realization { realized: string[]; notRealized: string[] }
-export interface RoleDefinition { id: string; title: string; description?: string; reads?: "all" }
-export interface PageDesign { id: string; capability: string; title: string; route: string; kind: string; [key: string]: any }
-
-export interface ApplicationModel {
-  entities: EntityMap;
-  useCases: SourceMap<UseCaseDefinition>;
-  rules: Map<string, RuleDefinition>;
-  pages: Map<string, PageDesign>;
-  roles: Map<string, RoleDefinition>;
-  capabilities: string[];
-  /** The application-wide Features (the catalog's application defaults), and which the runtime realizes. */
-  features: Record<string, unknown>;
-  realization: Realization;
-  /** The files the model was read from, for a client that watches them. */
-  files: string[];
-}
-
-export class ModelError extends Error {
-  problems: string[];
-  constructor(problems: string[]) {
-    super(`The application's design is not valid:\n${problems.map((p) => `  ${p}`).join("\n")}`);
-    this.name = "ModelError";
-    this.problems = problems;
-  }
-}
 
 /** The folder the model is read from. */
 export const modelFolder = (specsDir: string) => path.join(specsDir, "design");

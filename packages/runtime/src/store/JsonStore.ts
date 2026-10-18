@@ -1,35 +1,14 @@
 // The JSON store: an application's records in memory, persisted to one JSON file (app/data/data.json)
 // after every committed change. Storage only: it knows nothing of rules, references, or
-// authorization, which are the engine's (see ../engine/engine.ts). Records go in and come out as
+// authorization, which are the engine's (see ../engine/Engine.ts). Records go in and come out as
 // copies, so nothing outside can change stored state by mutating an object it was given.
 //
-// The storage interface the engine uses is the `Store` type below; an SQL store implements the
-// same methods later.
+// It implements the storage interface the engine uses (Store.ts), as the PostgreSQL store does.
 import fs from "node:fs";
 import { AsyncLocalStorage } from "node:async_hooks";
 import path from "node:path";
-import { conflict } from "../engine/errors.ts";
-
-export type StoredRecord = Record<string, unknown>;
-export type HistoryEvent = { action: string; at: string; actor: string; record: StoredRecord };
-export type PutOptions = { expect?: { attribute: string; value: unknown } };
-export const staleWrite = () => conflict("This record was changed by someone else since you read it: refresh it and try again.");
-
-export interface Store {
-  get(entity: string, id: string): StoredRecord | undefined | Promise<StoredRecord | undefined>;
-  all(entity: string): StoredRecord[] | Promise<StoredRecord[]>;
-  /**
-   * Stores the record. With `expect`, only if the stored record's attribute still has that value
-   * (optimistic concurrency: the version the writer read); otherwise it is a conflict, and nothing
-   * is written. The comparison and the write are one step.
-   */
-  put(entity: string, id: string, record: StoredRecord, options?: PutOptions): void | Promise<void>;
-  remove(entity: string, id: string): boolean | Promise<boolean>;
-  history(entity: string, id: string): HistoryEvent[] | Promise<HistoryEvent[]>;
-  appendHistory(entity: string, id: string, event: HistoryEvent): void | Promise<void>;
-  /** Runs `work` as one unit: if it throws, every change it made is undone. Nested calls join the outer one. */
-  transaction<T>(work: () => Promise<T>): Promise<T>;
-}
+import type { Store, StoredRecord, HistoryEvent, PutOptions } from "./Store.ts";
+import { staleWrite } from "./Store.ts";
 
 type Snapshot = { type?: string; records?: Record<string, StoredRecord[]>; history?: Record<string, Record<string, HistoryEvent[]>> };
 type Model = { entities: Map<string, { key?: string }> };

@@ -8,6 +8,10 @@ type Outcome = true | { passed: false; message: string };
 
 const refuse = (message: string): Outcome => ({ passed: false, message });
 
+// New commitments are written only by the local confirmation transaction. The generic
+// runtime Create endpoint must not allow any demo role to skip the approval process.
+export function approvalRequired(): Outcome {return refuse('Submit an assignment request and obtain all three approvals.');}
+
 export async function assignmentCommitment(record: Rec, _input: Rec, context: Context): Promise<Outcome> {
   return context.entity === "Employee" ? employmentKeepsAssignments(record, context) : assignmentFits(record, context);
 }

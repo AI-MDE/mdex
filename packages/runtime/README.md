@@ -2,7 +2,7 @@
 
 The MDE runtime: it runs an application from its design, with no generated code. It loads the application's model (the capability designs, with the meaning compiled from the requirements), keeps the records (a JSON file, or the application's PostgreSQL database), checks every change against the design's rules and the generated Authorization, and serves one HTTP API.
 
-How it is built, and the layers, are in [architecture.md](architecture.md). Where it is going (an `Application` base class as the seed object, `EntityClass`, components wired by a small container, the context, transaction hooks) is the proposal in [docs/runtime-application-architecture.md](../../docs/runtime-application-architecture.md), with the lifecycle contract in [docs/portable-application-lifecycle.md](../../docs/portable-application-lifecycle.md).
+How it is built, and the layers, are in [architecture.md](architecture.md). Where it is going (an `Application` base class as the seed object, components wired by a small container) is the proposal in [docs/runtime-application-architecture.md](../../docs/runtime-application-architecture.md), with the lifecycle contract in [docs/portable-application-lifecycle.md](../../docs/portable-application-lifecycle.md).
 
 ## Use
 
@@ -16,8 +16,9 @@ await startRuntime({ project: "path/to/app", port: 3092, methodDir: "path/to/mde
 
 | Import | What |
 |---|---|
+| `@ai-mde/runtime` | what an application's own code extends: `EntityClass`, `Context`, `Feature` |
 | `@ai-mde/runtime/meta` | the meta component: `loadApplication`, `loadModel`, the rule conditions |
-| `@ai-mde/runtime/engine` | `createEngine`, `loadSeed` |
+| `@ai-mde/runtime/engine` | `Engine` (`createEngine`), `EntityClass`, `loadSeed` |
 | `@ai-mde/runtime/store` | `createStore` (JSON or PostgreSQL), `JsonStore`, `PostgresStore`, `runtimeEnvironmentOf` |
 | `@ai-mde/runtime/api` | `createRoutes`, the HTTP API |
 | `@ai-mde/runtime/server` | `startRuntime`, the runtime on its own port |

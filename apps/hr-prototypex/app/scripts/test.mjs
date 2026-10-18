@@ -16,7 +16,9 @@ const specs=suites=>(suites||[]).flatMap(s=>[...(s.specs||[]),...specs(s.suites)
 const walkthrough=specs(browser?.suites).find(s=>s.title==='Every page opens and all five workflows are usable');
 // The browser workflow checks the persisted assignment directly in PostgreSQL.
 const workflowsPassed=walkthrough?.tests?.length>0&&walkthrough.tests.every(t=>t.results?.length>0&&t.results.every(r=>r.status==='passed'));
-const allPassed=runs.every(r=>r.code===0)&&api?.numFailedTests===0&&api?.numPassedTests>0&&browser?.stats?.unexpected===0&&browser?.stats?.expected>0;
+const approvalTests=assertions.filter(t=>['Parallel internal decisions','Concurrent decisions','Approval requires','Cancellation closes','Invalid references','Capacity gained'].some(prefix=>t.fullName.startsWith(prefix)));
+const approvalsPassed=approvalTests.length===6&&approvalTests.every(t=>t.status==='passed');
+const allPassed=approvalsPassed&&runs.every(r=>r.code===0)&&api?.numFailedTests===0&&api?.numPassedTests>0&&browser?.stats?.unexpected===0&&browser?.stats?.expected>0;
 const log=runs.map(r=>`$ node ${r.args.join(' ')}\n${r.output}\nexit ${r.code}\n`).join('\n')+`Regression exit ${allPassed?0:1}\n`;
 const logFile=path.join(evidence,'tests/logs/test.log');fs.mkdirSync(path.dirname(logFile),{recursive:true});fs.writeFileSync(logFile,log);
 const feature=fs.readFileSync(path.join(appDir,'tests/runtime.feature'),'utf8').split(/\r?\n/);let tags=[],elements=[],current;

@@ -35,7 +35,9 @@
         "name"
       ],
       "states": null,
-      "features": {},
+      "features": {
+        "optimistic-concurrency": {}
+      },
       "operations": {
         "read": {
           "inputs": [],
@@ -187,26 +189,112 @@
       "title": "Client contact",
       "plural": "Client contacts",
       "description": "A person who represents a client on a specific project.",
-      "storage": { "table": "client_contacts" },
+      "storage": {
+        "table": "client_contacts"
+      },
       "attributes": {
-        "id": { "title": "Id", "businessType": "uuid", "column": "id", "type": "uuid", "nullable": false, "key": "primary" },
-        "clientId": { "title": "Client", "businessType": "uuid", "column": "client_id", "type": "uuid", "nullable": false },
-        "projectId": { "title": "Project", "businessType": "uuid", "column": "project_id", "type": "uuid", "nullable": false },
-        "name": { "title": "Name", "businessType": "string", "column": "name", "type": "text", "nullable": false },
-        "email": { "title": "Email", "businessType": "string", "column": "email", "type": "text", "nullable": false },
-        "role": { "title": "Role", "businessType": "enum", "values": ["Sponsor", "Decision maker", "Operational contact", "Procurement"], "column": "role", "type": "text", "nullable": false }
+        "id": {
+          "title": "Id",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "clientId": {
+          "title": "Client",
+          "businessType": "uuid",
+          "column": "client_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        "projectId": {
+          "title": "Project",
+          "businessType": "uuid",
+          "column": "project_id",
+          "type": "uuid",
+          "nullable": false
+        },
+        "name": {
+          "title": "Name",
+          "businessType": "string",
+          "column": "name",
+          "type": "text",
+          "nullable": false
+        },
+        "email": {
+          "title": "Email",
+          "businessType": "string",
+          "column": "email",
+          "type": "text",
+          "nullable": false
+        },
+      "role": {
+          "title": "Role",
+          "businessType": "enum",
+          "description": "Sponsor, Decision maker, Operational contact, or Procurement.",
+          "values": [
+            "Sponsor",
+            "Decision maker",
+            "Operational contact",
+            "Procurement"
+          ],
+          "column": "role",
+          "type": "text",
+          "nullable": false
+        }
       },
       "relationships": {
-        "represents": { "title": "Represents", "column": "client_id", "references": "Client", "nullable": false, "onDelete": "restrict", "index": true },
-        "worksWith": { "title": "Works with", "column": "project_id", "references": "Project", "nullable": false, "onDelete": "restrict", "index": true }
+        "represents": {
+          "title": "Represents",
+          "column": "client_id",
+          "references": "Client",
+          "nullable": false,
+          "onDelete": "restrict",
+          "index": true
+        },
+        "worksWith": {
+          "title": "Works with",
+          "column": "project_id",
+          "references": "Project",
+          "nullable": false,
+          "onDelete": "restrict",
+          "index": true
+        }
       },
-      "label": ["name", "role"],
+      "label": [
+        "name",
+        "role"
+      ],
       "states": null,
-      "features": { "optimistic-concurrency": {} },
+      "features": {
+        "optimistic-concurrency": {}
+      },
       "operations": {
-        "read": { "inputs": [], "outputs": "list" },
-        "create": { "inputs": ["client", "project", "name", "email", "role"], "outputs": "record" },
-        "update": { "inputs": ["client", "project", "name", "email", "role"], "outputs": "record" }
+        "read": {
+          "inputs": [],
+          "outputs": "list"
+        },
+        "create": {
+          "inputs": [
+            "client",
+            "project",
+            "name",
+            "email",
+            "role"
+          ],
+          "outputs": "record"
+        },
+        "update": {
+          "inputs": [
+            "client",
+            "project",
+            "name",
+            "email",
+            "role"
+          ],
+          "outputs": "record"
+        }
       }
     },
     "ProjectAssignment": {
@@ -340,6 +428,325 @@
           "why": "The employee is locked while its dated commitments are totalled, so two concurrent assignments cannot both pass the 100% limit; a refused request creates nothing and is never reduced to fit."
         }
       }
+    },
+    "AssignmentRequest": {
+      "realizes": "specs/requirements/capabilities/project-assignments/assignment-request/assignment-request.md",
+      "title": "AssignmentRequest",
+      "plural": "Assignment requests",
+      "description": "One assignment request with parallel internal decisions, subsequent client agreement, status and history.",
+      "storage": {
+        "table": "assignment_requests"
+      },
+      "attributes": {
+        "id": {
+          "title": "id",
+          "description": "Request identity.",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "version": {
+          "title": "version",
+          "description": "Optimistic concurrency version.",
+          "businessType": "integer",
+          "column": "version",
+          "type": "integer",
+          "nullable": false,
+          "default": 1
+        },
+        "responsibility": {
+          "title": "responsibility",
+          "description": "Work proposed for this employee.",
+          "businessType": "string",
+          "column": "responsibility",
+          "type": "text",
+          "nullable": false
+        },
+        "startDate": {
+          "title": "startDate",
+          "description": "Proposed and, on confirmation, agreed first day.",
+          "businessType": "date",
+          "column": "start_date",
+          "type": "date",
+          "nullable": false
+        },
+        "endDate": {
+          "title": "endDate",
+          "description": "Last assigned day, inclusive.",
+          "businessType": "date",
+          "column": "end_date",
+          "type": "date",
+          "nullable": false
+        },
+        "allocationPercent": {
+          "title": "allocationPercent",
+          "description": "Capacity percentage greater than zero and at most 100.",
+          "businessType": "decimal",
+          "column": "allocation_percent",
+          "type": "numeric(5,2)",
+          "nullable": false
+        },
+        "rate": {
+          "title": "rate",
+          "description": "Positive client billing rate.",
+          "businessType": "decimal",
+          "column": "rate",
+          "type": "numeric(12,2)",
+          "nullable": false
+        },
+        "currency": {
+          "title": "currency",
+          "description": "Three-letter uppercase currency code.",
+          "businessType": "string",
+          "column": "currency",
+          "type": "text",
+          "nullable": false
+        },
+        "rateBasis": {
+          "title": "rateBasis",
+          "description": "hour, day",
+          "businessType": "enum",
+          "column": "rate_basis",
+          "type": "text",
+          "nullable": false,
+          "values": [
+            "hour",
+            "day"
+          ]
+        },
+        "status": {
+          "title": "status",
+          "description": "Internal approval, Client approval, Confirmed, Rejected, Cancelled",
+          "businessType": "enum",
+          "column": "status",
+          "type": "text",
+          "nullable": false,
+          "values": [
+            "Internal approval",
+            "Client approval",
+            "Confirmed",
+            "Rejected",
+            "Cancelled"
+          ]
+        },
+        "employeeDecision": {
+          "title": "employeeDecision",
+          "description": "Pending, Approved, Rejected",
+          "businessType": "enum",
+          "column": "employee_decision",
+          "type": "text",
+          "nullable": false,
+          "values": [
+            "Pending",
+            "Approved",
+            "Rejected"
+          ]
+        },
+        "managerDecision": {
+          "title": "managerDecision",
+          "description": "Pending, Approved, Rejected",
+          "businessType": "enum",
+          "column": "manager_decision",
+          "type": "text",
+          "nullable": false,
+          "values": [
+            "Pending",
+            "Approved",
+            "Rejected"
+          ]
+        },
+        "clientDecision": {
+          "title": "clientDecision",
+          "description": "Pending, Approved, Rejected",
+          "businessType": "enum",
+          "column": "client_decision",
+          "type": "text",
+          "nullable": false,
+          "values": [
+            "Pending",
+            "Approved",
+            "Rejected"
+          ]
+        },
+        "history": {
+          "title": "history",
+          "description": "System-maintained append-only JSON history of submission and decisions; actor, time, comments, resulting status and agreed terms.",
+          "businessType": "text",
+          "column": "history",
+          "type": "text",
+          "nullable": false
+        }
+      },
+      "relationships": {
+        "project": {
+          "title": "project",
+          "description": "project reference.",
+          "column": "project_id",
+          "references": "Project",
+          "nullable": false,
+          "onDelete": "restrict",
+          "index": true
+        },
+        "employee": {
+          "title": "employee",
+          "description": "employee reference.",
+          "column": "employee_id",
+          "references": "Employee",
+          "nullable": false,
+          "onDelete": "restrict",
+          "index": true
+        },
+        "manager": {
+          "title": "manager",
+          "description": "manager reference.",
+          "column": "manager_id",
+          "references": "Employee",
+          "nullable": false,
+          "onDelete": "restrict",
+          "index": true
+        },
+        "clientContact": {
+          "title": "clientContact",
+          "description": "clientContact reference.",
+          "column": "client_contact_id",
+          "references": "ClientContact",
+          "nullable": false,
+          "onDelete": "restrict",
+          "index": true
+        },
+        "assignment": {
+          "title": "assignment",
+          "description": "assignment reference.",
+          "column": "assignment_id",
+          "references": "ProjectAssignment",
+          "nullable": true,
+          "onDelete": "restrict",
+          "index": true
+        }
+      },
+      "label": [
+        "responsibility",
+        "startDate"
+      ],
+      "states": {
+        "attribute": "status",
+        "values": [
+          "Internal approval",
+          "Client approval",
+          "Confirmed",
+          "Rejected",
+          "Cancelled"
+        ],
+        "initial": "Internal approval",
+        "transitions": [
+          {
+            "from": "Internal approval",
+            "to": "Client approval",
+            "operation": "update"
+          },
+          {
+            "from": "Internal approval",
+            "to": "Rejected",
+            "operation": "update"
+          },
+          {
+            "from": "Internal approval",
+            "to": "Cancelled",
+            "operation": "update"
+          },
+          {
+            "from": "Client approval",
+            "to": "Confirmed",
+            "operation": "update"
+          },
+          {
+            "from": "Client approval",
+            "to": "Rejected",
+            "operation": "update"
+          },
+          {
+            "from": "Client approval",
+            "to": "Cancelled",
+            "operation": "update"
+          }
+        ]
+      },
+      "features": {},
+      "operations": {
+        "read": {
+          "inputs": [],
+          "outputs": "list",
+          "failures": []
+        },
+        "create": {
+          "inputs": [
+            "responsibility",
+            "startDate",
+            "endDate",
+            "allocationPercent",
+            "rate",
+            "currency",
+            "rateBasis",
+            "status",
+            "employeeDecision",
+            "managerDecision",
+            "clientDecision",
+            "history",
+            "project",
+            "employee",
+            "manager",
+            "clientContact",
+            "assignment"
+          ],
+          "outputs": "record",
+          "enforces": [
+            {
+              "rule": "assignment-approval-sequence",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ],
+          "failures": []
+        },
+        "update": {
+          "inputs": [
+            "responsibility",
+            "startDate",
+            "endDate",
+            "allocationPercent",
+            "rate",
+            "currency",
+            "rateBasis",
+            "status",
+            "employeeDecision",
+            "managerDecision",
+            "clientDecision",
+            "history",
+            "project",
+            "employee",
+            "manager",
+            "clientContact",
+            "assignment"
+          ],
+          "outputs": "record",
+          "enforces": [
+            {
+              "rule": "assignment-approval-sequence",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ],
+          "failures": []
+        }
+      }
     }
   },
   "rules": {
@@ -381,6 +788,25 @@
       "entity": "ClientContact",
       "kind": "code",
       "message": "Select an active administrator-configured contact role."
+    },
+    "assignment-approval-sequence": {
+      "realizes": "specs/requirements/capabilities/project-assignments/assignment-request/assignment-request.md#assignment-approval-sequence",
+      "title": "Assignment approval sequence",
+      "text": "Only assigned approvers decide, employee and manager in parallel before client agreement. Commands append history and final confirmation is atomic.",
+      "entity": "AssignmentRequest",
+      "kind": "constraint",
+      "message": "Use the local assignment approval commands; direct request field edits are not permitted.",
+      "forbid": {
+        "id": "present"
+      }
+    },
+    "assignment-approval-required": {
+      "realizes": "specs/requirements/capabilities/project-assignments/project/project-assignment.md#assignment-approval-required",
+      "title": "Assignment approval required",
+      "text": "New commitments are created only by final AssignmentRequest confirmation; direct creation cannot bypass approval.",
+      "entity": "ProjectAssignment",
+      "kind": "code",
+      "message": "Create assignments through a confirmed assignment request."
     }
   },
   "useCases": {
@@ -418,28 +844,35 @@
     "assign-employee-to-project": {
       "realizes": "specs/requirements/capabilities/project-assignments/use-cases/assign-employee-to-project.md",
       "title": "Assign employee to project",
-      "goal": "The specified commitment exists, or no new commitment exists after refusal or cancellation; project staffing completeness is not asserted.",
+      "goal": "Obtain parallel internal approvals, then client agreement and one confirmed assignment.",
       "steps": [
-        "Coordinator selects Project and reads scope and dates.",
-        "Coordinator selects Employee and reads employment dates and existing ProjectAssignments.",
-        "Coordinator supplies responsibility, assignment dates and allocation percentage.",
-        "System validates the commitment and creates ProjectAssignment if all constraints hold.",
-        "Coordinator sees the employee commitment against the project."
+        "Coordinator submits fixed assignment terms.",
+        "Employee and manager approve independently in either order.",
+        "Client agrees rate and start date after both approvals.",
+        "System validates capacity and confirms atomically with history."
       ],
       "alternatives": [
         "Missing employee or project prevents assignment. Invalid dates or insufficient capacity are refused with no assignment; the coordinator may revise the proposal or cancel. Partial allocation is never automatic."
       ],
       "actors": [
-        "projectCoordinator"
+        "projectCoordinator",
+        "employee",
+        "peopleManager",
+        "clientApprover"
       ],
       "operations": [
         "Project.read",
         "Employee.read",
         "ProjectAssignment.read",
-        "ProjectAssignment.create"
+        "ProjectAssignment.create",
+        "ClientContact.read",
+        "AssignmentRequest.read",
+        "AssignmentRequest.create",
+        "AssignmentRequest.update"
       ],
       "pages": [
-        "assign"
+        "assign",
+        "requests"
       ]
     }
   },
@@ -569,24 +1002,85 @@
       "description": "Select project/employee, inspect commitments, enter allocation, confirm and result.",
       "route": "/assign-employee-to-project",
       "kind": "wizard",
-      "entity": "ProjectAssignment",
+      "entity": "AssignmentRequest",
       "useCase": "assign-employee-to-project",
       "roles": [
-        "projectCoordinator"
+        "projectCoordinator",
+        "employee",
+        "peopleManager",
+        "clientApprover"
       ],
       "fields": [
-        "belongsTo",
-        "assigns",
+        "id",
         "responsibility",
         "startDate",
         "endDate",
-        "allocationPercent"
+        "allocationPercent",
+        "rate",
+        "currency",
+        "rateBasis",
+        "status",
+        "employeeDecision",
+        "managerDecision",
+        "clientDecision",
+        "history",
+        "project",
+        "employee",
+        "manager",
+        "clientContact",
+        "assignment"
       ],
       "actions": [
         "Project.read",
         "Employee.read",
+        "ClientContact.read",
+        "AssignmentRequest.read",
+        "AssignmentRequest.create",
+        "AssignmentRequest.update",
         "ProjectAssignment.read",
         "ProjectAssignment.create"
+      ],
+      "links": [
+        "project"
+      ]
+    },
+    "requests": {
+      "realizes": "specs/design/page-set.md#requests",
+      "title": "Assignment requests",
+      "description": "Submit requests, decide assigned approvals and inspect status/history.",
+      "route": "/requests",
+      "kind": "detail",
+      "entity": "AssignmentRequest",
+      "roles": [
+        "projectCoordinator",
+        "employee",
+        "peopleManager",
+        "clientApprover"
+      ],
+      "fields": [
+        "id",
+        "responsibility",
+        "startDate",
+        "endDate",
+        "allocationPercent",
+        "rate",
+        "currency",
+        "rateBasis",
+        "status",
+        "employeeDecision",
+        "managerDecision",
+        "clientDecision",
+        "history",
+        "project",
+        "employee",
+        "manager",
+        "clientContact",
+        "assignment"
+      ],
+      "actions": [
+        "AssignmentRequest.read",
+        "AssignmentRequest.create",
+        "AssignmentRequest.update"
       ],
       "links": [
         "project"

@@ -9,7 +9,7 @@
 //               the browser layer
 // It counts what the scenarios did (the API calls the runner recorded), not only what their tags
 // claim; a tag naming nothing in the model, or an operation the scenario never performed, is reported.
-import type { ApplicationModel } from "../meta/model.ts";
+import type { ApplicationModel } from "../meta/ApplicationModel.ts";
 
 /** One API call a scenario made: the design's operation it performed, and how it ended. */
 export type Performed = { entity: string; operation: string; status: number; rule?: string };

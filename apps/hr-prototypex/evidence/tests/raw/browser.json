@@ -55,7 +55,7 @@
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 30000,
         "use": {
-          "baseURL": "http://127.0.0.1:5173/hrproto/",
+          "baseURL": "http://127.0.0.1:5183/hrproto/",
           "headless": true,
           "viewport": {
             "width": 1440,
@@ -117,12 +117,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3030,
+                  "duration": 4306,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-17T21:20:31.636Z",
+                  "startTime": "2026-10-17T22:18:34.090Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -151,12 +151,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 929,
+                  "duration": 1344,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-17T21:20:35.062Z",
+                  "startTime": "2026-10-17T22:18:38.927Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -193,12 +193,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 7042,
+                  "duration": 10790,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-17T21:20:36.136Z",
+                  "startTime": "2026-10-17T22:18:40.547Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -208,7 +208,7 @@
           ],
           "id": "26aa48cee8983222f549-c18450e4733bd760ff9f",
           "file": "workflows.spec.ts",
-          "line": 3,
+          "line": 5,
           "column": 1
         },
         {
@@ -227,12 +227,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3041,
+                  "duration": 3116,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-17T21:20:43.203Z",
+                  "startTime": "2026-10-17T22:18:51.366Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -242,7 +242,7 @@
           ],
           "id": "26aa48cee8983222f549-561123f474d7f1bfb031",
           "file": "workflows.spec.ts",
-          "line": 19,
+          "line": 23,
           "column": 1
         }
       ]
@@ -250,8 +250,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-17T21:20:30.858Z",
-    "duration": 16701.620000000003,
+    "startTime": "2026-10-17T22:18:33.206Z",
+    "duration": 23102.645,
     "expected": 4,
     "skipped": 0,
     "unexpected": 0,

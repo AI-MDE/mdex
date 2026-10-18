@@ -1,4 +1,4 @@
-import type { EntityMap } from "../../../model-types.ts";
+import type { EntityMap } from "../model-types.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";

@@ -86,9 +86,3 @@ Feature: Assignment commitment
       | responsibility | startDate  | endDate    | allocationPercent | assigns   | belongsTo |
       | Launch day     | 2026-03-02 | 2026-03-02 | 100               | Maya Chen | Rollout   |
     Then it is accepted
-
-  Scenario: Only the project coordinator may assign
-    When the peopleManager creates a ProjectAssignment:
-      | responsibility | startDate  | endDate    | allocationPercent | assigns   | belongsTo |
-      | Design         | 2026-03-01 | 2026-03-31 | 50                | Maya Chen | Rollout   |
-    Then it is refused as forbidden

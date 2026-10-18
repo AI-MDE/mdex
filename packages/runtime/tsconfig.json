@@ -12,6 +12,6 @@
     "strict": false,
     "erasableSyntaxOnly": true
   },
-  "include": ["*.ts", "*.js", "src/**/*.ts", "src/**/*.js"],
+  "include": ["src/**/*.ts", "src/**/*.js"],
   "exclude": ["test", "node_modules", "dist"]
 }

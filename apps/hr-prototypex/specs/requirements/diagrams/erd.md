@@ -32,3 +32,6 @@ PerformanceReview assesses an Employee and names an Employee as reviewer. Projec
 - [PerformanceReview](erd-performance-review.md)
 - [Client](erd-client.md)
 - [Project and ProjectAssignment](erd-project.md)
+
+
+- [Case, related objects, activities and comments](erd-case.md)

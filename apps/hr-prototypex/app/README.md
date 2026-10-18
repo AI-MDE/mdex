@@ -44,3 +44,12 @@ The root `.env.example` lists all settings: `HOST`, `WEB_PORT` and `BASE_PATH` f
 Open **Assignment requests** as Project Coordinator (or Assign employee to project). Submit the employee, nominated manager, project contact, dates, allocation and billing rate. Employee and People Manager can decide in either order using **Acting as (local demo)**. Once both approve, Client Approver can agree to the fixed rate and start date. Every decision stays in the request history. Rejection closes the request; cancel and resubmit to change terms. The demo seed includes Jordan Lee as a contact for Customer experience refresh.
 
 This workflow uses the existing PostgreSQL database and migration 005; one AssignmentRequest row holds the decisions and history. The small local command handler in backend/assignment-requests.mjs validates and records decisions atomically. Generic runtime writes cannot bypass approval. Pending requests do not reserve capacity. Runtime health checks the project path, and startup launches the installed runtime server directly without a Windows shell wrapper.
+
+
+## Ad-hoc case activities
+
+Open **Cases** as HR Administrator, People Manager or Project Coordinator. Create a case, link existing business records under **Related objects**, then add activities. Use **Edit / Assign activity** to change details or select an Employee or ClientContact; **Complete activity** records the processed date. Comments retain their author's demo role and creation time. Case lists can also be opened from a business record's **View case activities** link. Cases are shared; related records keep their original access permissions.
+
+Activity type is optional text (default Task). No sequencing, notification delivery or case closure is implied. Runtime writes stamp authors/timestamps and reject stale versioned changes. New PostgreSQL databases and existing installations apply migration 006 through normal startup. JSON storage adds collections when the updated model loads.
+
+`node scripts/design-activities.mjs` regenerates this capability's compiled model from its Markdown requirements and re-derives grants from compiled use cases. `node --test tests/case-activities.test.mjs` runs its HTTP/runtime regression against an isolated persistent JSON store.

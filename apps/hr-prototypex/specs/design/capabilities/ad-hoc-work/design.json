@@ -1,0 +1,625 @@
+{
+  "type": "capability-design",
+  "capability": "ad-hoc-work",
+  "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
+  "entities": {
+    "Case": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/case/case.md",
+      "title": "Case",
+      "plural": "Cases",
+      "description": "A named context that groups activities and references any number of existing business objects.",
+      "storage": {
+        "table": "cases"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "description": "Case identity.",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "title": {
+          "title": "Title",
+          "description": "Recognizable name of the case.",
+          "businessType": "string",
+          "column": "title",
+          "type": "text",
+          "nullable": false
+        },
+        "description": {
+          "title": "Description",
+          "description": "Reason for coordinating this work.",
+          "businessType": "text",
+          "column": "description",
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "relationships": {},
+      "label": [
+        "title"
+      ],
+      "states": null,
+      "features": {
+        "optimistic-concurrency": {},
+        "audit-trail": {
+          "created": true,
+          "createdBy": true,
+          "updated": false,
+          "updatedBy": false,
+          "history": "none"
+        }
+      },
+      "operations": {
+        "read": {
+          "inputs": [],
+          "outputs": "list"
+        },
+        "create": {
+          "inputs": [
+            "title",
+            "description"
+          ],
+          "outputs": "record",
+          "enforces": [
+            {
+              "rule": "ad-hoc-case",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ]
+        },
+        "update": {
+          "inputs": [
+            "title",
+            "description"
+          ],
+          "outputs": "record",
+          "enforces": [
+            {
+              "rule": "ad-hoc-case",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ]
+        }
+      },
+      "extra": {
+        "version": {
+          "type": "integer",
+          "feature": "optimistic-concurrency"
+        },
+        "createdAt": {
+          "type": "timestamptz",
+          "feature": "audit-trail"
+        },
+        "createdBy": {
+          "type": "text",
+          "feature": "audit-trail"
+        }
+      }
+    },
+    "CaseObject": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/case/case-object.md",
+      "title": "Case object",
+      "plural": "Case objects",
+      "description": "An immutable reference from a case to one existing business object; the same case can reference multiple objects.",
+      "storage": {
+        "table": "case_objects"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "description": "Reference identity.",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "objectType": {
+          "title": "Object Type",
+          "description": "Employee, Client, Project, ProjectAssignment, PerformanceReview, or ClientContact.",
+          "businessType": "enum",
+          "column": "object_type",
+          "type": "text",
+          "nullable": false,
+          "values": [
+            "Employee",
+            "Client",
+            "Project",
+            "ProjectAssignment",
+            "PerformanceReview",
+            "ClientContact"
+          ]
+        },
+        "objectId": {
+          "title": "Object Id",
+          "description": "Identity of the related business object; never shown as a display label.",
+          "businessType": "uuid",
+          "column": "object_id",
+          "type": "uuid",
+          "nullable": false
+        }
+      },
+      "relationships": {
+        "case": {
+          "title": "case",
+          "description": "Case object belongs to Case.",
+          "column": "case_id",
+          "references": "Case",
+          "nullable": false,
+          "onDelete": "restrict",
+          "index": true
+        }
+      },
+      "label": [
+        "objectType"
+      ],
+      "states": null,
+      "features": {
+        "immutable-record": {}
+      },
+      "operations": {
+        "read": {
+          "inputs": [],
+          "outputs": "list"
+        },
+        "create": {
+          "inputs": [
+            "objectType",
+            "objectId",
+            "case"
+          ],
+          "outputs": "record",
+          "enforces": [
+            {
+              "rule": "ad-hoc-case-object",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "Activity": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/case/activity.md",
+      "title": "Activitie",
+      "plural": "Activities",
+      "description": "One piece of work owned by a case, optionally assigned to one Employee or ClientContact.",
+      "storage": {
+        "table": "activities"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "description": "Activity identity.",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "title": {
+          "title": "Title",
+          "description": "What needs doing.",
+          "businessType": "string",
+          "column": "title",
+          "type": "text",
+          "nullable": false
+        },
+        "description": {
+          "title": "Description",
+          "description": "Details of the requested work.",
+          "businessType": "text",
+          "column": "description",
+          "type": "text",
+          "nullable": true
+        },
+        "type": {
+          "title": "Type",
+          "description": "Optional classification, default Task; arbitrary meaningful text, with no automatic behavior.",
+          "businessType": "string",
+          "column": "type",
+          "type": "text",
+          "nullable": true,
+          "default": "Task"
+        },
+        "status": {
+          "title": "Status",
+          "description": "created or completed; initially created.",
+          "businessType": "enum",
+          "column": "status",
+          "type": "text",
+          "nullable": false,
+          "values": [
+            "created",
+            "completed"
+          ],
+          "default": "created"
+        },
+        "processedAt": {
+          "title": "Processed At",
+          "description": "System-recorded completion date and time, absent until completion.",
+          "businessType": "datetime",
+          "column": "processed_at",
+          "type": "timestamptz",
+          "nullable": true
+        }
+      },
+      "relationships": {
+        "case": {
+          "title": "case",
+          "description": "Activity belongs to Case.",
+          "column": "case_id",
+          "references": "Case",
+          "nullable": false,
+          "onDelete": "restrict",
+          "index": true
+        },
+        "assignedEmployee": {
+          "title": "assigned Employee",
+          "description": "Activity assigned employee Employee.",
+          "column": "assigned_employee_id",
+          "references": "Employee",
+          "nullable": true,
+          "onDelete": "restrict",
+          "index": true
+        },
+        "assignedContact": {
+          "title": "assigned Contact",
+          "description": "Activity assigned contact ClientContact.",
+          "column": "assigned_contact_id",
+          "references": "ClientContact",
+          "nullable": true,
+          "onDelete": "restrict",
+          "index": true
+        }
+      },
+      "label": [
+        "title"
+      ],
+      "states": {
+        "attribute": "status",
+        "values": [
+          "created",
+          "completed"
+        ],
+        "initial": "created",
+        "transitions": [
+          {
+            "from": "created",
+            "to": "completed",
+            "operation": "update"
+          }
+        ]
+      },
+      "features": {
+        "optimistic-concurrency": {},
+        "audit-trail": {
+          "created": true,
+          "createdBy": true,
+          "updated": false,
+          "updatedBy": false,
+          "history": "none"
+        }
+      },
+      "operations": {
+        "read": {
+          "inputs": [],
+          "outputs": "list"
+        },
+        "create": {
+          "inputs": [
+            "title",
+            "description",
+            "type",
+            "status",
+            "case",
+            "assignedEmployee",
+            "assignedContact"
+          ],
+          "outputs": "record",
+          "enforces": [
+            {
+              "rule": "ad-hoc-activity",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ]
+        },
+        "update": {
+          "inputs": [
+            "title",
+            "description",
+            "type",
+            "status",
+            "case",
+            "assignedEmployee",
+            "assignedContact"
+          ],
+          "outputs": "record",
+          "enforces": [
+            {
+              "rule": "ad-hoc-activity",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ]
+        }
+      },
+      "extra": {
+        "version": {
+          "type": "integer",
+          "feature": "optimistic-concurrency"
+        },
+        "createdAt": {
+          "type": "timestamptz",
+          "feature": "audit-trail"
+        },
+        "createdBy": {
+          "type": "text",
+          "feature": "audit-trail"
+        }
+      }
+    },
+    "ActivityComment": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/case/activity-comment.md",
+      "title": "Activity comment",
+      "plural": "Activity comments",
+      "description": "A dated, append-only comment by a user on an activity.",
+      "storage": {
+        "table": "activity_comments"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "description": "Comment identity.",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "text": {
+          "title": "Text",
+          "description": "Nonblank comment text.",
+          "businessType": "text",
+          "column": "text",
+          "type": "text",
+          "nullable": false
+        }
+      },
+      "relationships": {
+        "activity": {
+          "title": "activity",
+          "description": "Activity comment belongs to Activity.",
+          "column": "activity_id",
+          "references": "Activity",
+          "nullable": false,
+          "onDelete": "restrict",
+          "index": true
+        }
+      },
+      "label": [
+        "text"
+      ],
+      "states": null,
+      "features": {
+        "immutable-record": {},
+        "audit-trail": {
+          "created": true,
+          "createdBy": true,
+          "updated": false,
+          "updatedBy": false,
+          "history": "none"
+        }
+      },
+      "operations": {
+        "read": {
+          "inputs": [],
+          "outputs": "list"
+        },
+        "create": {
+          "inputs": [
+            "text",
+            "activity"
+          ],
+          "outputs": "record",
+          "enforces": [
+            {
+              "rule": "ad-hoc-activity-comment",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ]
+        }
+      },
+      "extra": {
+        "createdAt": {
+          "type": "timestamptz",
+          "feature": "audit-trail"
+        },
+        "createdBy": {
+          "type": "text",
+          "feature": "audit-trail"
+        }
+      }
+    }
+  },
+  "rules": {
+    "ad-hoc-case": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/case/case.md",
+      "title": "case",
+      "text": "A case must have a nonblank title.",
+      "entity": "Case",
+      "kind": "code",
+      "method": "caseDetails",
+      "message": "The case is invalid."
+    },
+    "ad-hoc-case-object": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/case/case-object.md",
+      "title": "case object",
+      "text": "The object type must be supported and the referenced object must exist. A case may reference the same object only once.",
+      "entity": "CaseObject",
+      "kind": "code",
+      "method": "caseObject",
+      "message": "The case object is invalid."
+    },
+    "ad-hoc-activity": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/case/activity.md",
+      "title": "activity",
+      "text": "An activity starts created, may become completed once, and cannot reopen. The system records the completion date; later edits preserve it. Creation date and owning case cannot change. An activity has at most one assignee: either an Employee or a ClientContact; it may be unassigned. An activity must have a nonblank title.",
+      "entity": "Activity",
+      "kind": "code",
+      "method": "activityDetails",
+      "message": "The activity is invalid."
+    },
+    "ad-hoc-activity-comment": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/case/activity-comment.md",
+      "title": "activity comment",
+      "text": "A comment must contain nonblank text.",
+      "entity": "ActivityComment",
+      "kind": "code",
+      "method": "commentDetails",
+      "message": "The activity comment is invalid."
+    }
+  },
+  "useCases": {
+    "coordinate-case-work": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/use-cases/coordinate-case-work.md",
+      "title": "Coordinate case work",
+      "goal": "People can agree and track the follow-up work needed for a business situation, with clear responsibility and a dated discussion.",
+      "steps": [
+        "The user creates or selects a named case; the system shows its activities.",
+        "The user links relevant business objects; the system validates each reference and retains it on the case.",
+        "The user adds an activity describing the required work; the system records its creation date and created status.",
+        "The user selects an Employee or ClientContact, or leaves the work unassigned; the system records the assignment.",
+        "The user views or edits the activity and adds comments; the system retains each comment with its author and creation date.",
+        "The user completes an activity; the system records completed status and the processed date, preserving the rest of the case work."
+      ],
+      "alternatives": [
+        "**At 2, the reference is missing or duplicated** — The system refuses the link and retains the case → back to 2.",
+        "**At 3 or 5, required text is blank** — The system refuses the change and retains entered text → back to that step.",
+        "**At 4, both assignee kinds are supplied** — The system refuses the assignment → back to 4.",
+        "**At 5 or 6, another user changed the activity** — The system refuses the stale edit, preserves input and asks the user to reload → back to 5.",
+        "**At any step, the user cancels an unsaved form** — That change is discarded; earlier saved work remains → **Deferred**.",
+        "**At 6, other work remains** — The case remains available for further activities → **Partially resolved**."
+      ],
+      "actors": [
+        "hrAdministrator",
+        "peopleManager",
+        "projectCoordinator"
+      ],
+      "operations": [
+        "Case.read",
+        "Case.create",
+        "Case.update",
+        "Activity.read",
+        "CaseObject.read",
+        "CaseObject.create",
+        "Activity.create",
+        "Employee.read",
+        "ClientContact.read",
+        "Activity.update",
+        "ActivityComment.read",
+        "ActivityComment.create"
+      ],
+      "pages": [
+        "cases",
+        "case"
+      ]
+    }
+  },
+  "pages": {
+    "cases": {
+      "realizes": "specs/design/page-set.md#cases",
+      "title": "Cases",
+      "route": "/cases",
+      "kind": "list",
+      "entity": "Case",
+      "useCase": "coordinate-case-work",
+      "roles": [
+        "hrAdministrator",
+        "peopleManager",
+        "projectCoordinator"
+      ],
+      "fields": [
+        "title",
+        "description"
+      ],
+      "actions": [
+        "Case.read",
+        "Case.create",
+        "Case.update",
+        "Activity.read",
+        "CaseObject.read",
+        "CaseObject.create",
+        "Activity.create",
+        "Employee.read",
+        "ClientContact.read",
+        "Activity.update",
+        "ActivityComment.read",
+        "ActivityComment.create"
+      ],
+      "links": [
+        "case"
+      ]
+    },
+    "case": {
+      "realizes": "specs/design/page-set.md#case",
+      "title": "Case activities",
+      "route": "/cases/:id",
+      "kind": "detail",
+      "entity": "Case",
+      "useCase": "coordinate-case-work",
+      "roles": [
+        "hrAdministrator",
+        "peopleManager",
+        "projectCoordinator"
+      ],
+      "fields": [
+        "title",
+        "description"
+      ],
+      "actions": [
+        "Case.read",
+        "Case.create",
+        "Case.update",
+        "Activity.read",
+        "CaseObject.read",
+        "CaseObject.create",
+        "Activity.create",
+        "Employee.read",
+        "ClientContact.read",
+        "Activity.update",
+        "ActivityComment.read",
+        "ActivityComment.create"
+      ],
+      "links": [
+        "cases"
+      ]
+    }
+  }
+}

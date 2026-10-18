@@ -21,6 +21,10 @@ flowchart LR
     prepare_client_project(["Prepare client project"])
     assign_employee_to_project(["Assign employee to project"])
   end
+  coordinate_case_work(["Coordinate case work"])
+  hr_administrator --> coordinate_case_work
+  people_manager --> coordinate_case_work
+  project_coordinator --> coordinate_case_work
   hr_administrator --> establish_employee_record
   hr_administrator --> correct_employee_details
   people_manager --> record_performance_discussion
@@ -31,3 +35,4 @@ flowchart LR
 ## Reading
 
 Rectangles are business roles; rounded nodes are goals. HR establishes and corrects employee records. Managers record performance discussions. Coordinators prepare projects and assign employees.
+

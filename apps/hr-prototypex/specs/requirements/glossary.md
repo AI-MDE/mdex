@@ -13,3 +13,12 @@ title: HR-Prototype glossary
 - **Project** — A defined body of work for one client; owns its employee assignments. [Concept](capabilities/project-assignments/project/project.md).
 - **ProjectAssignment** — One employee's responsibility and capacity commitment to one project for a period. [Concept](capabilities/project-assignments/project/project-assignment.md).
 - **Allocation percentage** — Share of nominal working capacity committed on each inclusive assignment day; distinct from hours worked or staffing demand fulfilled.
+
+
+## Ad-hoc work
+
+- **Case** — Shared context for activities and references to existing business objects.
+- **Activity** — Work within a case; created until completed, optionally assigned to one Employee or ClientContact.
+- **Processed date** — The system-recorded time an activity becomes completed.
+- **Activity type** — Optional classification, default Task; no special execution behavior.
+- **Activity comment** — An immutable user comment with its author and creation date.

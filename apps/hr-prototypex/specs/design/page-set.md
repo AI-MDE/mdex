@@ -105,8 +105,25 @@ Home is the default after role selection; only that role's factors are shown. Ea
 
 Employee attention filters: `/employees?factor=employee-identity`, `employee-contact`, `employee-role` for HR; `discussion-recency`, `discussion-strengths`, `discussion-development` for managers. Project attention filters: `/projects?factor=delivery-today`, `starts-week`, `starts-month` for coordinators. Query parameters refine existing list routes. Unknown or other-role filters are refused. Clear filter restores the full authorized list.
 
+
+<a id="cases"></a>
+
+### Cases
+
+`/cases` — Shared case list and new-case form, available to all three roles. Optional objectType/objectId query parameters show cases linked to a selected business record. Creation saves the case; the selected object is offered for linking on its detail page. Links: [Case activities](#case).
+
+<a id="case"></a>
+
+### Case activities
+
+`/cases/:id` — Edit the case, link one or more existing business objects, view/filter activities by status and assignee, add/edit/assign an activity, complete it, and append comments. All three roles participate in shared cases. Assignee choices are Employees and ClientContacts. Related-object links open only records readable by the current role. Created and processed dates are displayed; comments show the demo user's role and date. Empty states, errors and pending writes are explicit; refused edits retain input. A stale edit requires reloading the activity before retrying. Cancellation affects only the unsaved form. Links: [Cases](#cases), permitted related record profiles.
+
+### Assignment profile
+
+`/assignments` and `/assignments/:id` — Existing assignments can be browsed and opened from a project, then used as case context. Roles: Project Coordinator. The assignment label is responsibility and start date. Every business-record profile has a View case activities link to the relevant filtered case list.
 <a id="requests"></a>
 
 ### Assignment requests
 
 `/requests` ? Coordinator submits fixed terms and selects approvers. Employee/manager decisions run in parallel; client approval follows. Selected request shows status, decisions and append-only history. Roles: Project Coordinator, Employee, People Manager, Client Approver. `/assign-employee-to-project` opens this same working page.
+

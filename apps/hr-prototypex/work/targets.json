@@ -19,6 +19,9 @@
     },
     "feature:assignment-approvals": {
       "started": "2026-10-17T21:38:22.424309+00:00"
+    },
+    "ad-hoc-case-activities": {
+      "started": "2026-10-18T00:58:00Z"
     }
   },
   "ui-design": {
@@ -28,12 +31,18 @@
     },
     "feature:assignment-approvals": {
       "started": "2026-10-17T21:38:22.424309+00:00"
+    },
+    "ad-hoc-case-activities": {
+      "started": "2026-10-18T00:58:00Z"
     }
   },
   "prototype": {
     "*": {},
     "feature:assignment-approvals": {
       "started": "2026-10-17T21:38:22.424309+00:00"
+    },
+    "ad-hoc-case-activities": {
+      "started": "2026-10-18T00:58:00Z"
     }
   },
   "architecture": {

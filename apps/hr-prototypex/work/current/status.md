@@ -205,3 +205,21 @@ No new audit ran. The package retains the 2026-10-16 historical audit reports (7
 Implemented the requested local workflow with one `AssignmentRequest` entity and migration 005. Employee and manager decisions run independently; client approval unlocks only after both are approved. The handler enforces assigned identities, required comments, immutable submitted terms, optimistic version checks, append-only history, cancellation, reference/date validation, capacity recheck, and atomic creation of one `ProjectAssignment` on final confirmation. Added the `/requests` UI, role-aware navigation, requirements/design diagrams, authorization, seed contact data, and focused API/browser coverage.
 
 Validation: `npm run mde:test` passed 22 API tests, 4 browser tests, and 18 scenarios. The final `mde verify --current` also passed build and all tests, but remains **Partial** because the selected Target is still in progress and the existing package-wide F-002/UI evidence gaps remain. No completion or verification stamp was manufactured.
+
+
+## Ad-hoc case activities — 2026-10-18 UTC
+
+User requested the discussed ad-hoc workflow in `mdex/apps/hr-prototypex`. Implemented Case, CaseObject, Activity and ActivityComment requirements and their compiled capability design, runtime Entity Class rules, grants, React/Carbon screens, related-record entry points and SQL migration 006. Cases can link multiple existing business objects. Activities can be unassigned or assigned to one Employee or ClientContact, edited, completed once, and commented on. Type is optional text, default Task. Creation and comment author/date come from the runtime's audit feature; processedAt is recorded by the server on completion and preserved on later edits. Case and activity writes use optimistic versions. Comments and object links are append-only. No notifications or predefined process execution are introduced.
+
+Main advanced during implementation with assignment approvals and the runtime refactor. Integrated against commit `4dc3c61547f45306ae4171ebd71365875a35f0de`, preserving those changes and selecting the next SQL migration number. Corrected the regression command's runtime scenario-runner path to `dist/testing/cli.js`, matching the refactored package. New work records are started; none is marked formally verified or completed.
+
+Validation on the integrated source:
+
+- Runtime build and application typechecks/production build passed. Carbon Sass emits existing deprecation warnings. The compiled model loads with 11 entities.
+- Direct HTTP regression passed against an isolated, persistent JSON runtime: multiple object links; invalid/duplicate references; Employee-to-Contact reassignment; single-assignee enforcement; stale-write rejection; system timestamps/authorship; immutable comments; completion/no reopening; retained processed date; case ownership; authorization and persistence after restart.
+- The new isolated Playwright walkthrough passed across all three case roles: create/edit case, link employee and assignment, add/edit/reassign activity, comment, conflict with another writer while preserving input, complete, filter, reload and mobile width. Inspected desktop and 390px mobile screenshots. The fixture serves this checkout's actual built pages and isolated runtime; it does not reuse an unrelated running application. The browser was supplied temporarily by an npm-distributed Chromium binary after the normal browser download failed.
+- Existing dashboard and capacity unit suites passed: 14 tests.
+- All six SQL migrations applied in PGlite (embedded PostgreSQL); duplicate case links, single-assignee and completion-date checks, and comment foreign keys were exercised. This is a migration/constraint smoke test, not a native PostgreSQL runtime integration run. Existing application data was not modified.
+- `git diff --check` passed.
+
+`mde verify --current` was attempted and returned exit 127 (`mde: command not found`). The CLI is not installed in this execution environment. No formal verification pass, independent audit, full PostgreSQL regression, deployment or Goal acceptance is claimed. Existing Evidence Package files were not edited. Historical findings and the latest assignment-workflow evidence remain intact.

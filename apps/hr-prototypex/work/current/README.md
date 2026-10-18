@@ -20,3 +20,8 @@ The full-stack prototype includes role CSFs and dashboards at [HR-Prototype](htt
 ## Latest verification - 2026-10-17
 
 Full verification is **Partial**, with regression failing. The build and 20 rule scenario executions pass; 5 of 6 unit/integration tests pass. The restored startup test refuses an occupied port. Runtime health identifies the running application as a different workspace, so the four passing browser tests cannot verify this checkout. See [Status](status.md), [F-007](findings.md#f-007), the missing contact UI in [F-006](findings.md#f-006), and the repeated mapping/coverage gap in [F-002](findings.md#f-002). This supersedes earlier runtime availability and verification claims above. No new audit was performed.
+
+
+## Ad-hoc case activities — 2026-10-18 UTC
+
+Added shared cases and related business objects, Employee/ClientContact activity assignment, completion timestamps and immutable comments. Open **Cases** from HR Administrator, People Manager or Project Coordinator, or use a business profile's **View case activities** link. Integrated with the latest assignment-request workflow and runtime refactor. Migration 006 follows assignment requests' migration 005. Direct model/build, HTTP persistence, browser and migration checks pass; formal `mde verify --current` is blocked here because the MDE CLI is not installed. See Status for the exact validation and limits.

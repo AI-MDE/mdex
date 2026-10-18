@@ -24,6 +24,7 @@ Every entity declares a Display label: the attributes people recognize a record 
 - [Employee records](capabilities/employee-records/overview.md)
 - [Performance management](capabilities/performance-management/overview.md)
 - [Project assignments](capabilities/project-assignments/overview.md)
+- [Ad-hoc work](capabilities/ad-hoc-work/overview.md)
 
 ## Diagrams
 
@@ -37,3 +38,8 @@ Every entity declares a Display label: the attributes people recognize a record 
 ## Industry patterns
 
 The [Professional Services pattern](https://github.com/AI-MDE/Industry-Patterns/blob/main/industry-patterns/professional-services.md), Simple variant, informed Employee, Client and Project. ProjectAssignment is a scope-driven addition from its Standard variant. PerformanceReview is specific to HR-Prototype. Canonical Worker, Customer, Project and Assignment definitions were consulted. Engagements, tasks, time, expenses, rates, deliverables and finance are omitted. Projects reference clients directly; no contract management or staffing-demand process is implied.
+
+
+## Ad-hoc follow-up
+
+Shared cases group activities and references to any number of existing business objects. Activities may be assigned to an Employee or ClientContact, completed with a processed date, and discussed through immutable comments. Type is optional free text, default Task. Cases do not execute a predefined process or close automatically. The selected demonstration role is recorded as the commenting user; assigning work sends no notification and does not confer login access. Related business data is opened only under its existing role permission.

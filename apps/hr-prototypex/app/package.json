@@ -15,7 +15,9 @@
     "migrate": "node scripts/database.mjs migrate",
     "seed": "node scripts/database.mjs seed",
     "db:reset": "node scripts/database.mjs reset",
-    "dev": "vite --config frontend/vite.config.ts"
+    "dev": "vite --config frontend/vite.config.ts",
+    "mde:test:activities": "node --test tests/case-activities.test.mjs",
+    "mde:design:activities": "node scripts/design-activities.mjs"
   },
   "mde": {
     "url": "http://127.0.0.1:${WEB_PORT}${BASE_PATH}"

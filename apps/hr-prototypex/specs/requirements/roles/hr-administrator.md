@@ -35,3 +35,8 @@ Acts through the use cases below. Business responsibility does not imply unrestr
 
 - [Establish employee record](../capabilities/employee-records/use-cases/establish-employee-record.md)
 - [Correct employee details](../capabilities/employee-records/use-cases/correct-employee-details.md)
+
+
+## Ad-hoc case work
+
+May [coordinate case work](../capabilities/ad-hoc-work/use-cases/coordinate-case-work.md): create and edit shared cases; link existing objects; add, view, edit, assign and complete activities; read Employees and ClientContacts for assignment; append comments. Shared case access does not grant access to the original related business records.

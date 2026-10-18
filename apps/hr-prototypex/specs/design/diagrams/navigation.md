@@ -76,3 +76,15 @@ flowchart LR
 ## Reading
 
 The shared Home renders only the selected role's CSF panels and launchers. Panel links open attention lists with record-specific corrective actions. Links appear only when authorized; arrows between related records do not grant access. The [page set](../page-set.md) owns every node. Forms return to their origin on cancellation and stay on the form on refusal. A shared Home link is available from every page.
+
+
+## Ad-hoc work navigation
+
+```mermaid
+flowchart TD
+ Workspace --> Cases
+ Profile["Business record profile"] --> Cases
+ Cases --> Case["Case activities"]
+ Case --> Profile
+ Case --> Edit["Activity editor and comments"]
+```

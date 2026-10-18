@@ -1,3 +1,4 @@
+import {roles} from '../../shared/model';
 // HR-Prototype's one data-access module (method/features/prototyping/data-source-switch.md): every
 // page reads and writes through it, and it alone knows the MDE runtime, which holds the records. Where
 // the runtime is comes from `config.json`, which the pages' server builds from the project-root .env.
@@ -29,7 +30,7 @@ function runtime(c: { runtime: string; project: string }, path: string, method =
   const url = new URL(c.runtime.replace(/\/$/, '') + path);
   url.searchParams.set('folder', c.project);
   const role = sessionStorage.getItem(ROLE) || '';
-  return fetch(url, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(role ? { 'x-role': role } : {}) }, body: body ? JSON.stringify(body) : undefined }).then(answer);
+  return fetch(url, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(role ? { 'x-role': role, 'x-actor': (roles[role] || role) + ' (demo)' } : {}) }, body: body ? JSON.stringify(body) : undefined }).then(answer);
 }
 const model = (c: { runtime: string; project: string }) => runtimeModel ??= runtime(c, '/model');
 async function names(c: { runtime: string; project: string }, entity: string) {
@@ -89,3 +90,4 @@ export async function update(entity: string, id: string, data: Row): Promise<Row
 export async function assignmentRequest(path='',body?:Row,person=''):Promise<any>{
  return fetch(import.meta.env.BASE_URL+'assignment-requests'+path,{method:body?'POST':'GET',headers:{'x-role':sessionStorage.getItem(ROLE)||'','x-person':person,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}).then(answer);
 }
+

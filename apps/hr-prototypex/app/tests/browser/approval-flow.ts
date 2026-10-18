@@ -26,5 +26,5 @@ export async function approveAssignment(page:Page,employeeId:string,managerId:st
  await page.screenshot({path:'../evidence/tests/screenshots/assignment-approval.png',fullPage:true});
  await page.getByLabel('Demo role').selectOption('projectCoordinator');
  await page.goto('./projects/'+projectId);
- await expect(page.getByRole('cell',{name:/Delivery lead/})).toBeVisible();
+ await expect(page.getByRole('cell',{name:responsibility,exact:true})).toBeVisible();
 }

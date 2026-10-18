@@ -1,7 +1,7 @@
 # mde:build
 # command: npm run mde:build
 # cwd: C:\mde\ws\mdex\apps\hr-prototypex
-# exit: 0  time: 31.4s  at: 2026-10-17T22:12:22.587Z
+# exit: 0  time: 14.4s  at: 2026-10-18T23:54:21.123Z
 
 
 > hrproto@0.1.0 mde:build
@@ -13,10 +13,10 @@
 
 vite v7.3.7 building client environment for production...
 transforming...
-✓ 956 modules transformed.
+✓ 957 modules transformed.
 rendering chunks...
 computing gzip size...
-dist/index.html                                                      0.44 kB │ gzip:   0.31 kB
+dist/index.html                                                      0.44 kB │ gzip:   0.30 kB
 dist/assets/IBMPlexSans-Regular-Latin3-B7f3PIUA.woff2                7.09 kB
 dist/assets/IBMPlexSans-Light-Latin3-Dzanp4Xn.woff2                  7.21 kB
 dist/assets/IBMPlexSans-SemiBold-Latin3-b1rxH0LD.woff2               7.28 kB
@@ -107,9 +107,9 @@ dist/assets/IBMPlexSerif-Italic-Cyrillic-aRHR7IWL.woff2             25.38 kB
 dist/assets/IBMPlexSerif-LightItalic-Cyrillic-DCNFWp7P.woff2        25.76 kB
 dist/assets/IBMPlexSerif-SemiBoldItalic-Latin1-CiJDESOc.woff2       25.93 kB
 dist/assets/IBMPlexSerif-SemiBoldItalic-Cyrillic-Bssk48wx.woff2     26.77 kB
-dist/assets/index-BEw7nzeg.css                                   1,213.18 kB │ gzip: 115.78 kB
-dist/assets/index-BGsx9Ld_.js                                      387.39 kB │ gzip: 121.51 kB
-✓ built in 25.41s
+dist/assets/index-ByfzvGfr.css                                   1,214.71 kB │ gzip: 116.15 kB
+dist/assets/index-Bvrx9r2p.js                                      399.81 kB │ gzip: 125.95 kB
+✓ built in 12.16s
 Built and typechecked the shared model and the React pages.
 DEPRECATION WARNING [if-function]: The Sass if() syntax is deprecated in favor of the modern CSS syntax.
 

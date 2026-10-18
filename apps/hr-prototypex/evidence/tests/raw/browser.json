@@ -2,7 +2,7 @@
   "config": {
     "argv": [
       "C:\\Program Files\\nodejs\\node.exe",
-      "C:\\mde\\ws\\mdex\\apps\\hr-prototypex\\app\\node_modules\\playwright\\cli.js",
+      "C:\\mde\\ws\\mdex\\apps\\hr-prototypex\\app\\node_modules\\@playwright\\test\\cli.js",
       "test"
     ],
     "configFile": "C:\\mde\\ws\\mdex\\apps\\hr-prototypex\\app\\playwright.config.ts",
@@ -96,6 +96,52 @@
   },
   "suites": [
     {
+      "title": "case-activities.spec.ts",
+      "file": "case-activities.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Shared case work: create, link, edit, assign employee/contact, comment, complete, filter and reject stale edits",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3300,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "MDE runtime for C:\\Users\\ralph\\AppData\\Local\\Temp\\hr-case-ClBoeT at http://127.0.0.1:0 (model: design, 11 entities; persistence: json; log: C:\\Users\\ralph\\AppData\\Local\\Temp\\hr-case-ClBoeT\\app\\logs\\runtime.log, level error)\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-18T23:55:09.890Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "35a3a7cf48cf9cb21227-d6cad22fbfe81fba2794",
+          "file": "case-activities.spec.ts",
+          "line": 23,
+          "column": 1
+        }
+      ]
+    },
+    {
       "title": "dashboards.spec.ts",
       "file": "dashboards.spec.ts",
       "column": 0,
@@ -117,12 +163,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4306,
+                  "duration": 2007,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-17T22:18:34.090Z",
+                  "startTime": "2026-10-18T23:55:14.003Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -151,12 +197,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1344,
+                  "duration": 792,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-17T22:18:38.927Z",
+                  "startTime": "2026-10-18T23:55:16.038Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -193,12 +239,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 10790,
+                  "duration": 7195,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-17T22:18:40.547Z",
+                  "startTime": "2026-10-18T23:55:16.910Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -227,12 +273,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3116,
+                  "duration": 1540,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-17T22:18:51.366Z",
+                  "startTime": "2026-10-18T23:55:24.122Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -250,9 +296,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-17T22:18:33.206Z",
-    "duration": 23102.645,
-    "expected": 4,
+    "startTime": "2026-10-18T23:55:09.199Z",
+    "duration": 16780.643,
+    "expected": 5,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

@@ -25,3 +25,7 @@ Full verification is **Partial**, with regression failing. The build and 20 rule
 ## Ad-hoc case activities — 2026-10-18 UTC
 
 Added shared cases and related business objects, Employee/ClientContact activity assignment, completion timestamps and immutable comments. Open **Cases** from HR Administrator, People Manager or Project Coordinator, or use a business profile's **View case activities** link. Integrated with the latest assignment-request workflow and runtime refactor. Migration 006 follows assignment requests' migration 005. Direct model/build, HTTP persistence, browser and migration checks pass; formal `mde verify --current` is blocked here because the MDE CLI is not installed. See Status for the exact validation and limits.
+
+## Method update - 2026-10-18
+
+Method reconciled to the installed 0.3.135 (the local copy was 0.3.138). Runtime log configuration already conforms. The sequential current verification passes build, 22 API tests, five browser tests, 18 rule scenarios and the isolated HTTP case workflow; formal verdict remains Partial under F-002 and F-009. F-008 records the older Method/runtime-layout and source-selection mismatch. This checkout is healthy at http://127.0.0.1:5183/hrproto/ with its own runtime on 3093. See the latest Status entry for the exact results; it supersedes the historical environment and port limitations above.

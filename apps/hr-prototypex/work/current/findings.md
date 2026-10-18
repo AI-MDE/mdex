@@ -10,6 +10,20 @@ type: finding
 | F-002 | UI operation coverage remains not-run after scenario trace repair | blocking | Open |
 | F-006 | Client-contact maintenance is absent from the page design and frontend | blocking | Open |
 | F-007 | Configured ports serve another workspace; local startup and browser provenance are blocked | blocking | Open |
+| F-008 | Installed Method predates the application's runtime layout and source selection | non-blocking | Open |
+| F-009 | Case requirements diagrams and operation references are incomplete | blocking | Open |
+
+## F-008
+
+Method reconciliation, 2026-10-18. Non-blocking for this update; open compatibility/documentation gap.
+
+The installed CLI replaced Method 0.3.138 with 0.3.135. Its Entity Class guidance names app/classes, but this application uses app/backend/app.ts and the workspace runtime explicitly loads that module (packages/runtime/src/meta/load.ts). Kept the functioning module and existing rule scenarios rather than undoing the integrated runtime work. The restored Prototype wording describes switching between runtime and a built API; app/frontend/src/data.ts and app/scripts/config.mjs currently support only runtime, and the old API implementation is absent. Restoring that backend would be new implementation, not a log-level configuration correction. The Goal still records the earlier full-stack selection. Reconcile that recorded architecture/Goal with the runtime implementation in the next scope decision; this update neither changes the Goal nor claims dual-source support. Historical F-006 remains open even though the older Method drops its operation-to-page check.
+
+## F-009
+
+Update verification, 2026-10-18. Blocking complete requirements verification; Open.
+
+The sequential repair rerun of mde verify --current passes build and executable regression, but again reports only 14 of 16 requirements diagrams and incomplete operation use (including ActivityComment.create invoked by no use case). See evidence/checks/feature-checks.md. Existing F-002 also still reports named Checks not-run. Stopped after the repair rerun as the Method requires; no completion stamps or substitute evidence were added. Complete the case-work use-case references and missing diagrams in their owning requirements, then verify that scope.
 
 ## F-001
 

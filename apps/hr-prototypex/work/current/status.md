@@ -223,3 +223,18 @@ Validation on the integrated source:
 - `git diff --check` passed.
 
 `mde verify --current` was attempted and returned exit 127 (`mde: command not found`). The CLI is not installed in this execution environment. No formal verification pass, independent audit, full PostgreSQL regression, deployment or Goal acceptance is claimed. Existing Evidence Package files were not edited. Historical findings and the latest assignment-workflow evidence remain intact.
+
+## Method reconciliation - 2026-10-18
+
+Ran mde update-app: local Method 0.3.138 -> installed Method 0.3.135, 11 upstream files replaced, commit c9a9381. No merge copies or conflicts were reported. The installed distribution is older than the prior local copy; this is not an upgrade beyond 0.3.138. mde changes read the one official entry after the last reconciled version, 0.3.134.
+
+- 0.3.135 log-level configuration is already present: .env.example declares MDE_LOG_LEVEL=info and explains all four levels; App and architecture document app/logs/runtime.log. Startup launches a separate runtime with the project environment. No configuration or business-data change was needed.
+- Reviewed the downgrade diff as well: retained the application's newer app/backend/app.ts Entity Class registration and all existing Gherkin scenarios. The workspace runtime supports that module. No deliberate application Method edits required a merge. The older UI check no longer demands operation-to-page coverage; this does not resolve the substantive contact-maintenance finding F-006.
+- Recorded F-008 for the older Method's class-path guidance and dual-source wording versus the current runtime-only implementation and historical full-stack Goal. Did not silently change the Goal, Strategy, selected Targets, runtime architecture or business policy.
+- Fixed one browser assertion in app/tests/browser/approval-flow.ts to identify the exact responsibility supplied by the test, rather than a broad expression matching both the responsibility and a linked cell.
+
+Validation: the first current and prototype runs overlapped and collided in Playwright trace artifacts; those runs failed and are not evidence of a pass. After the exact-locator repair, ran mde verify --current sequentially: build passed, isolated HTTP case-work test passed, all 22 API tests, all 5 browser tests and all 18 rule scenarios passed. Then targeted prototype verification passed its fresh five-test UI run (other counts retained from the current run); targeted ui-design verification also ran. Each formal verdict remains Partial, exit 1: existing F-002 named-Check mapping gaps and F-009 requirements diagrams/operation-reference gaps remain. Stopped after the repair rerun; no check was waived and no Target was manually completed or verified.
+
+Health identifies this checkout at C:/mde/ws/mdex/apps/hr-prototypex with 11 entities and PostgreSQL, serving http://127.0.0.1:5183/hrproto/ with runtime port 3093. The fresh startup test passes; this supersedes the older F-007 port/provenance observation for this run. No new audit or full Evidence Package was produced. Only verifier/test-generated diagnostic evidence changed.
+
+Method reconciled to 0.3.135. This records the reviewed changes and explicit remaining findings, not full application conformity or Goal achievement.

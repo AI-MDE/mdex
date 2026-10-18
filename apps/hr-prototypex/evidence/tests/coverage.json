@@ -1,8 +1,18 @@
 {
   "operations": {
-    "total": 17,
+    "total": 27,
     "covered": 1,
     "missing": [
+      "Case.read",
+      "Case.create",
+      "Case.update",
+      "CaseObject.read",
+      "CaseObject.create",
+      "Activity.read",
+      "Activity.create",
+      "Activity.update",
+      "ActivityComment.read",
+      "ActivityComment.create",
       "Employee.read",
       "Employee.create",
       "Employee.update",
@@ -22,9 +32,10 @@
     ]
   },
   "useCases": {
-    "total": 5,
+    "total": 6,
     "proven": 0,
     "missing": [
+      "coordinate-case-work (no scenario)",
       "establish-employee-record (no scenario)",
       "correct-employee-details (no scenario)",
       "record-performance-discussion (no scenario)",
@@ -33,9 +44,13 @@
     ]
   },
   "rules": {
-    "total": 8,
+    "total": 12,
     "proven": 1,
     "missing": [
+      "ad-hoc-case (no refusal by it, no case where it holds)",
+      "ad-hoc-case-object (no refusal by it, no case where it holds)",
+      "ad-hoc-activity (no refusal by it, no case where it holds)",
+      "ad-hoc-activity-comment (no refusal by it, no case where it holds)",
       "employment-interval (no refusal by it, no case where it holds)",
       "review-interval (no refusal by it, no case where it holds)",
       "project-interval (no refusal by it, no case where it holds)",
@@ -46,7 +61,7 @@
     ]
   },
   "pages": {
-    "total": 15,
+    "total": 17,
     "used": 0,
     "missing": [],
     "notMeasured": "no browser scenarios ran (@e2e)"

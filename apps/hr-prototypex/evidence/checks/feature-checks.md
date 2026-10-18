@@ -6,52 +6,52 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 
 | Check | Target | Result |
 |---|---|---|
-| `api-checks/api-requirements-built` | api | 🟡 partial: 8 of 34 requirements tested (24%) |
+| `api-checks/api-requirements-built` | api | 🟡 partial: 8 of 54 requirements tested (15%) |
 | `application-design-aspect-realization/features-known` | application-design | ✅ passed |
 | `application-design-aspect-realization/features-allowed` | application-design | ✅ passed |
 | `application-design-aspect-realization/features-realized` | application-design | ✅ passed |
 | `application-design-aspect-realization/features-current-forms` | application-design | ✅ passed |
 | `application-design-aspect-realization/features-proven` | application-design | ◻️ not-applicable: not applicable: the application has a backend |
 | `complete-design-json/design-valid` | application-design | ✅ passed |
-| `complete-design-json/design-complete` | application-design | ❌ failed: Employee.version is not designed; ClientContact.version is not designed |
-| `complete-design-json/design-meaning` | application-design | ✅ passed |
+| `complete-design-json/design-complete` | application-design | ❌ failed: Employee.version is not designed; ClientContact.version is not designed; the rule activity-lifecycle is not designed; the rule activity-title is not designed; the rule case-title is not designed; and 8 more |
+| `complete-design-json/design-meaning` | application-design | ❌ failed: CaseObject.objectType has the values Employee, Client, Project, ProjectAssignment, PerformanceReview, ClientContact, but its requirement's are Employee, Client, Project, ProjectAssignment, PerformanceReview, or ClientContact; Activity.status has the values created, completed, but its requirement's are created or completed, initially created |
 | `complete-design-json/design-realizes` | application-design | ✅ passed |
-| `complete-design-json/design-labels-states` | application-design | ✅ passed |
-| `complete-design-json/design-use-cases` | application-design | ✅ passed |
-| `design-in-catalog-terms/designs-use-catalog` | application-design | ✅ passed |
+| `complete-design-json/design-labels-states` | application-design | ❌ failed: Activity is designed with states, but its requirement declares none |
+| `complete-design-json/design-use-cases` | application-design | ❌ failed: coordinate-case-work: operations Case.read, Case.create, Case.update, Activity.read, CaseObject.read, CaseObject.create, Activity.create, Employee.read, ClientContact.read, Activity.update, ActivityComment.read, ActivityComment.create, but the use case invokes ; specs/design/authorization.json is not the one the use cases derive; run `mde authorization` |
+| `design-in-catalog-terms/designs-use-catalog` | application-design | ❌ failed: specs/design/capabilities/ad-hoc-work/design.json · Case: `audit-trail` is neither a Feature of the design catalog nor a word of the design vocabulary; specs/design/capabilities/ad-hoc-work/design.json · CaseObject: `immutable-record` is neither a Feature of the design catalog nor a word of the design vocabulary; specs/design/capabilities/ad-hoc-work/design.json · Activity: `audit-trail` is neither a Feature of the design catalog nor a word of the design vocabulary; specs/design/capabilities/ad-hoc-work/design.json · ActivityComment: `immutable-record` is neither a Feature of the design catalog nor a word of the design vocabulary; specs/design/capabilities/ad-hoc-work/design.json · ActivityComment: `audit-trail` is neither a Feature of the design catalog nor a word of the design vocabulary |
 | `okf-compliance/okf-design` | application-design | ✅ passed: 2 files conform |
 | `architecture-content/decisions-stated` | architecture | ✅ passed: 8 decisions stated |
 | `architecture-content/decisions-audited` | architecture | 🟡 partial: 0 of 8 decisions audited: not audited yet; say `mde audit` to the agent (a sub-agent or a new session audits) |
 | `architecture-diagrams/architecture-interaction-diagrams` | architecture | ✅ passed: 2 of 2 delivered |
 | `architecture-resolve-selections-into-specs/overview-resolved` | architecture | ✅ passed: stack `mde-runtime`, 3 Targets |
 | `okf-compliance/okf-architecture` | architecture | ✅ passed: 3 files conform |
-| `business-requirements-abe/entity-placement` | business-requirements | ✅ passed: 7 entities placed |
-| `business-requirements-business-rule/rule-ids` | business-requirements | ✅ passed: 8 rules, each id once |
-| `business-requirements-capability/overview-lists` | business-requirements | ✅ passed: 3 capabilities with their overview |
-| `business-requirements-diagrams/requirements-diagrams-delivered` | business-requirements | ✅ passed: 13 of 13 delivered |
+| `business-requirements-abe/entity-placement` | business-requirements | ✅ passed: 11 entities placed |
+| `business-requirements-business-rule/rule-ids` | business-requirements | ✅ passed: 15 rules, each id once |
+| `business-requirements-capability/overview-lists` | business-requirements | ✅ passed: 4 capabilities with their overview |
+| `business-requirements-diagrams/requirements-diagrams-delivered` | business-requirements | 🟡 partial: Use-case behavior of coordinate-case-work is not delivered (specs/requirements/diagrams/use-cases/coordinate-case-work.md); State of Activity is not delivered (specs/requirements/diagrams/state-activity.md) |
 | `business-requirements-domain/domain-written` | business-requirements | ✅ passed: Purpose and Scope written |
-| `business-requirements-domain/links-resolve` | business-requirements | ✅ passed: 110 links resolve |
-| `business-requirements-entity/entity-model` | business-requirements | ✅ passed: 7 entities well formed |
-| `business-requirements-entity/operations-used` | business-requirements | ✅ passed: 10 of 10 operations invoked by a use case |
+| `business-requirements-domain/links-resolve` | business-requirements | ✅ passed: 136 links resolve |
+| `business-requirements-entity/entity-model` | business-requirements | ✅ passed: 11 entities well formed |
+| `business-requirements-entity/operations-used` | business-requirements | 🟡 partial: ActivityComment.create: invoked by no use case: no role has a reason to run it; Activity.create: invoked by no use case: no role has a reason to run it; Activity.update: invoked by no use case: no role has a reason to run it; CaseObject.create: invoked by no use case: no role has a reason to run it; Case.create: invoked by no use case: no role has a reason to run it; and 1 more |
 | `business-requirements-role/roles` | business-requirements | ✅ passed: 5 roles, each an actor |
-| `business-requirements-use-case/use-case-references` | business-requirements | ✅ passed: 5 use cases reference real roles and operations |
-| `business-requirements-use-case/use-cases-real` | business-requirements | ✅ passed |
-| `okf-compliance/okf-requirements` | business-requirements | ✅ passed: 36 files conform |
+| `business-requirements-use-case/use-case-references` | business-requirements | ✅ passed: 6 use cases reference real roles and operations |
+| `business-requirements-use-case/use-cases-real` | business-requirements | ❌ failed: Coordinate case work invokes no entity operation |
+| `okf-compliance/okf-requirements` | business-requirements | ✅ passed: 43 files conform |
 | `dev-setup-readiness-logs/readiness-logs-present` | dev-setup | ❌ failed: env-check.log: missing `env-check.log`: nothing proves configuration resolved; db-connect.log: missing `db-connect.log`: nothing proves the database is reachable; smoke.log: missing `smoke.log`: nothing proves the smoke test passed; teardown.log: missing `teardown.log`: nothing proves what was started was stopped |
 | `env-contract/env-declares-source` | dev-setup | ✅ passed: SERVER_SOURCE=runtime, API_BASE=/hrproto/api |
 | `env-contract/config-declared` | dev-setup | ❌ failed: .env: `SERVER_SOURCE` is not listed in .env.example; .env: `API_PORT` is not listed in .env.example; .env: `API_BASE` is not listed in .env.example |
 | `user-guide/guides-written` | documentation | 🟡 partial: the user-guide is not written yet (app/docs/user-guide.md); the admin-guide is not written yet (app/docs/admin-guide.md) |
 | `runnable-migrate-seed/migrations-run` | persistence | ✅ passed: The last run passed |
-| `runnable-migrate-seed/seed-covers-entities` | persistence | 🟡 partial: Empty: AssignmentRequest |
-| `complete-design-json/design-storage` | persistence-design | ❌ failed: Employee: employees.version is in the database, but not in the design; ClientContact: client_contacts.version is in the database, but not in the design |
-| `persistence-design-rules/database-matches-mapping` | persistence-design | ❌ failed: Employee: employees.version is in the database, but not in the design; ClientContact: client_contacts.version is in the database, but not in the design |
+| `runnable-migrate-seed/seed-covers-entities` | persistence | 🟡 partial: Empty: Activity, ActivityComment, AssignmentRequest, Case, CaseObject |
+| `complete-design-json/design-storage` | persistence-design | ❌ failed: Case: cases.version is not nullable, designed nullable; Case: cases has no column createdAt (createdAt); Case: cases has no column createdBy (createdBy); Case: cases.created_at is in the database, but not in the design; Case: cases.created_by is in the database, but not in the design; and 12 more |
+| `persistence-design-rules/database-matches-mapping` | persistence-design | ❌ failed: Case: cases.version is not nullable, designed nullable; Case: cases has no column createdAt (createdAt); Case: cases has no column createdBy (createdBy); Case: cases.created_at is in the database, but not in the design; Case: cases.created_by is in the database, but not in the design; and 12 more |
 | `persistence-design-rules/physical-model-drawn` | persistence-design | 🟡 partial: Physical data model of all tables is not delivered (specs/design/diagrams/pdm.md) |
-| `schema-from-entities/migration-per-entity` | persistence-design | ❌ failed: Employee: employees.version is in the database, but not in the design; ClientContact: client_contacts.version is in the database, but not in the design |
-| `prototype/authorization-current` | prototype | ✅ passed |
+| `schema-from-entities/migration-per-entity` | persistence-design | ❌ failed: Case: cases.version is not nullable, designed nullable; Case: cases has no column createdAt (createdAt); Case: cases has no column createdBy (createdBy); Case: cases.created_at is in the database, but not in the design; Case: cases.created_by is in the database, but not in the design; and 12 more |
+| `prototype/authorization-current` | prototype | ❌ failed: specs/design/authorization.json is not the one the use cases derive; run `mde authorization` |
 | `app-runtime-scripts/roles-declared` | run-app | ✅ passed: 5 roles declared |
 | `app-start-contract/start-logged` | run-app | ✅ passed: started; health names the application and its dependencies |
-| `build-and-regression/build-log-present` | run-app | ✅ passed: not rebuilt: the sources are unchanged since the build at 2026-10-17T22:12:22.594Z · built shared model (app/dist, 2 files), frontend (app/frontend/dist, 93 files) |
-| `build-and-regression/test-log-present` | run-app | ✅ passed: exit 0, 77.7s · 22 of 22 tests passed (api) · 4 of 4 tests passed (browser) · 18 of 18 scenarios passed (scenarios) |
+| `build-and-regression/build-log-present` | run-app | ➖ missing: not run: `mde verify` runs `mde:build` |
+| `build-and-regression/test-log-present` | run-app | ➖ missing: not run: `mde verify` runs `mde:test` |
 | `capability-vertical-slices/slices-live` | server | ➖ missing: no backend source yet |
 | `stack-conformant-source/stack-dependencies` | server | ➖ missing: no backend source yet |
 | `coverage-threshold/backend-exercised` | testing | ➖ missing: not measured (want 80%) |
@@ -59,13 +59,13 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `end-to-end-tests/page-operations-tested` | testing | ❌ failed: The application does not report its pages yet |
 | `end-to-end-tests/screenshots-left` | testing | 🟡 partial: 0 screenshots from 0 scenarios |
 | `end-to-end-tests/pages-tested` | testing | ❌ failed: The application does not report its pages yet |
-| `readable-test-data/rules-proven` | testing | ❌ failed: 6 of 8 business rules have no scenario (@rule:assignment-approval-required, @rule:client-project-match, @rule:configured-contact-role, @rule:employment-interval, @rule:project-interval, @rule:review-interval) |
+| `readable-test-data/rules-proven` | testing | ❌ failed: 1 of 6 use cases have no scenario proving them: coordinate-case-work: tag a scenario `@coordinate-case-work`, or one for each of its operations; 13 of 15 business rules have no scenario (@rule:activity-lifecycle, @rule:activity-title, @rule:assignment-approval-required, @rule:case-title, @rule:client-project-match, @rule:comment-text, @rule:configured-contact-role, @rule:distinct-case-object, @rule:employment-interval, @rule:existing-case-object, @rule:project-interval, @rule:review-interval, @rule:single-activity-assignee) |
 | `readable-test-data/terms-verified` | testing | ◻️ not-applicable: not applicable: the application has a backend |
-| `readable-test-data/storage-checked` | testing | ❌ failed: 0 of 7 entities read back from the database by a passing test; not yet: AssignmentRequest, ClientContact, Client, Employee, PerformanceReview, ProjectAssignment, Project |
-| `test-scenarios/api-requirements-tested` | testing | ❌ failed: 8 of 34 requirements tested (24%) |
-| `complete-design-json/design-pages` | ui-design | ❌ failed: the use case prepare-client-project changes data with ClientContact.create, ClientContact.update, but none of its pages (prepare) offers them |
+| `readable-test-data/storage-checked` | testing | ❌ failed: 0 of 11 entities read back from the database by a passing test; not yet: ActivityComment, Activity, AssignmentRequest, CaseObject, Case, ClientContact, Client, Employee, PerformanceReview, ProjectAssignment, Project |
+| `test-scenarios/api-requirements-tested` | testing | ❌ failed: 8 of 54 requirements tested (15%) |
+| `complete-design-json/design-pages` | ui-design | ✅ passed |
 | `ui-design-navigation-diagram/navigation-drawn` | ui-design | ✅ passed: 1 of 1 delivered |
-| `ui-design-operation-coverage/use-cases-proven` | ui-design | ❌ failed: 6 of 8 business rules have no scenario (@rule:assignment-approval-required, @rule:client-project-match, @rule:configured-contact-role, @rule:employment-interval, @rule:project-interval, @rule:review-interval) |
+| `ui-design-operation-coverage/use-cases-proven` | ui-design | ❌ failed: 1 of 6 use cases have no scenario proving them: coordinate-case-work: tag a scenario `@coordinate-case-work`, or one for each of its operations; 13 of 15 business rules have no scenario (@rule:activity-lifecycle, @rule:activity-title, @rule:assignment-approval-required, @rule:case-title, @rule:client-project-match, @rule:comment-text, @rule:configured-contact-role, @rule:distinct-case-object, @rule:employment-interval, @rule:existing-case-object, @rule:project-interval, @rule:review-interval, @rule:single-activity-assignee) |
 | `ui-design-the-page-set/page-set-recorded` | ui-design |  present: recorded in specs/design/page-set.md |
 | `web-ui-checks/pages-built` | web-ui | ❌ failed: The application does not report its pages yet |
 | `web-ui-checks/specs-on-pages` | web-ui | ❌ failed: The application does not report its pages yet |

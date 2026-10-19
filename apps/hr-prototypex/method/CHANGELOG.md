@@ -2,6 +2,53 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-18 — 0.3.141 — Authentication on a NestJS backend.
+
+- [Authentication](architecture/domain-and-access.md#authentication): a NestJS backend imports `AuthModule.forRoot({ auth, publicPaths })` from `@ai-mde/auth/nest` (the `/auth` routes, and `401` for a request with no login), reads `@CurrentPrincipal()` in its handlers, keeps the users with `PgUserStore` from `@ai-mde/auth/pg` (its table from `PgUserStore.migration()`, in the migrations), and calls `auth.provisioner` in the services that change an entity applying User Account, in the same transaction. An Express backend uses `NodeAuthRoutes` from `@ai-mde/auth/node`.
+- [nest-carbon stack](stacks/nest-carbon.yaml): its `auth` names them.
+
+2026-10-18 — 0.3.140 — Users who log in: the User Account Feature, and authentication with `@ai-mde/auth`.
+
+- [User Account](optional-features/security/user-account.md), a new optional Feature: an entity whose records are people (an Employee, a Client Contact) gives each record a user, found by its email or created, in the record's transaction.
+  - **Roles:** the user holds the Feature's `roles`, and any of its own an administrator gives it.
+  - **One person, one user:** the same email in two records, of one entity or two, is one user holding both records' roles.
+  - **Inactive:** a changed email moves the link; a deleted, soft-deleted or no-longer-`active` record keeps its link, inactive.
+  - **Proven by** four promises: `linked`, `one-person-one-user`, `email-moves`, `inactive-loses-roles`.
+- [Authentication](architecture/domain-and-access.md#authentication): on a Node stack, the mechanism is `@ai-mde/auth`.
+  - **Login:** email and password, scrypt hashes, a signed session cookie, and the `/auth` routes.
+  - **Settings:** `.env`'s `AUTH_MODE` (`none`, the role the caller names; `local`, logins, the default once an entity applies User Account), `AUTH_SECRET`, `AUTH_SESSION_HOURS`, `AUTH_ADMIN_ROLE`.
+  - **In development:** `AUTH_BYPASS` (pick a user, and get the same session a login gives) and `AUTH_DEV_PASSWORD`, both refused in production.
+  - A user who is no record (an administrator) is in the seed's `$users`.
+- [Prototype](targets/app/prototype.md): with users, the entities that are people apply User Account in their design. `/login` uses `/auth` (`settings`, `users` and `login-as` with the bypass, `login`, `me`, `logout`), and calls carry the session cookie (`credentials: "include"`), not role headers. Before users, the role headers as before. Scenarios run the runtime without users.
+- [Login page](features/web-ui/dev-login-page.md) and [user profile in the header](features/web-ui/user-profile-header.md): their `@ai-mde/auth` routes. [Configuration](features/server/env-contract.md): the `AUTH_*` keys.
+- Stacks: [mde-runtime](stacks/mde-runtime.yaml) realizes `user-account` and has `auth: mde-auth`; [nest-carbon](stacks/nest-carbon.yaml) has `auth: mde-auth`, through the package's NestJS adapter.
+- [Feature](metamodel/feature.md) parameters may also be a `list` or an `object` (a condition).
+
+2026-10-17 — 0.3.139 — Scenarios for every operation, use case, rule and page, in the runtime's steps.
+
+- [Prototype](targets/app/prototype.md): the AI writes scenarios for every operation, use case, business rule (held and refused) and page, as the testing Features require.
+  - **The language:** Gherkin in the runtime's steps. `mdex-scenarios --steps` prints them, one line each, instead of a document to read; the application adds its own in `app/tests/steps.mjs` when none fits.
+  - **In a browser:** tagged `@e2e`, the same phrases run there, on five conventions (`/login` with a button per role; the design page that offers the action; fields labelled with their attributes' titles; the button named with the operation's title; refusals in `role="alert"`).
+  - **What the run prints:** the operations, use cases, rules and pages no passing scenario covers yet.
+
+2026-10-17 — 0.3.138 — On the runtime, the AI writes the rules' scenarios and verify runs them.
+
+- [Prototype](targets/app/prototype.md):
+  - **Who writes them:** for each business rule, the AI writes the scenarios its requirement lists, and the role refusals its use cases imply.
+  - **The form:** Gherkin, in the runtime's generic steps (`@ai-mde/runtime/testing`), in `app/tests/features/*.feature`, tagged `@rule:<id>`.
+  - **How they run:** `mde:test` runs them with `mdex-scenarios`, each scenario on an empty store: in memory, and on a database made from the application's migrations when `.env` names one.
+  - **Results:** they reach `mde verify` through the Cucumber report.
+- [mde-runtime stack](stacks/mde-runtime.yaml): `scenarios: app/tests/features`.
+
+2026-10-17 — 0.3.137 — The application's code for the runtime is one module: `app/backend/app.ts`.
+
+- [Entity Class](metamodel/design/entity-class.md): an application gives its Entity Classes to the runtime in one module, `app/backend/app.ts`, whose `entityClasses` export names each entity's class; each Entity Class is in its own file beside it. An `entityClasses` entry for an entity the design does not have is a problem in the model. The per-file `app/classes/<Entity>.ts` of earlier applications still loads.
+- [mde-runtime stack](stacks/mde-runtime.yaml): `app-code: app/backend/app.ts`.
+
+2026-10-17 — 0.3.136 — A use case's changes must be offered by its pages.
+
+- [Complete design in JSON](features/application-design/complete-design-json.md), `design-pages`: every operation a designed use case changes data with (create, update, a transition, its own operations) must be an action of one of the use case's pages. Before, an operation could be granted to the actors and invoked by the use case while no page offered it, so nobody could carry it out. That is how HR-prototype's client contacts could not be added. The new step: "every operation a designed `use-case` changes data with must be an action of one of its pages".
+
 2026-10-17 — 0.3.135 — The runtime's log level is set in `.env`.
 
 - [Prototype](targets/app/prototype.md) and the [mde-runtime stack](stacks/mde-runtime.yaml): `MDE_LOG_LEVEL` sets how much the runtime logs to `app/logs/runtime.log`:

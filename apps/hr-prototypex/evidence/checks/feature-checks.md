@@ -63,7 +63,7 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `readable-test-data/terms-verified` | testing | ◻️ not-applicable: not applicable: the application has a backend |
 | `readable-test-data/storage-checked` | testing | ❌ failed: 0 of 11 entities read back from the database by a passing test; not yet: ActivityComment, Activity, AssignmentRequest, CaseObject, Case, ClientContact, Client, Employee, PerformanceReview, ProjectAssignment, Project |
 | `test-scenarios/api-requirements-tested` | testing | ❌ failed: 8 of 54 requirements tested (15%) |
-| `complete-design-json/design-pages` | ui-design | ✅ passed |
+| `complete-design-json/design-pages` | ui-design | ❌ failed: the use case prepare-client-project changes data with ClientContact.create, ClientContact.update, but none of its pages (prepare) offers them |
 | `ui-design-navigation-diagram/navigation-drawn` | ui-design | ✅ passed: 1 of 1 delivered |
 | `ui-design-operation-coverage/use-cases-proven` | ui-design | ❌ failed: 1 of 6 use cases have no scenario proving them: coordinate-case-work: tag a scenario `@coordinate-case-work`, or one for each of its operations; 13 of 15 business rules have no scenario (@rule:activity-lifecycle, @rule:activity-title, @rule:assignment-approval-required, @rule:case-title, @rule:client-project-match, @rule:comment-text, @rule:configured-contact-role, @rule:distinct-case-object, @rule:employment-interval, @rule:existing-case-object, @rule:project-interval, @rule:review-interval, @rule:single-activity-assignee) |
 | `ui-design-the-page-set/page-set-recorded` | ui-design |  present: recorded in specs/design/page-set.md |

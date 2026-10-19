@@ -117,16 +117,16 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3300,
+                  "duration": 9588,
                   "errors": [],
                   "stdout": [
                     {
-                      "text": "MDE runtime for C:\\Users\\ralph\\AppData\\Local\\Temp\\hr-case-ClBoeT at http://127.0.0.1:0 (model: design, 11 entities; persistence: json; log: C:\\Users\\ralph\\AppData\\Local\\Temp\\hr-case-ClBoeT\\app\\logs\\runtime.log, level error)\n"
+                      "text": "MDE runtime for C:\\Users\\ralph\\AppData\\Local\\Temp\\hr-case-6NZGm9 at http://127.0.0.1:0 (model: design, 11 entities; persistence: json; log: C:\\Users\\ralph\\AppData\\Local\\Temp\\hr-case-6NZGm9\\app\\logs\\runtime.log, level error)\n"
                     }
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-18T23:55:09.890Z",
+                  "startTime": "2026-10-19T00:57:08.422Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -163,12 +163,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2007,
+                  "duration": 5227,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-18T23:55:14.003Z",
+                  "startTime": "2026-10-19T00:57:21.230Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -197,12 +197,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 792,
+                  "duration": 2003,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-18T23:55:16.038Z",
+                  "startTime": "2026-10-19T00:57:26.520Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -239,12 +239,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 7195,
+                  "duration": 15902,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-18T23:55:16.910Z",
+                  "startTime": "2026-10-19T00:57:28.854Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -273,12 +273,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1540,
+                  "duration": 4085,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-18T23:55:24.122Z",
+                  "startTime": "2026-10-19T00:57:44.828Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -296,8 +296,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-18T23:55:09.199Z",
-    "duration": 16780.643,
+    "startTime": "2026-10-19T00:57:05.985Z",
+    "duration": 43681.294,
     "expected": 5,
     "skipped": 0,
     "unexpected": 0,

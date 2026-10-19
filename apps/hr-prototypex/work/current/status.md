@@ -238,3 +238,20 @@ Validation: the first current and prototype runs overlapped and collided in Play
 Health identifies this checkout at C:/mde/ws/mdex/apps/hr-prototypex with 11 entities and PostgreSQL, serving http://127.0.0.1:5183/hrproto/ with runtime port 3093. The fresh startup test passes; this supersedes the older F-007 port/provenance observation for this run. No new audit or full Evidence Package was produced. Only verifier/test-generated diagnostic evidence changed.
 
 Method reconciled to 0.3.135. This records the reviewed changes and explicit remaining findings, not full application conformity or Goal achievement.
+
+## Method reconciliation - 0.3.141
+
+Requested on 2026-10-18; checks completed 2026-10-19 UTC. mde update-app reports Already up to date at 0.3.141. The Method had already been installed by commit f07b063 (0.3.135 -> 0.3.141); no files needed merging in this invocation. Read all six entries after the last reconciled version 0.3.135 using mde changes.
+
+- 0.3.136: restored operation-to-page checking reproduces the known missing contact actions, F-006. Retained the finding; no action names were added without usable UI.
+- 0.3.137: app/backend/app.ts already registers the Entity Classes. Corrected stale ProjectAssignment paths in app/README.md and specs/architecture/overview.md. This resolves the class-layout part of F-008 without moving functioning code or changing the architecture.
+- 0.3.138: existing app/tests/features scenarios run through the runtime CLI on JSON and PostgreSQL, and the test adapter merges their Cucumber results. The current nine scenarios pass on both stores. Missing rule cases remain part of F-002.
+- 0.3.139: inspected mdex-scenarios --steps and the current coverage report. It measures only 1/27 operations, 0/6 use cases and 1/12 rules held/refused, with no Gherkin browser page measurement. Updated F-002 with the broader coverage gaps and required application-specific steps. Passing separate regression suites do not fill those counters. Existing F-006/F-009 also prevent complete use-case/page coverage; retained the Method's repeated-failure stop rather than claiming conformity.
+- 0.3.140: no entity applies User Account and no login identities are requested by this Goal. The current role-header demo is the documented before-users mode; did not apply the optional Feature, provision accounts, add passwords or change identity behavior. Authentication settings remain optional until that Feature/scope is selected.
+- 0.3.141: the NestJS/Express authentication adapters apply when building that authenticated backend. This application's current authoritative entity server is the MDE runtime; no NestJS auth integration or user-table migration is applicable to the present demo. The historical full-stack Goal mismatch remains recorded in F-008.
+
+Current verification passed its cached build, fresh isolated HTTP case-work test, 22 API tests, five browser tests and 18 rule-scenario executions. Formal verdict remains Partial, exit 1, with repeated diagram/operation gaps F-009 and Check mapping gaps F-002. Routed diagnostics also show real missing contact actions (F-006) and authorization drift from incomplete case use-case references (F-009); authorization was not blindly regenerated to remove working grants. The current health check identifies this checkout and PostgreSQL on runtime port 3093; pages remain at http://127.0.0.1:5183/hrproto/.
+
+Method reconciled to 0.3.141. All six changes are reviewed, with remaining application conformity gaps explicitly recorded. Goal, Strategy, selected Targets and business policy are unchanged. No full Evidence Package, audit, release, acceptance or manual completion/verification stamps were produced.
+
+Targeted follow-up: mde verify --target prototype rebuilt successfully and passed all five fresh UI tests; its API/scenario counts were retained from the current run. mde verify --target ui-design also ran. Both verdicts remain Partial with the recorded repeated findings. git diff --check passed. No regression failure remains in these runs.

@@ -1,7 +1,7 @@
 # mde:build
 # command: npm run mde:build
 # cwd: C:\mde\ws\mdex\apps\hr-prototypex
-# exit: 0  time: 14.4s  at: 2026-10-18T23:54:21.123Z
+# exit: 0  time: 39.6s  at: 2026-10-19T00:57:01.245Z
 
 
 > hrproto@0.1.0 mde:build
@@ -109,7 +109,7 @@ dist/assets/IBMPlexSerif-SemiBoldItalic-Latin1-CiJDESOc.woff2       25.93 kB
 dist/assets/IBMPlexSerif-SemiBoldItalic-Cyrillic-Bssk48wx.woff2     26.77 kB
 dist/assets/index-ByfzvGfr.css                                   1,214.71 kB │ gzip: 116.15 kB
 dist/assets/index-Bvrx9r2p.js                                      399.81 kB │ gzip: 125.95 kB
-✓ built in 12.16s
+✓ built in 36.04s
 Built and typechecked the shared model and the React pages.
 DEPRECATION WARNING [if-function]: The Sass if() syntax is deprecated in favor of the modern CSS syntax.
 

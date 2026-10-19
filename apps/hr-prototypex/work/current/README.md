@@ -29,3 +29,7 @@ Added shared cases and related business objects, Employee/ClientContact activity
 ## Method update - 2026-10-18
 
 Method reconciled to the installed 0.3.135 (the local copy was 0.3.138). Runtime log configuration already conforms. The sequential current verification passes build, 22 API tests, five browser tests, 18 rule scenarios and the isolated HTTP case workflow; formal verdict remains Partial under F-002 and F-009. F-008 records the older Method/runtime-layout and source-selection mismatch. This checkout is healthy at http://127.0.0.1:5183/hrproto/ with its own runtime on 3093. See the latest Status entry for the exact results; it supersedes the historical environment and port limitations above.
+
+## Method reconciliation - 0.3.141
+
+The installed Method is current at 0.3.141; all changes since 0.3.135 are reviewed. Corrected Entity Class documentation paths. Optional User Account/authentication was not selected; demo role headers remain supported. Fresh regression passes (22 API tests, five browser tests, 18 rule scenarios and isolated HTTP case work), but formal verification remains Partial under F-002/F-006/F-009. Expanded scenario coverage and authorization drift are documented in Findings. F-008's class-layout mismatch is resolved; its Goal/source-selection discrepancy remains. See the latest Status entry for details.

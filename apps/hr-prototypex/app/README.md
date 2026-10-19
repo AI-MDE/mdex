@@ -1,6 +1,6 @@
 # HR-Prototype
 
-A local, fictional HR prototype on the MDE runtime, with React and Carbon pages. The application has no backend of its own: the MDE runtime (`mde runtime`) runs it from its design, holds the records, enforces the business rules (the assignment commitment through its Entity Class, `classes/ProjectAssignment.ts`), and serves the pages' data.
+A local, fictional HR prototype on the MDE runtime, with React and Carbon pages. The application has no backend of its own: the MDE runtime (`mde runtime`) runs it from its design, holds the records, enforces the business rules (the assignment commitment through its Entity Class, `backend/ProjectAssignment.ts`, registered by `backend/app.ts`), and serves the pages' data.
 
 From the project root, run `npm run mde:install`, then `npm run mde:start`. Startup builds the pages if needed, starts their web server on `WEB_PORT`, and starts the application's runtime on `MDE_RUNTIME_PORT` (default 3092). Choose one of three demo roles on the welcome screen. This is a fictional-data demonstration, not production authentication.
 

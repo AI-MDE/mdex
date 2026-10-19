@@ -1,7 +1,7 @@
 # mde:test:ui
 # command: npm run mde:test:ui
 # cwd: C:\mde\ws\mdex\apps\hr-prototypex
-# exit: 0  time: 18.6s  at: 2026-10-18T23:55:26.100Z
+# exit: 0  time: 48.6s  at: 2026-10-19T00:57:49.872Z
 
 
 > hrproto@0.1.0 mde:test:ui
@@ -14,13 +14,13 @@
 
 Running 5 tests using 1 worker
 
-MDE runtime for C:\Users\ralph\AppData\Local\Temp\hr-case-ClBoeT at http://127.0.0.1:0 (model: design, 11 entities; persistence: json; log: C:\Users\ralph\AppData\Local\Temp\hr-case-ClBoeT\app\logs\runtime.log, level error)
-  ok 1 tests\browser\case-activities.spec.ts:23:1 › Shared case work: create, link, edit, assign employee/contact, comment, complete, filter and reject stale edits (3.3s)
-  ok 2 tests\browser\dashboards.spec.ts:3:1 › Role dashboards expose measures, filtered records and the selected corrective action (2.0s)
-  ok 3 tests\browser\dashboards.spec.ts:32:1 › Dashboard loading errors never masquerade as empty or successful measures and retry recovers (792ms)
-  ok 4 tests\browser\workflows.spec.ts:5:1 › Every page opens and all five workflows are usable (7.2s)
-  ok 5 tests\browser\workflows.spec.ts:23:1 › Refusal preserves input, role routes deny access, and mobile navigation fits (1.5s)
+MDE runtime for C:\Users\ralph\AppData\Local\Temp\hr-case-6NZGm9 at http://127.0.0.1:0 (model: design, 11 entities; persistence: json; log: C:\Users\ralph\AppData\Local\Temp\hr-case-6NZGm9\app\logs\runtime.log, level error)
+  ok 1 tests\browser\case-activities.spec.ts:23:1 › Shared case work: create, link, edit, assign employee/contact, comment, complete, filter and reject stale edits (9.6s)
+  ok 2 tests\browser\dashboards.spec.ts:3:1 › Role dashboards expose measures, filtered records and the selected corrective action (5.2s)
+  ok 3 tests\browser\dashboards.spec.ts:32:1 › Dashboard loading errors never masquerade as empty or successful measures and retry recovers (2.0s)
+  ok 4 tests\browser\workflows.spec.ts:5:1 › Every page opens and all five workflows are usable (15.9s)
+  ok 5 tests\browser\workflows.spec.ts:23:1 › Refusal preserves input, role routes deny access, and mobile navigation fits (4.1s)
 
-  5 passed (16.8s)
-(node:21136) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+  5 passed (43.7s)
+(node:14092) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)

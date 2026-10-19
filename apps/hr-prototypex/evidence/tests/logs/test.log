@@ -1,7 +1,7 @@
 # mde:test
 # command: npm run mde:test
 # cwd: C:\mde\ws\mdex\apps\hr-prototypex
-# exit: 0  time: 41.9s  at: 2026-10-18T23:55:03.062Z
+# exit: 0  time: 83.1s  at: 2026-10-19T00:56:07.181Z
 
 
 > hrproto@0.1.0 mde:test
@@ -11,9 +11,9 @@
 > hrproto@0.1.0 mde:test
 > node scripts/test.mjs
 
-MDE runtime for C:\Users\ralph\AppData\Local\Temp\hr-case-jCqpoQ at http://127.0.0.1:0 (model: design, 11 entities; persistence: json; log: C:\Users\ralph\AppData\Local\Temp\hr-case-jCqpoQ\app\logs\runtime.log, level error)
-MDE runtime for C:\Users\ralph\AppData\Local\Temp\hr-case-jCqpoQ at http://127.0.0.1:0 (model: design, 11 entities; persistence: json; log: C:\Users\ralph\AppData\Local\Temp\hr-case-jCqpoQ\app\logs\runtime.log, level error)
-✔ HTTP case workflow persists references, assignments, completion and immutable comments (944.5264ms)
+MDE runtime for C:\Users\ralph\AppData\Local\Temp\hr-case-EIAk4e at http://127.0.0.1:0 (model: design, 11 entities; persistence: json; log: C:\Users\ralph\AppData\Local\Temp\hr-case-EIAk4e\app\logs\runtime.log, level error)
+MDE runtime for C:\Users\ralph\AppData\Local\Temp\hr-case-EIAk4e at http://127.0.0.1:0 (model: design, 11 entities; persistence: json; log: C:\Users\ralph\AppData\Local\Temp\hr-case-EIAk4e\app\logs\runtime.log, level error)
+✔ HTTP case workflow persists references, assignments, completion and immutable comments (587.5589ms)
 ℹ tests 1
 ℹ suites 0
 ℹ pass 1
@@ -21,7 +21,7 @@ MDE runtime for C:\Users\ralph\AppData\Local\Temp\hr-case-jCqpoQ at http://127.0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1248.1957
+ℹ duration_ms 771.2089
 json: 9 passed, 0 failed
 postgres: 9 passed, 0 failed
 
@@ -77,32 +77,35 @@ report: evidence\tests\raw\scenarios.json
 
  RUN  v5.0.5 C:/mde/ws/mdex/apps/hr-prototypex/app
 
- ✓ tests/startup.test.ts (1 test) 14062ms
-   ✓ Fresh database start, repeat start, health and foreign-port refusal 14060ms
- ✓ tests/provisioning.test.ts (1 test) 1155ms
-   ✓ External provisioning creates a login and owned database without altering existing credentials 1153ms
- ✓ tests/assignment-requests.test.ts (6 tests) 887ms
- ✓ tests/capacity.test.ts (10 tests) 5ms
- ✓ tests/dashboard.test.ts (4 tests) 6ms
+ ✓ tests/startup.test.ts (1 test) 15395ms
+   ✓ Fresh database start, repeat start, health and foreign-port refusal 15392ms
+ ✓ tests/provisioning.test.ts (1 test) 2350ms
+   ✓ External provisioning creates a login and owned database without altering existing credentials 2348ms
+ ✓ tests/assignment-requests.test.ts (6 tests) 1488ms
+ ✓ tests/dashboard.test.ts (4 tests) 12ms
+ ✓ tests/capacity.test.ts (10 tests) 17ms
 
  Test Files  5 passed (5)
       Tests  22 passed (22)
-   Start at  19:54:28
-   Duration  17.11s (tests 98%, import 1%)
+   Start at  20:54:49
+   Duration  21.21s (tests 98%, import 2%)
+
+    Isolate  5 workers spawned · ~270ms startup each (spawn + environment, per file)
+             at least ~1.08s faster with isolate: false — reuses workers across files instead of one per file
 
 JSON report written to C:/mde/ws/mdex/apps/hr-prototypex/evidence/tests/raw/api.json
 
 Running 5 tests using 1 worker
 
-MDE runtime for C:\Users\ralph\AppData\Local\Temp\hr-case-mYN4Jp at http://127.0.0.1:0 (model: design, 11 entities; persistence: json; log: C:\Users\ralph\AppData\Local\Temp\hr-case-mYN4Jp\app\logs\runtime.log, level error)
-  ok 1 tests\browser\case-activities.spec.ts:23:1 › Shared case work: create, link, edit, assign employee/contact, comment, complete, filter and reject stale edits (3.6s)
-  ok 2 tests\browser\dashboards.spec.ts:3:1 › Role dashboards expose measures, filtered records and the selected corrective action (2.1s)
-  ok 3 tests\browser\dashboards.spec.ts:32:1 › Dashboard loading errors never masquerade as empty or successful measures and retry recovers (1.2s)
-  ok 4 tests\browser\workflows.spec.ts:5:1 › Every page opens and all five workflows are usable (6.1s)
-  ok 5 tests\browser\workflows.spec.ts:23:1 › Refusal preserves input, role routes deny access, and mobile navigation fits (1.5s)
+MDE runtime for C:\Users\ralph\AppData\Local\Temp\hr-case-yFRryX at http://127.0.0.1:0 (model: design, 11 entities; persistence: json; log: C:\Users\ralph\AppData\Local\Temp\hr-case-yFRryX\app\logs\runtime.log, level error)
+  ok 1 tests\browser\case-activities.spec.ts:23:1 › Shared case work: create, link, edit, assign employee/contact, comment, complete, filter and reject stale edits (12.4s)
+  ok 2 tests\browser\dashboards.spec.ts:3:1 › Role dashboards expose measures, filtered records and the selected corrective action (5.6s)
+  ok 3 tests\browser\dashboards.spec.ts:32:1 › Dashboard loading errors never masquerade as empty or successful measures and retry recovers (1.6s)
+  ok 4 tests\browser\workflows.spec.ts:5:1 › Every page opens and all five workflows are usable (22.0s)
+  ok 5 tests\browser\workflows.spec.ts:23:1 › Refusal preserves input, role routes deny access, and mobile navigation fits (4.2s)
 
-  5 passed (16.5s)
-(node:4292) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+  5 passed (54.5s)
+(node:30420) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
 (Use `node --trace-deprecation ...` to show where the warning was created)
-(node:29676) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:25248) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)

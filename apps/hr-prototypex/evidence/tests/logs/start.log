@@ -1,4 +1,4 @@
-HR-Prototype start 2026-10-18T23:54:42.045Z
+HR-Prototype start 2026-10-19T00:55:03.296Z
 Records in PostgreSQL: creating the database if absent, applying migrations and loading the fictional seed.
 Data from the MDE runtime at http://127.0.0.1:3093 (its log: app/logs/runtime.log).
 Started the MDE runtime on port 3093.

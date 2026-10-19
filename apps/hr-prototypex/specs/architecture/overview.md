@@ -19,7 +19,7 @@ React pages call the runtime's API (`/api/<entity>`, `/model`) through one data-
 
 The runtime keeps the records in the store `.env` names (`MDE_PERSISTENCE`): `app/data/data.json` (the default), or the application's PostgreSQL database, in the tables and columns its design names, created by the application's SQL migrations and loaded from its fictional seed. Each change is one transaction: the runtime checks it (required values, references, the design's rules, authorization) on a copy, and writes only when it holds. Employee updates carry the version they read (optimistic concurrency): a write from a stale version is refused.
 
-The design states the rules the runtime evaluates: uniqueness and the date intervals as conditions, and the assignment commitment (no employee above 100% on any day, within employment and project dates) as an Entity Class function (`app/classes/ProjectAssignment.ts`), which ProjectAssignment.create and Employee.update both enforce.
+The design states the rules the runtime evaluates: uniqueness and the date intervals as conditions, and the assignment commitment (no employee above 100% on any day, within employment and project dates) as an Entity Class function (`app/backend/ProjectAssignment.ts`, registered by `app/backend/app.ts`), which ProjectAssignment.create and Employee.update both enforce.
 
 ## Local runtime and configuration
 

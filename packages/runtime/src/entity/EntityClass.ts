@@ -1,6 +1,6 @@
 // The base Entity Class: it does an entity's work, from the design alone, in the lifecycle's order
 // (docs/portable-application-lifecycle.md); an application's class for the entity overrides only
-// what differs (docs/runtime-application-architecture.md, "EntityClass").
+// what differs (docs/runtime-application-architecture.md, §7 "The engine and the Entity Classes").
 //
 //   create      prepare → beforeCreate → validate → rules → write → afterCreate
 //   update      merge → beforeUpdate → validate (the whole record) → rules → conditional write → afterUpdate

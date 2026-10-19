@@ -19,6 +19,14 @@ export interface Store {
   remove(entity: string, id: string): boolean | Promise<boolean>;
   history(entity: string, id: string): HistoryEvent[] | Promise<HistoryEvent[]>;
   appendHistory(entity: string, id: string, event: HistoryEvent): void | Promise<void>;
+  /**
+   * The runtime's own documents, outside the application's entities (the users: collection
+   * `users`), kept in the same storage and the same transactions as the records: a JSON object by
+   * collection and id.
+   */
+  document(collection: string, id: string): StoredRecord | undefined | Promise<StoredRecord | undefined>;
+  documents(collection: string): StoredRecord[] | Promise<StoredRecord[]>;
+  putDocument(collection: string, id: string, document: StoredRecord): void | Promise<void>;
   /** Runs `work` as one unit: if it throws, every change it made is undone. Nested calls join the outer one. */
   transaction<T>(work: () => Promise<T>): Promise<T>;
 }

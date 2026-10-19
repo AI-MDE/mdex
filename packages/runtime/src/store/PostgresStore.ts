@@ -8,7 +8,8 @@
 // store neither creates nor seeds an entity's table. It writes only the columns the table has, so a
 // model attribute with no column of its own (one a Feature adds and the migrations do not) is not
 // stored. History, kept only when an entity's audit trail asks for it, goes to `mde_history`, which
-// the store creates the first time it needs it.
+// the store creates the first time it needs it; so do the runtime's own documents (the users), in
+// `mde_documents`.
 //
 // A transaction is one database transaction on one connection; a nested one is a savepoint, so its
 // failure undoes only its own changes. Records come out with attribute names and the application's
@@ -44,6 +45,7 @@ export class PostgresStore implements Store {
   private readonly current = new AsyncLocalStorage<{ client: pg.PoolClient; depth: number }>();
   private ready: Promise<void> | undefined;
   private historyReady: Promise<unknown> | undefined;
+  private documentsReady: Promise<unknown> | undefined;
 
   constructor({ entities }: { entities: Map<string, Entity> }, connection: pg.PoolConfig) {
     this.pool = new pg.Pool({ ...connection, max: 5 });
@@ -149,6 +151,28 @@ export class PostgresStore implements Store {
   async appendHistory(entity: string, id: string, event: HistoryEvent) {
     await this.history_();
     await this.query("INSERT INTO mde_history (entity, record_id, at, action, actor, record) VALUES ($1, $2, $3, $4, $5, $6)", [entity, id, event.at, event.action, event.actor, JSON.stringify(event.record)]);
+  }
+
+  // The runtime's own documents (the users), in `mde_documents`, created the first time they are needed.
+  private documents_() {
+    return this.documentsReady ??= this.pool.query(`CREATE TABLE IF NOT EXISTS mde_documents (collection text NOT NULL, id text NOT NULL, data jsonb NOT NULL, PRIMARY KEY (collection, id))`);
+  }
+
+  async document(collection: string, id: string) {
+    await this.documents_();
+    const { rows } = await this.query("SELECT data FROM mde_documents WHERE collection = $1 AND id = $2", [collection, id]);
+    return rows[0]?.data as StoredRecord | undefined;
+  }
+
+  async documents(collection: string) {
+    await this.documents_();
+    const { rows } = await this.query("SELECT data FROM mde_documents WHERE collection = $1 ORDER BY id", [collection]);
+    return rows.map((r) => r.data as StoredRecord);
+  }
+
+  async putDocument(collection: string, id: string, document: StoredRecord) {
+    await this.documents_();
+    await this.query("INSERT INTO mde_documents (collection, id, data) VALUES ($1, $2, $3) ON CONFLICT (collection, id) DO UPDATE SET data = EXCLUDED.data", [collection, id, JSON.stringify(document)]);
   }
 
   async transaction<T>(work: () => Promise<T>): Promise<T> {

@@ -25,6 +25,7 @@ import type { Principal, OperationAction } from "../entity/types.ts";
 import { EntityClass } from "../entity/EntityClass.ts";
 import { FunctionModuleEntityClass } from "../entity/FunctionModuleEntityClass.ts";
 import type { EntityHost } from "../entity/EntityHost.ts";
+import type { UserProvisioner } from "@ai-mde/auth";
 import { LifecyclePoint } from "../entity/LifecyclePoint.ts";
 import { type Caller, SYSTEM, principalOf } from "./Caller.ts";
 
@@ -42,18 +43,21 @@ export class Engine implements EntityHost {
   readonly useCases: Map<string, UseCase>;
   readonly store: Store;
   readonly features: FeatureRegistry;
+  /** Keeps the users in step with the records that are people (the user-account Feature); none: no users are kept. */
+  readonly users?: UserProvisioner;
   readonly log = new Logger("engine");
   readonly #rules: RuleBook;
   readonly #classes = new Map<string, EntityClass>();
   readonly #open = new AsyncLocalStorage<Transaction>();
 
-  constructor({ entities, useCases = new Map(), store, features = defaultFeatures }: {
-    entities: EntityMap; useCases?: Map<string, UseCase>; store: Store; features?: FeatureRegistry;
+  constructor({ entities, useCases = new Map(), store, features = defaultFeatures, users }: {
+    entities: EntityMap; useCases?: Map<string, UseCase>; store: Store; features?: FeatureRegistry; users?: UserProvisioner;
   }) {
     this.entities = entities;
     this.useCases = useCases;
     this.store = store;
     this.features = features;
+    this.users = users;
     this.#rules = new RuleBook({ entities, readAll: (n) => this.readAll(n), callRule: (n, m, r, c) => this.callRule(n, m, r, c) });
     this.#loadEntityClasses();
   }
@@ -127,7 +131,7 @@ export class Engine implements EntityHost {
   // ---- the frame ----
 
   #authorize(e: EntityDefinition, operation: string, caller: Caller, record?: Rec) {
-    if (!caller.bypass) assertAuthorized(e, operation, caller.role || "", record);
+    if (!caller.bypass) assertAuthorized(e, operation, principalOf(caller).roles, record);
   }
 
   #context(tx: Transaction, entity: string, operation: string, input?: Rec, current?: Rec) {
@@ -261,11 +265,17 @@ export class Engine implements EntityHost {
         // A transition's refusals are designed under its own name.
         case "transition": { const current = await this.#existing(e, args.id); this.#authorize(e, operationName, caller, current); return entityClass.transition(operation.transition, current, ctx(current, operation.transition, {})); }
         case "custom": { const current = await this.#existing(e, args.id); this.#authorize(e, operationName, caller, current); return entityClass.custom(operationName, current, data, ctx(current)); }
+        // A custom operation: the Entity Class's method of its name, `(record, ctx)`, on the record the
+        // body's id names, or none (an operation that makes records rather than changing one). It
+        // changes records through ctx.tx.run, so each change is authorized and checked as its own.
         case "method": {
-          const current = await this.#existing(e, args.id);
+          const current = blank(args.id) ? undefined : await this.#existing(e, args.id);
           this.#authorize(e, operationName, caller, current);
-          const input = { ...data, ...(await this.#rules.resolveNeeds(e, operation.needs, current)) };
-          return this.callRule(name, operation.method, current, ctx(current, operationName, input));
+          const input = { ...data, ...(current ? await this.#rules.resolveNeeds(e, operation.needs, current) : {}) };
+          const context = ctx(current, operationName, input);
+          // The rules its design enforces (preconditions, code rules), on the record as it is, first.
+          if (current && operation.rules?.length) await this.checkRules(e, current, operation.rules, context);
+          return this.callRule(name, operation.method, current, context);
         }
         default: throw new Error(`Unsupported operation action: ${operation.action}`);
       }

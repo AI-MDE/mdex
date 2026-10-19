@@ -10,13 +10,14 @@ import path from "node:path";
 import type { Store, StoredRecord, HistoryEvent, PutOptions } from "./Store.ts";
 import { staleWrite } from "./Store.ts";
 
-type Snapshot = { type?: string; records?: Record<string, StoredRecord[]>; history?: Record<string, Record<string, HistoryEvent[]>> };
+type Snapshot = { type?: string; records?: Record<string, StoredRecord[]>; history?: Record<string, Record<string, HistoryEvent[]>>; documents?: Record<string, Record<string, StoredRecord>> };
 type Model = { entities: Map<string, { key?: string }> };
 
 export class JsonStore implements Store {
   private readonly keys: Map<string, string>;
   private data = new Map<string, Map<string, StoredRecord>>();
   private historyData = new Map<string, Map<string, HistoryEvent[]>>();
+  private documentData = new Map<string, Map<string, StoredRecord>>();
   // Whether the running code is inside a transaction, and the one before the next to run.
   private readonly inside = new AsyncLocalStorage<boolean>();
   private queue: Promise<unknown> = Promise.resolve();
@@ -61,6 +62,18 @@ export class JsonStore implements Store {
     byId.set(String(id), events);
   }
 
+  document(collection: string, id: string) {
+    const document = this.documentData.get(collection)?.get(String(id));
+    return document ? structuredClone(document) : undefined;
+  }
+
+  documents(collection: string) { return [...(this.documentData.get(collection)?.values() ?? [])].map((d) => structuredClone(d)); }
+
+  putDocument(collection: string, id: string, document: StoredRecord) {
+    const byId = this.documentData.get(collection) ?? this.documentData.set(collection, new Map()).get(collection)!;
+    byId.set(String(id), structuredClone(document));
+  }
+
   // A transaction keeps a copy of everything as it was; an error restores it. A nested transaction
   // is a savepoint: its own failure undoes its own changes even when an outer caller catches the
   // error and goes on (the seed skips a refused record). Only the outermost transaction persists,
@@ -93,10 +106,12 @@ export class JsonStore implements Store {
       type: "data",
       records: Object.fromEntries([...this.data].map(([name, records]) => [name, [...records.values()]])),
       history: Object.fromEntries([...this.historyData].map(([name, byId]) => [name, Object.fromEntries(byId)])),
+      documents: Object.fromEntries([...this.documentData].map(([collection, byId]) => [collection, Object.fromEntries(byId)])),
     });
   }
 
-  // Replaces each entity's records entirely (a rollback must not keep a record created since).
+  // Replaces each entity's records entirely, and the documents (a rollback must not keep a user
+  // created since). (a rollback must not keep a record created since).
   // Data for an entity the model no longer declares is skipped with a warning, not fatal.
   hydrate(snapshot: Snapshot) {
     for (const [name, records] of Object.entries(snapshot.records || {})) {
@@ -116,6 +131,7 @@ export class JsonStore implements Store {
       target.clear();
       for (const [id, events] of Object.entries(byId)) target.set(id, structuredClone(events));
     }
+    this.documentData = new Map(Object.entries(snapshot.documents || {}).map(([collection, byId]) => [collection, new Map(Object.entries(structuredClone(byId)))]));
   }
 
   // Written to a temporary file and renamed into place, so a crash mid-write never leaves a

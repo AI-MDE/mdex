@@ -4,9 +4,9 @@
   "description": "The MDE runtime and the applications that run on it, in one repository. Only packages/runtime (@ai-mde/runtime) is published.",
   "type": "module",
   "scripts": {
-    "install:all": "npm install --prefix packages/runtime && npm install --prefix apps/hr-prototypex/app",
-    "build": "npm run build --prefix packages/runtime",
-    "test": "npm test --prefix packages/runtime",
+    "install:all": "npm install --prefix packages/auth && npm install --prefix packages/runtime && npm install --prefix apps/hr-prototypex/app",
+    "build": "npm run build --prefix packages/auth && npm run build --prefix packages/runtime",
+    "test": "npm test --prefix packages/auth && npm test --prefix packages/runtime",
     "scenarios": "node packages/runtime/dist/testing-cli.js apps/hr-prototypex",
     "publish:runtime": "npm publish ./packages/runtime --access public"
   }

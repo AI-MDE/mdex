@@ -220,6 +220,9 @@ function entityFrom(name: string, e: any, capability: string, rules: Map<string,
     else {
       const split = Object.keys(transitions).filter((t) => t === op || (t.startsWith(op) && /^[A-Z]/.test(t.slice(op.length))));
       for (const t of split) { operations[t] = { action: "transition", transition: t, ...designed(o) }; if (pre.length) transitions[t].rules = pre; }
+      // Neither CRUD nor a transition: a custom operation, carried out by the Entity Class's method
+      // of the same name (method/metamodel/design/entity-class.md), which the loader requires.
+      if (!split.length) operations[op] = { action: "method", method: op, ...designed(o), ...withRules, ...(o.inputs ? { inputs: o.inputs } : {}) };
     }
   }
   for (const t of Object.keys(transitions)) operations[t] ??= { action: "transition", transition: t };

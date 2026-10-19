@@ -59,7 +59,7 @@ const fresh = (file: string) => `${pathToFileURL(file).href}?v=${fs.statSync(fil
 const isClass = (value: unknown) => typeof value === "function" && typeof (value as { prototype?: { create?: unknown } }).prototype?.create === "function";
 const methodsOf = (entityClass: unknown) => (isClass(entityClass) ? (entityClass as { prototype: Record<string, unknown> }).prototype : entityClass) as Record<string, unknown> | undefined;
 
-/** Loads each entity's Entity Class (from the application's module, else its own file), and checks that every function a rule names is there. */
+/** Loads each entity's Entity Class (from the application's module, else its own file), and checks that every function a rule or a custom operation names is there. */
 async function loadEntityClasses(model: ApplicationModel, dir: string, appFile?: string) {
   const problems: string[] = [];
   if (appFile) {
@@ -88,6 +88,14 @@ async function loadEntityClasses(model: ApplicationModel, dir: string, appFile?:
     if (rule.kind !== "code" || !rule.method) continue;
     const entityClass = methodsOf(model.entities.entityClasses.get(rule.entity));
     if (typeof entityClass?.[rule.method] !== "function") problems.push(`the rule ${rule.id} names ${rule.entity}.${rule.method}, which ${entityClass ? `${rule.entity}'s Entity Class does not export` : `has no Entity Class (give it in app/backend/app.ts's entityClasses)`}`);
+  }
+  // Each custom operation (neither CRUD nor a transition) is its Entity Class's method of the same name.
+  for (const entity of model.entities.values()) {
+    for (const [name, operation] of Object.entries(entity.operations || {})) {
+      if (operation.action !== "method") continue;
+      const entityClass = methodsOf(model.entities.entityClasses.get(entity.name));
+      if (typeof entityClass?.[operation.method] !== "function") problems.push(`the operation ${entity.name}.${name} is neither CRUD nor a transition, so it is ${entity.name}'s Entity Class's method ${operation.method}(record, ctx), which ${entityClass ? "it does not have" : `has no Entity Class (give it in app/backend/app.ts's entityClasses)`}`);
+    }
   }
   if (problems.length) throw new ModelError(problems);
 }

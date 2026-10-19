@@ -14,6 +14,7 @@ import { OptimisticConcurrencyFeature } from "./OptimisticConcurrencyFeature.ts"
 import { SoftDeleteFeature } from "./SoftDeleteFeature.ts";
 import { ImmutableRecordFeature } from "./ImmutableRecordFeature.ts";
 import { UniqueFeature } from "./UniqueFeature.ts";
+import { UserAccountFeature } from "./UserAccountFeature.ts";
 
 export const REALIZED_BY_ENGINE = new Set([
   "state-machine", "aggregate-transaction", "role-based-access", "standard-errors", "partial-update",
@@ -26,7 +27,7 @@ type Config = boolean | { enabled?: boolean; [key: string]: unknown };
 
 export class FeatureRegistry {
   features: Map<string, Feature>;
-  constructor(features: Feature[] = [new AuditFeature(), new OptimisticConcurrencyFeature(), new SoftDeleteFeature(), new ImmutableRecordFeature(), new UniqueFeature()]) {
+  constructor(features: Feature[] = [new AuditFeature(), new OptimisticConcurrencyFeature(), new SoftDeleteFeature(), new ImmutableRecordFeature(), new UniqueFeature(), new UserAccountFeature()]) {
     this.features = new Map(features.map((feature) => [feature.name, feature]));
   }
 

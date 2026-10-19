@@ -2,7 +2,7 @@
 // application's records (see Engine.ts), the base Entity Class it runs each entity's work on
 // (../entity/), and the seed loader built on it.
 export { Engine, createEngine } from "./Engine.ts";
-export { SYSTEM, principalOf } from "./Caller.ts";
+export { SYSTEM, SYSTEM_PRINCIPAL, ANONYMOUS, principalOf } from "./Caller.ts";
 export type { Caller } from "./Caller.ts";
 export { RuntimeError } from "./errors.ts";
 export { authorizationDecision } from "./authorization.ts";

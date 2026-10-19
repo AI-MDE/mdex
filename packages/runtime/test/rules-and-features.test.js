@@ -254,7 +254,7 @@ test("entity classes: a class extending EntityClass runs the lifecycle in order;
 
   // Two operations in one transaction: the hooks run once, over both changes.
   globalThis.lifecycle.length = 0;
-  await engine.transaction({ actor: "System", bypass: true }, async (tx) => {
+  await engine.transaction({ principal: { id: "System", name: "System", roles: [] }, bypass: true }, async (tx) => {
     await tx.run("Assignment", "create", { data: { assigns: person.id, share: 10 } });
     await tx.run("Assignment", "create", { data: { assigns: person.id, share: 15 } });
   });
@@ -262,7 +262,7 @@ test("entity classes: a class extending EntityClass runs the lifecycle in order;
 
   // A refusal in beforeCommit rolls the whole transaction back.
   globalThis.lifecycle.length = 0;
-  await assert.rejects(engine.transaction({ actor: "System", bypass: true }, async (tx) => {
+  await assert.rejects(engine.transaction({ principal: { id: "System", name: "System", roles: [] }, bypass: true }, async (tx) => {
     await tx.run("Assignment", "create", { data: { assigns: person.id, share: 1 } });
     await tx.run("Assignment", "create", { data: { assigns: person.id, share: 13 } });
   }), (e) => e.status === 422 && e.code === "business-rule" && /Not 13/.test(e.message));
@@ -280,4 +280,39 @@ export default class Person extends EntityClass { async beforeCreate(record, ctx
   const { engine } = await engineFor(specs);
   await assert.rejects(engine.run("Person", "create", { data: ada }), /Person\.beforeCreate does not call super\.beforeCreate/);
   assert.deepEqual(await engine.list("Person", undefined, { bypass: true }), [], "nothing was written");
+});
+
+// A custom operation: neither CRUD nor a transition, carried out by the Entity Class's method of the
+// same name (method/metamodel/design/entity-class.md).
+function withPromote(json, enforces = []) {
+  json.entities.Person.operations.promote = { title: "Promote", inputs: ["name"], outputs: "record", enforces };
+  return json;
+}
+const PERSON_CLASS = (body) => `
+import { EntityClass } from "${BASE}";
+export default class Person extends EntityClass {
+${body}
+}`;
+
+test("custom operations: the Entity Class's method of the same name, its changes through ctx.tx.run in one transaction", async () => {
+  const specs = app(withPromote(design()));
+  fs.writeFileSync(path.join(path.dirname(specs), "app", "classes", "Person.mjs"), PERSON_CLASS(`
+  async promote(record, ctx) {
+    await ctx.tx.run("Person", "update", { id: record.id, data: { name: ctx.input.name } });
+    return ctx.tx.run("Assignment", "create", { data: { assigns: record.id, share: 101 } });   // over capacity: refused
+  }`));
+  const { model, engine } = await engineFor(specs);
+  assert.deepEqual(model.entities.get("Person").operations.promote.action, "method");
+  const person = await engine.run("Person", "create", { data: ada });
+  await refused(engine.run("Person", "promote", { id: person.id, name: "Ada, Lead" }), 422, "business-rule", "within-capacity");
+  assert.equal((await engine.get("Person", person.id, { bypass: true })).name, ada.name, "the refused step undid the whole operation");
+  await assert.rejects(engine.run("Person", "promote", { id: "nobody", name: "x" }), (e) => e.status === 404);
+});
+
+test("custom operations: a missing method stops the model from loading, naming the operation", async () => {
+  const specs = app(withPromote(design()));
+  fs.writeFileSync(path.join(path.dirname(specs), "app", "classes", "Person.mjs"), PERSON_CLASS(""));
+  await assert.rejects(loadApplication(specs), (e) => e instanceof ModelError && /Person\.promote is neither CRUD nor a transition, so it is Person's Entity Class's method promote\(record, ctx\), which it does not have/.test(e.message));
+  const none = app(withPromote(design()));
+  await assert.rejects(loadApplication(none), (e) => e instanceof ModelError && /Person\.promote .* has no Entity Class/.test(e.message));
 });

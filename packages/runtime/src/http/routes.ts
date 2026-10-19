@@ -1,7 +1,9 @@
 // The runtime's HTTP API: a thin layer over the engine (../engine/Engine.ts). It reads the request,
-// names the caller (actor, role, the development bypass), calls one engine function, and answers
-// with its result or its refusal's status. Every rule lives in the engine; nothing here decides.
+// asks who the caller is (../auth/RuntimeAuth.ts: the principal, the development bypass), calls one
+// engine function, and answers with its result or its refusal's status. Every rule lives in the
+// engine; nothing here decides.
 //
+//   /auth/…                                         login, logout, me, the users (@ai-mde/auth)
 //   GET    /model, /use-cases, /capabilities         the model
 //   GET    /api/<Entity>[?attr=value]                records, each with _labels for its references
 //   GET    /api/<Entity>/<id>                        one record, with _labels
@@ -16,6 +18,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Engine } from "../engine/Engine.ts";
 import type { Caller } from "../engine/Caller.ts";
 import { RuntimeError } from "../engine/errors.ts";
+import { RuntimeAuth } from "../auth/RuntimeAuth.ts";
 import { withCorrelationId, logLine } from "../services/logging.js";
 
 export const MAX_BODY_BYTES = 1024 * 1024;
@@ -26,6 +29,8 @@ type Ctx = {
   entityFromPath(segment: string): string | undefined;
   modelObject(): unknown;
   capabilities?: () => unknown;
+  /** Who is calling; none: the caller names its role (AUTH_MODE=none), as an embedding Workbench serves it. */
+  auth?: RuntimeAuth;
   accessLogFile?: string;
   /** The runtime's own log, written whether or not the Workbench's access log is on; its lines go there alone. */
   runtimeLogFile?: string;
@@ -65,16 +70,6 @@ export function readBody(req: IncomingMessage, limit = MAX_BODY_BYTES): Promise<
   });
 }
 
-// The caller, from the request. The development bypass header comes only from the Workbench's own
-// pages: the CORS response does not allow it, so a cross-origin page cannot send it.
-function callerOf(req: IncomingMessage): Caller {
-  return {
-    actor: String(req.headers["x-actor"] || "") || undefined,
-    role: String(req.headers["x-role"] || "").trim(),
-    bypass: req.headers["x-mde-bypass-authorization"] === "1",
-  };
-}
-
 const decode = (segment: string | undefined) => (segment === undefined ? undefined : decodeURIComponent(segment));
 
 /**
@@ -82,7 +77,14 @@ const decode = (segment: string | undefined) => (segment === undefined ? undefin
  * routes, composed in without the runtime depending on the Workbench.
  */
 export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
-  const { engine, entityFromPath, modelObject, capabilities = () => [] } = ctx;
+  const { engine, entityFromPath, modelObject, capabilities = () => [], auth = RuntimeAuth.none() } = ctx;
+
+  // The caller, from the request; a request about records with no one logged in is refused.
+  const callerOf = async (req: IncomingMessage): Promise<Caller> => {
+    const caller = await auth.callerOf(req);
+    if (!caller) throw new HttpRefusal(401, "Log in to continue.");
+    return caller;
+  };
 
   const entityOr404 = (segment: string | undefined) => {
     const name = segment ? entityFromPath(segment) : undefined; // entityFromPath decodes it
@@ -103,7 +105,7 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
   async function crud(req: IncomingMessage, res: ServerResponse, url: URL, segments: string[]) {
     const [, entitySegment, idSegment, extra] = segments;
     if (extra !== undefined) return send(res, 404, { error: "Not found" });
-    const name = entityOr404(entitySegment), id = decode(idSegment), caller = callerOf(req);
+    const name = entityOr404(entitySegment), id = decode(idSegment), caller = await callerOf(req);
     switch (req.method) {
       case "GET": {
         if (id === undefined) {
@@ -133,6 +135,7 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
 
   async function route(req: IncomingMessage, res: ServerResponse) {
     if (designRoutes && await designRoutes(req, res)) return;
+    if (await auth.handle(req, res)) return;
     const url = new URL(req.url || "/", "http://localhost");
     const segments = url.pathname.split("/").slice(1);
     const get = req.method === "GET";
@@ -140,10 +143,10 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
     if (get && url.pathname === "/capabilities") return send(res, 200, capabilities());
     if (get && url.pathname === "/use-cases") return send(res, 200, Object.fromEntries(engine.useCases));
     if (req.method === "POST" && segments[0] === "use-cases" && segments.length === 3 && segments[2] === "run") {
-      return send(res, 200, await engine.runUseCase(decodeURIComponent(segments[1]), await readBody(req), callerOf(req)));
+      return send(res, 200, await engine.runUseCase(decodeURIComponent(segments[1]), await readBody(req), await callerOf(req)));
     }
     if (get && segments[0] === "history" && segments.length === 3) {
-      return send(res, 200, await engine.history(entityOr404(segments[1]), decodeURIComponent(segments[2]), callerOf(req)));
+      return send(res, 200, await engine.history(entityOr404(segments[1]), decodeURIComponent(segments[2]), await callerOf(req)));
     }
     if (segments[0] === "api") return crud(req, res, url, segments);
     return send(res, 404, { error: "Not found" });

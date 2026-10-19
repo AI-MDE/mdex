@@ -1,5 +1,5 @@
-// The entity's Authorization table (operation × role → Yes / No / Conditional), decided for one
-// request's role. Roles match the table whatever their case: a table headed "Dispatcher" grants
+// The entity's Authorization table (operation × role → Yes / No / Conditional), decided for the
+// roles a request's principal holds. Roles match the table whatever their case: a table headed "Dispatcher" grants
 // a request that names "dispatcher".
 import { conditionHolds } from "../meta/conditions.ts";
 import { forbidden } from "./errors.ts";
@@ -24,11 +24,23 @@ function conditionalRuleHolds(entity: Entity, ruleName: string, record: Record<s
   });
 }
 
-/** Whether `role` may run `operationName` on `entity` (for `record`, when the grant is conditional), and why. */
-export function authorizationDecision(entity: Entity, operationName: string, role: string, record?: Record<string, unknown>) {
+type Decision = { allowed: boolean; reason: string };
+
+/**
+ * Whether a caller holding `roles` (one role, or every role a user holds) may run `operationName` on
+ * `entity` (for `record`, when the grant is conditional), and why. One role granting is enough;
+ * when none does, the reason is the first role's.
+ */
+export function authorizationDecision(entity: Entity, operationName: string, roles: string | string[], record?: Record<string, unknown>): Decision {
   const byRole = entity.authorization?.[operationName];
   if (!byRole) return { allowed: true, reason: "No authorization policy is declared." };
-  if (!role) return { allowed: false, reason: `A role is required for ${entity.name}.${operationName}.` };
+  const held = (Array.isArray(roles) ? roles : [roles]).map((r) => String(r ?? "").trim()).filter(Boolean);
+  if (!held.length) return { allowed: false, reason: `A role is required for ${entity.name}.${operationName}.` };
+  const decisions = held.map((role) => roleDecision(entity, operationName, byRole, role, record));
+  return decisions.find((d) => d.allowed) ?? decisions[0];
+}
+
+function roleDecision(entity: Entity, operationName: string, byRole: Record<string, Grant>, role: string, record?: Record<string, unknown>): Decision {
   const grant = grantFor(byRole, role);
   if (grant === "Yes") return { allowed: true, reason: "Explicitly allowed." };
   if (grant === "No" || grant == null) return { allowed: false, reason: `${role} is not allowed to run ${entity.name}.${operationName}.` };
@@ -41,8 +53,8 @@ export function authorizationDecision(entity: Entity, operationName: string, rol
 }
 
 /** Throws a 403 RuntimeError unless the decision allows it. */
-export function assertAuthorized(entity: Entity, operationName: string, role: string, record?: Record<string, unknown>) {
-  const decision = authorizationDecision(entity, operationName, role, record);
+export function assertAuthorized(entity: Entity, operationName: string, roles: string | string[], record?: Record<string, unknown>) {
+  const decision = authorizationDecision(entity, operationName, roles, record);
   if (!decision.allowed) throw forbidden(decision.reason);
   return decision;
 }

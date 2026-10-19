@@ -1,7 +1,7 @@
 import fs from "node:fs";
 
 // Loads seed records into the store. The runtime's own form is `{ "<Entity>": [ records ] }` with
-// an optional `$patch`. A seed written for an application's own backend usually differs, so the
+// an optional `$patch` (and `$users`, the users who are no record, which the server loads). A seed written for an application's own backend usually differs, so the
 // common variations are accepted rather than refused: notes (keys starting with "_", or values
 // that are not lists) are skipped; a key names its entity in any spelling ("Employee",
 // "employees", "leave_requests", "leave-requests"); a field may be written as the column the design
@@ -49,7 +49,8 @@ export async function loadSeed(engine, file) {
   const skipped = [], rejected = [];
   let loaded = 0;
   for (const [key, records] of Object.entries(seed)) {
-    if (key === "$patch" || key.startsWith("_") || !Array.isArray(records)) continue;
+    // `$patch` follows below; `$users` are the runtime's users, loaded by the server (http/server.ts).
+    if (key.startsWith("$") || key.startsWith("_") || !Array.isArray(records)) continue;
     const name = entityFor(key, names);
     if (!name) { skipped.push(key); continue; }
     const entity = engine.entities.get(name);

@@ -11,6 +11,7 @@ The MDE runtime and the applications that run on it, in one repository.
 
 - [The runtime and the application](docs/runtime-application-architecture.md): the proposal, with the Application as the seed object, components, the base EntityClass, the context, transactions, and how it realizes the lifecycle contract.
 - [Portable application lifecycle contract](docs/portable-application-lifecycle.md): what must happen at each lifecycle point, in what order, on any stack (MDEX, NestJS, …).
+- [Case work, ad-hoc and process](docs/case-work.md): cases, linked business records, assigned activities and comments as a runtime component an application enables; ad-hoc and BPMN modes; users.
 
 Only `packages/runtime` is published (`npm run publish:runtime`). The root package and the applications are private.
 

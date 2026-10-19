@@ -1,5 +1,5 @@
 // The handlers an entity's Features add at its lifecycle points
-// (docs/runtime-application-architecture.md, "Features: hooks the entity is given at load").
+// (docs/runtime-application-architecture.md, §8 "Features").
 import type { Context } from "./Context.ts";
 import type { Handler } from "./types.ts";
 import { LifecyclePoint } from "./LifecyclePoint.ts";

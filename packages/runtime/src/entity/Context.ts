@@ -1,5 +1,5 @@
 // What every Entity Class method, hook and Feature handler receives for one call: the context
-// (docs/runtime-application-architecture.md, "The context"). Nothing about a call is kept anywhere
+// (docs/runtime-application-architecture.md, §9 "The context and transactions"). Nothing about a call is kept anywhere
 // else: not on the Entity Class, not in a global.
 import type { Logger } from "../services/Logger.ts";
 import type { Rec, Principal, Expect } from "./types.ts";

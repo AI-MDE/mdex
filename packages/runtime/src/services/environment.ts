@@ -4,7 +4,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export const RUNTIME_SETTINGS = ["MDE_PERSISTENCE", "DATABASE_URL", "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD", "MDE_RUNTIME_PORT", "MDE_RUNTIME_URL", "MDE_LOG_LEVEL", "HOST"];
+export const RUNTIME_SETTINGS = ["MDE_PERSISTENCE", "DATABASE_URL", "DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD", "MDE_RUNTIME_PORT", "MDE_RUNTIME_URL", "MDE_LOG_LEVEL", "HOST",
+  "AUTH_MODE", "AUTH_SECRET", "AUTH_SESSION_HOURS", "AUTH_BYPASS", "AUTH_DEV_PASSWORD", "AUTH_ADMIN_ROLE", "AUTH_COOKIE_SECURE", "NODE_ENV"];
 
 /** A .env file's settings (`NAME=value`, quotes removed); none when there is no file. */
 export function readEnvFile(file: string): Record<string, string> {

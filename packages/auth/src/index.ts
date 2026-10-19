@@ -1,0 +1,30 @@
+// @ai-mde/auth: authentication and users, framework-neutral. Adapters: ./node (node:http, the MDE
+// runtime); NestJS next (docs/authentication.md).
+export { Auth } from "./Auth.ts";
+export type { AuthOptions } from "./Auth.ts";
+export { AuthSettings } from "./AuthSettings.ts";
+export { AuthMode } from "./AuthMode.ts";
+export type { AuthModeValue } from "./AuthMode.ts";
+export { AuthError } from "./AuthError.ts";
+export { User, normalizeEmail } from "./User.ts";
+export { UserStatus, isUserStatus } from "./UserStatus.ts";
+export type { UserStatusValue } from "./UserStatus.ts";
+export type { UserStore } from "./UserStore.ts";
+export { MemoryUserStore } from "./MemoryUserStore.ts";
+export { UserAccountMapping } from "./UserAccountMapping.ts";
+export type { UserAccountConfig } from "./UserAccountMapping.ts";
+export { UserProvisioner } from "./UserProvisioner.ts";
+export { UserSeed } from "./UserSeed.ts";
+export type { SeedUser } from "./UserSeed.ts";
+export { PasswordHasher } from "./PasswordHasher.ts";
+export { SessionCodec } from "./SessionCodec.ts";
+export { SessionCookie } from "./SessionCookie.ts";
+export { Principal } from "./Principal.ts";
+export type { PrincipalRecord } from "./Principal.ts";
+export type { Authenticator } from "./Authenticator.ts";
+export { SessionAuthenticator } from "./SessionAuthenticator.ts";
+export { NamedRoleAuthenticator } from "./NamedRoleAuthenticator.ts";
+export { LoginService } from "./LoginService.ts";
+export type { LoggedIn } from "./LoginService.ts";
+export { AuthEndpoints, AUTH_PREFIX } from "./AuthEndpoints.ts";
+export type { UserData, UserLink, UserProfile, AuthRequest, Session, SessionClaims, EndpointResult } from "./types.ts";

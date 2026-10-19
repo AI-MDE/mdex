@@ -2,10 +2,13 @@ import type { EntityDefinition } from "../meta/model-types.ts";
 import type { Context } from "./Context.ts";
 import type { Rec } from "./types.ts";
 import type { EntityClass } from "./EntityClass.ts";
+import type { UserProvisioner } from "@ai-mde/auth";
 
 /** What an Entity Class needs from the engine. */
 export interface EntityHost {
   readonly entities: Map<string, EntityDefinition>;
+  /** Keeps the users in step with the records that are people (the user-account Feature); none: no users are kept. */
+  readonly users?: UserProvisioner;
   readAll(entity: string): Promise<Rec[]>;
   readOne(entity: string, id: string): Promise<Rec | undefined>;
   entityClass(entity: string): EntityClass;

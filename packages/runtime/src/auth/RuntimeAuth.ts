@@ -2,8 +2,8 @@
 // whether the development bypass applies. It also answers the /auth routes (login, logout, me, the
 // users). The HTTP layer asks it for every request and hands the engine what it gives.
 //
-//   AUTH_MODE=none   the caller names its actor and role (x-actor, x-role), trusted as sent; the
-//                    bypass header `x-mde-bypass-authorization: 1` is honoured, as before users.
+//   AUTH_MODE=none   the caller names its actor and role (x-actor, x-role), trusted as sent;
+//                    no predictable authorization-bypass token is accepted.
 //   AUTH_MODE=local  the session (cookie or bearer token) gives the principal; none is null (401).
 //                    The bypass is honoured only with the Workbench's token, the one the runtime
 //                    wrote at start (server.ts), never with a value any caller may send.
@@ -56,6 +56,7 @@ export class RuntimeAuth {
     const given = header(req, BYPASS_HEADER);
     if (!given) return false;
     if (this.#workbenchToken && sameText(given, this.#workbenchToken)) return true;
-    return !this.local && given === "1";
+    // Never allow a client-selected constant to disable authorization, including in no-login mode.
+    return false;
   }
 }

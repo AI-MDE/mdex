@@ -22,7 +22,7 @@ import { Auth, AuthSettings } from "@ai-mde/auth";
 import { Container } from "./Container.ts";
 import { Config } from "./Config.ts";
 import { Logger } from "../services/Logger.ts";
-import { setLogLevel, configureLogFile, createLogSink } from "../services/logging.js";
+import { createLogSink } from "../services/logging.js";
 import { loadApplication, appModuleFile, type LoadedApplication } from "../meta/load.ts";
 import { createStore } from "../store/index.ts";
 import type { Store } from "../store/Store.ts";
@@ -189,8 +189,6 @@ export class Application implements TransactionObserver {
     c.provide(Component.Config, () => new Config(project, this.options));
     c.provide(Component.Log, async (c) => {
       const config = await c.get<Config>(Component.Config);
-      setLogLevel(config.logLevel);
-      configureLogFile(config.folders.logFile);
       return new Logger("app", undefined, createLogSink(config.folders.logFile, config.logLevel));
     });
     c.provide(Component.Model, async (c) => {

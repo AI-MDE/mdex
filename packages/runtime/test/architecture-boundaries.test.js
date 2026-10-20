@@ -144,3 +144,17 @@ test("core data contracts do not import execution-layer error implementations", 
     assert.ok(source.includes('from "../contracts/errors.ts"'), relative);
   }
 });
+
+test("entity override cannot skip the mandatory base lifecycle", async () => {
+  const { EntityClass } = await import("../src/entity/EntityClass.ts");
+  const { DefaultEntityClassFactory } = await import("../src/entity/EntityClassFactory.ts");
+  class UnsafeEntity extends EntityClass {
+    async create() { return { id: "unsafe" }; }
+  }
+  const entities = new Map([["Unsafe", { name: "Unsafe", key: "id", attributes: { id: { type: "uuid" } }, features: {} }]]);
+  entities.entityClasses = new Map([["Unsafe", UnsafeEntity]]);
+  const factory = new DefaultEntityClassFactory();
+  const host = { entities };
+  const classes = factory.create(host, entities, new FeatureRegistry([]));
+  await assert.rejects(classes.get("Unsafe").create({}, {}), /bypassed the mandatory/);
+});

@@ -68,3 +68,16 @@ export function logLine(layer, message, level = "info") {
   const file = store?.logFile ?? defaultLogFile;
   write(file, `${new Date().toISOString()} [${correlationId}] ${level.toUpperCase()} ${layer} ${message}`);
 }
+
+// An application-scoped logging destination. Unlike the legacy defaults, this
+// cannot be redirected when another Application starts in the same process.
+export function createLogSink(file, levelName = "info") {
+  const level = String(levelName).toLowerCase();
+  if (!(level in LEVELS)) throw new Error(`Unknown log level: ${levelName}`);
+  const maximum = LEVELS[level];
+  return (component, message, severity = "info") => {
+    if (LEVELS[severity] > maximum) return;
+    const id = currentCorrelationId() || "-";
+    write(file, `${new Date().toISOString()} [${id}] ${severity.toUpperCase()} ${component} ${message}`);
+  };
+}

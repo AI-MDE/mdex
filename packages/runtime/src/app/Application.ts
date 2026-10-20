@@ -32,7 +32,7 @@ import { SYSTEM, SYSTEM_PRINCIPAL } from "../engine/Caller.ts";
 import type { Authorizer } from "../engine/Authorizer.ts";
 import { GrantAuthorizer } from "../engine/GrantAuthorizer.ts";
 import type { TransactionObserver } from "../engine/TransactionObserver.ts";
-import { FeatureRegistry, featureRegistry } from "../features/FeatureRegistry.ts";
+import { FeatureRegistry } from "../features/FeatureRegistry.ts";
 import type { Context } from "../entity/Context.ts";
 import type { Principal, TransactionData } from "../entity/types.ts";
 import { RuntimeAuth } from "../auth/RuntimeAuth.ts";
@@ -175,7 +175,7 @@ export class Application implements TransactionObserver {
       const settings = AuthSettings.fromEnvironment(config.environment, { usersMapped: UserAccountMappings.all(model.entities).length > 0 });
       return new Auth({ settings, users: await c.get<RuntimeUserStore>(Component.Users), knownRoles: () => [...model.roles.keys()] });
     });
-    c.provide(Component.Features, () => featureRegistry);
+    c.provide(Component.Features, () => new FeatureRegistry());
     c.provide(Component.Authorizer, async (c) => new GrantAuthorizer((await c.get<LoadedApplication>(Component.Model)).entities));
     c.provide(Component.Events, async (c) => {
       const [config, model] = [await c.get<Config>(Component.Config), await c.get<LoadedApplication>(Component.Model)];

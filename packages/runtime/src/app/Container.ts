@@ -18,6 +18,7 @@ export type AdapterPlugin<T = unknown> = {
 export class Container {
   readonly #providers = new Map<string, Provider>();
   readonly #plugins = new Map<string, AdapterPlugin>();
+  readonly #chosenPlugins = new Map<string, string>();
   readonly #made = new Map<string, Promise<unknown>>();
   readonly #values = new Map<string, unknown>();
   readonly #resolution = new AsyncLocalStorage<string[]>();
@@ -34,7 +35,17 @@ export class Container {
     if (!plugin.id || !plugin.capability || plugin.apiVersion !== 1) throw new Error("Invalid adapter plugin contract");
     if (this.#plugins.has(plugin.id)) throw new Error(`Duplicate adapter plugin: ${plugin.id}`);
     this.#plugins.set(plugin.id, plugin as AdapterPlugin);
-    this.provide(plugin.capability, plugin.create);
+    // The first provider is the default; other adapters stay registered until selected.
+    if (!this.#chosenPlugins.has(plugin.capability)) this.selectPlugin(plugin.capability, plugin.id);
+    return this;
+  }
+
+  /** Choose a registered adapter before its capability has been constructed. */
+  selectPlugin(capability: string, id: string): this {
+    const plugin = this.#plugins.get(id);
+    if (!plugin || plugin.capability !== capability) throw new Error(`No adapter plugin ${id} for ${capability}`);
+    this.provide(capability, plugin.create);
+    this.#chosenPlugins.set(capability, id);
     return this;
   }
 

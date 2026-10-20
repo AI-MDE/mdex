@@ -42,6 +42,8 @@ import { UserAccountReconciler } from "../auth/UserAccountReconciler.ts";
 import { HttpApi } from "../http/HttpApi.ts";
 import { BusinessEvents } from "../events/BusinessEvents.ts";
 import { StoreEventOutbox } from "../events/StoreEventOutbox.ts";
+import { HandlerConsumer } from "../events/HandlerConsumer.ts";
+import { WebhookConsumer } from "../events/WebhookConsumer.ts";
 import type { EventOutbox } from "../events/EventOutbox.ts";
 import type { Consumer } from "../events/Consumer.ts";
 
@@ -182,7 +184,10 @@ export class Application implements TransactionObserver {
     c.provide(Component.Authorizer, async (c) => new GrantAuthorizer((await c.get<LoadedApplication>(Component.Model)).entities));
     // Replace either capability in configure(c), without replacing the event framework itself.
     c.provide(Component.EventOutbox, async (c) => new StoreEventOutbox(await c.get<Store>(Component.Store)));
-    c.provide(Component.EventConsumers, () => [] as Consumer[]);
+    c.provide(Component.EventConsumers, async (c) => {
+      const config = await c.get<Config>(Component.Config);
+      return [new HandlerConsumer(this), new WebhookConsumer({ setting: (key) => config.get(key) })] as Consumer[];
+    });
     c.provide(Component.Events, async (c) => {
       const [config, model] = [await c.get<Config>(Component.Config), await c.get<LoadedApplication>(Component.Model)];
       const log = new Logger("events");
@@ -194,7 +199,6 @@ export class Application implements TransactionObserver {
         source: path.basename(config.project),
         // A label is read when the occurrence is recorded, by the engine (made by then).
         labelOf: async (entity, id, record) => this.engine.businessLabel(entity, record ?? await this.store.get(entity, id)),
-        handlers: this, setting: (name) => config.get(name),
         dispatch: {
           // One sender per process: a lease names it, so two instances never deliver the same occurrence.
           sender: config.get("EVENT_SENDER_ID") || `${os.hostname()}:${process.pid}`,

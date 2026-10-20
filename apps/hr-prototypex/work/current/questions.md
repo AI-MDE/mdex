@@ -47,3 +47,9 @@ type: questions
 **Q:** Confirm 100% completeness for active employees; discussion, strengths and development documentation in the last 90 days for employees employed at least 90 days; assignment presence for current projects and starts in 1-7 / 8-30 days?
 **Answer:** Not supplied; these are prototype defaults for review, not approved HR or staffing policy.
 **Default:** Use the above thresholds and exact populations in the Role Specs. No historical trend, performance scoring, staffing-sufficiency or development-completion claim. Current shortfalls are Missed; future project gaps are At risk; empty populations show No applicable records.
+
+## Open: Adopt the Method's work-items Feature for ad-hoc case work?
+
+**Q:** Method 0.3.146-0.3.148 adds the optional Feature `work-items` (case work, renamed): a hierarchy of work items with typed assignments, links and immutable comments, realized by the runtime. Should the ad-hoc-work capability apply it in its overview's `## Features`, replacing the application's own Case, CaseObject, Activity and ActivityComment?
+**Answer:** Not supplied.
+**Default:** Keep the application's own ad-hoc-work entities and Entity Classes as they are. Adopting `work-items` changes the capability's requirements, design (contributed entities with `provider`), storage (`wi_` tables), data and pages, so it is the user's choice, not an update step.

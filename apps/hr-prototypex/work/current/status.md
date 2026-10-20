@@ -255,3 +255,17 @@ Current verification passed its cached build, fresh isolated HTTP case-work test
 Method reconciled to 0.3.141. All six changes are reviewed, with remaining application conformity gaps explicitly recorded. Goal, Strategy, selected Targets and business policy are unchanged. No full Evidence Package, audit, release, acceptance or manual completion/verification stamps were produced.
 
 Targeted follow-up: mde verify --target prototype rebuilt successfully and passed all five fresh UI tests; its API/scenario counts were retained from the current run. mde verify --target ui-design also ran. Both verdicts remain Partial with the recorded repeated findings. git diff --check passed. No regression failure remains in these runs.
+
+## Method reconciliation - 0.3.148
+
+Requested 2026-10-19. `mde update-app` reports Already up to date: commit 9093314 had already installed the Method (0.3.141 -> 0.3.148), and this run had no files to merge. The tools are 0.3.216. Read the seven entries after the last reconciled version, 0.3.141, with `mde changes`.
+
+- 0.3.142, custom operations: no design declares an operation other than create, read, update, delete or a transition, so no Entity Class method is needed. The working tree's Entity Classes now extend the runtime's `EntityClass`: ProjectAssignment, ClientContact (new), Case, CaseObject, Activity and ActivityComment, registered in `app/backend/app.ts`. The `code` rules in project-assignments name their methods (`clientProjectMatch`, `configuredContactRole`, `approvalRequired`). This was uncommitted work already in the tree; I verified it but did not write it.
+- 0.3.143, the Method review: the Specs already follow the layout (requirements, architecture, design; no `specs/technology/` or `specs/integrations/`). The Audit Trail and Optimistic Concurrency changes concern the persistence build Features, and those Targets are left out. Guided identity does not apply to the Prototype Strategy.
+- 0.3.144, the application as a class: optional. `app.ts` still exports only `entityClasses`, which runs as a plain Application. No Spec applies Own Records Only.
+- 0.3.145, business events: no requirement declares a Business Event and no capability reacts to one, so `events` and `subscriptions` stay empty.
+- 0.3.146-0.3.148, `work-items` and `comments`: no capability applies them, so nothing changes. The Method's `work-items` covers what ad-hoc-work does locally. Whether to adopt it is open in questions.md; the Goal, Strategy and Targets are unchanged.
+
+Verification: `mde verify --current` passed the build, 22 of 22 API tests, 5 of 5 browser tests and 22 of 22 scenarios. The formal verdict is still Partial for the known gaps: requirements diagrams 14 of 16 and ActivityComment.create used by no use case (F-009), and Checks still not run (F-002). The update added no new failure. No Target was stamped completed or verified by hand. No audit or full Evidence Package was produced.
+
+Method reconciled to 0.3.148.

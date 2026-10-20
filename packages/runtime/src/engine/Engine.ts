@@ -62,7 +62,7 @@ export class Engine implements EntityHost {
   readonly observer?: TransactionObserver;
   /** Records each transaction's business events as it commits; none: the design declares none. */
   readonly events?: BusinessEventSink;
-  readonly log = new Logger("engine");
+  readonly log: Logger;
   readonly #rules: RuleBook;
   readonly #classes = new Map<string, EntityClass>();
   readonly #open = new AsyncLocalStorage<Transaction>();
@@ -70,13 +70,14 @@ export class Engine implements EntityHost {
   /** Whether a principal may link a record to a user who already exists (the user-account Feature). */
   readonly linksUsers: (principal: Principal) => boolean;
 
-  constructor({ entities, useCases = new Map(), store, features = new FeatureRegistry(), users, authorizer, observer, events, linksUsers }: {
+  constructor({ entities, useCases = new Map(), store, features = new FeatureRegistry(), users, authorizer, observer, events, linksUsers, log = new Logger("engine") }: {
     entities: EntityMap; useCases?: Map<string, UseCase>; store: Store; features?: FeatureRegistry; users?: UserProvisioner;
-    authorizer?: Authorizer; observer?: TransactionObserver; events?: BusinessEventSink;
+    authorizer?: Authorizer; observer?: TransactionObserver; events?: BusinessEventSink; log?: Logger;
     /** Who may link a record that is a person to a user who already exists (and so give that user the record's roles): the system, and the user administrator. */
     linksUsers?: (principal: Principal) => boolean;
   }) {
     this.entities = entities;
+    this.log = log;
     this.useCases = useCases;
     this.store = store;
     this.features = features;

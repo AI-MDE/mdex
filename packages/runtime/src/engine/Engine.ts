@@ -26,7 +26,7 @@ import { Transaction } from "../entity/Transaction.ts";
 import { TransactionOperation } from "../entity/TransactionOperation.ts";
 import type { Principal, OperationAction } from "../entity/types.ts";
 import { EntityClass } from "../entity/EntityClass.ts";
-import { FunctionModuleEntityClass } from "../entity/FunctionModuleEntityClass.ts";
+import { DefaultEntityClassFactory, type EntityClassFactory } from "../entity/EntityClassFactory.ts";
 import { ContributedClasses } from "../work/ContributedClasses.ts";
 import type { EntityHost } from "../entity/EntityHost.ts";
 import type { UserProvisioner } from "@ai-mde/auth";
@@ -64,15 +64,15 @@ export class Engine implements EntityHost {
   readonly events?: BusinessEventSink;
   readonly log: Logger;
   readonly #rules: RuleBook;
-  readonly #classes = new Map<string, EntityClass>();
+  readonly #classes: Map<string, EntityClass>;
   readonly #open = new AsyncLocalStorage<Transaction>();
 
   /** Whether a principal may link a record to a user who already exists (the user-account Feature). */
   readonly linksUsers: (principal: Principal) => boolean;
 
-  constructor({ entities, useCases = new Map(), store, features = new FeatureRegistry(), users, authorizer, observer, events, linksUsers, log = new Logger("engine") }: {
+  constructor({ entities, useCases = new Map(), store, features = new FeatureRegistry(), users, authorizer, observer, events, linksUsers, log = new Logger("engine"), entityFactory = new DefaultEntityClassFactory() }: {
     entities: EntityMap; useCases?: Map<string, UseCase>; store: Store; features?: FeatureRegistry; users?: UserProvisioner;
-    authorizer?: Authorizer; observer?: TransactionObserver; events?: BusinessEventSink; log?: Logger;
+    authorizer?: Authorizer; observer?: TransactionObserver; events?: BusinessEventSink; log?: Logger; entityFactory?: EntityClassFactory;
     /** Who may link a record that is a person to a user who already exists (and so give that user the record's roles): the system, and the user administrator. */
     linksUsers?: (principal: Principal) => boolean;
   }) {
@@ -87,27 +87,11 @@ export class Engine implements EntityHost {
     this.events = events;
     this.linksUsers = linksUsers ?? ((principal) => principal.id === SYSTEM.principal!.id);
     this.#rules = new RuleBook({ entities, readAll: (n) => this.readAll(n), find: (n, w) => this.readWhere(n, w), callRule: (n, m, r, c) => this.callRule(n, m, r, c) });
-    this.#loadEntityClasses();
-  }
-
-  // ---- the entity loader ----
-
-  /** One Entity Class per entity (the application's for it, else the base), given its Features' handlers. */
-  #loadEntityClasses() {
-    const supplied = (this.entities as EntityMap & { entityClasses?: Map<string, unknown> }).entityClasses ?? new Map();
-    for (const definition of this.entities.values()) {
-      const given = supplied.get(definition.name);
-      // A concept a Feature contributes (a work item) is the runtime's class for it, or the application's extending it.
-      const provided = ContributedClasses.classFor(definition);
-      const entityClass = EntityClass.isEntityClass(given) ? new given(this, definition)
-        : given && typeof given === "object" ? new FunctionModuleEntityClass(this, definition, given as Record<string, unknown>)
-        : provided ? new provided(this, definition)
-        : new EntityClass(this, definition);
-      this.features.install(entityClass);
-      this.#classes.set(definition.name, entityClass);
-    }
+    this.#classes = entityFactory.create(this, entities, features);
     ContributedClasses.install(this);
   }
+
+  // ---- entity implementations, assembled by the injected factory ----
 
   entityClass(name: string): EntityClass {
     const entityClass = this.#classes.get(name);

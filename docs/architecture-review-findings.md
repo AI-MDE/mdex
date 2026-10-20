@@ -48,6 +48,24 @@ This follow-on batch was committed on `main`:
 
 ---
 
+## Extended implementation batch — 2026-10-20
+
+The following changes were committed to `main` after the earlier batches:
+
+- **Plugin selection and disposal:** `Container` now registers multiple adapters by ID and capability, selects one explicitly via `selectPlugin(capability, id)`, and disposes instantiated providers in reverse resolution order while continuing after individual failures. `Application` reads optional `MDE_ADAPTERS` JSON mappings at startup after application plugin registration and before component resolution, and disposes additional adapters on shutdown.
+- **Entity construction:** `EntityClassFactory` is an injectable, core-owned interface; `DefaultEntityClassFactory` carries entity/Feature implementation assembly. The engine delegates entity construction, and the application binds a replaceable factory component.
+- **Logging:** `Logger` accepts a sink, derived context loggers preserve it, and the application injects scoped loggers into its engine and event dispatcher. HTTP request logging carries the application's own log-level; `Application` no longer sets process-global logging defaults at startup. Legacy standalone logging remains for backward compatibility.
+- **Security:** Development-only `AUTH_MODE=none` refuses non-loopback host binding. Nested transactions additionally compare owned-record scope, not just principal ID, role names and bypass mode.
+- **Initialization:** Events/subscriptions prepare before the HTTP listener accepts requests; startup-failure cleanup and shutdown now include registered adapters.
+- **Optional process-engine port:** Introduced vendor-neutral `ProcessEngine` type contract and reserved `Component.ProcessEngine` for an injected adapter, without importing a BPMN vendor into core.
+- **Validation infrastructure:** Added `.github/workflows/architecture-ci.yml` to run `npm ci`, build and tests on pushes to `main` and pull requests. Added regression checks for DI resolution, plugin selection/disposal, scoped loggers, factory injection, transaction ownership and bypass behavior.
+
+**Verification status:** Source changes and test definitions were committed using GitHub. A successful build/test execution was **not observed**: the current environment cannot clone/run the project locally and the available GitHub checks endpoint returned no statuses for inspected commits. Until CI succeeds, this is a submitted code batch rather than a verified release.
+
+**Not yet a full process integration:** The `ProcessEngine` port is an interface; no concrete BPMN Server adapter, process-state persistence integration, or end-to-end workflow scenarios have been built in this review. Remaining architecture-level work includes making mandatory EntityClass lifecycle orchestration non-overridable, full adapter-specific conformance suites, and verifying default/store customization with actual applications. Avoid describing these as completed.
+
+---
+
 ## Executive conclusion
 
 The current main branch has made meaningful progress beyond the earlier review: `Application` and `Container` now exist, `Authorizer` and `Store` contracts exist, authentication is in a separate `@ai-mde/auth` package with Node/Nest adapters, business events have outbox/consumer abstractions, and cross-entity creates from `EntityClass.custom` now use `ctx.tx.run`. **Preserve these improvements.** The remaining work is to make contract boundaries strict and plugin replacement reliable without multiplying abstractions.

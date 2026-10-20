@@ -27,6 +27,7 @@ import { loadApplication, appModuleFile, type LoadedApplication } from "../meta/
 import { createStore } from "../store/index.ts";
 import type { Store } from "../store/Store.ts";
 import { Engine } from "../engine/Engine.ts";
+import { DefaultEntityClassFactory, type EntityClassFactory } from "../entity/EntityClassFactory.ts";
 import { loadSeed } from "../engine/seed.js";
 import { SYSTEM, SYSTEM_PRINCIPAL } from "../engine/Caller.ts";
 import type { Authorizer } from "../engine/Authorizer.ts";
@@ -50,7 +51,7 @@ import type { Consumer } from "../events/Consumer.ts";
 /** The names the runtime's components are provided under. */
 export const Component = {
   Config: "config", Log: "log", Model: "model", Store: "store", Users: "users", Auth: "auth",
-  Features: "features", Authorizer: "authorizer", Events: "events", EventOutbox: "eventOutbox", EventConsumers: "eventConsumers", Engine: "engine", Authenticator: "authenticator", Api: "api",
+  Features: "features", EntityFactory: "entityFactory", Authorizer: "authorizer", Events: "events", EventOutbox: "eventOutbox", EventConsumers: "eventConsumers", Engine: "engine", Authenticator: "authenticator", Api: "api",
 } as const;
 
 export type ApplicationOptions = { project?: string; port?: number; host?: string; methodDir?: string; env?: Record<string, string | undefined> };
@@ -198,6 +199,7 @@ export class Application implements TransactionObserver {
       return new Auth({ settings, users: await c.get<RuntimeUserStore>(Component.Users), knownRoles: () => [...model.roles.keys()] });
     });
     c.provide(Component.Features, () => new FeatureRegistry());
+    c.provide(Component.EntityFactory, () => new DefaultEntityClassFactory());
     c.provide(Component.Authorizer, async (c) => new GrantAuthorizer((await c.get<LoadedApplication>(Component.Model)).entities));
     // Replace either capability in configure(c), without replacing the event framework itself.
     c.provide(Component.EventOutbox, async (c) => new StoreEventOutbox(await c.get<Store>(Component.Store)));
@@ -231,7 +233,7 @@ export class Application implements TransactionObserver {
       return new Engine({
         entities: model.entities, useCases: model.useCases, store: await c.get<Store>(Component.Store),
         features: await c.get<FeatureRegistry>(Component.Features), authorizer: await c.get<Authorizer>(Component.Authorizer),
-        log: new Logger("engine"),
+        log: new Logger("engine"), entityFactory: await c.get<EntityClassFactory>(Component.EntityFactory),
         users: auth.settings.local ? auth.provisioner : undefined, observer: this, events: events.catalog.empty ? undefined : events,
         // Linking a record to a user who already exists gives that user the record's roles: the
         // system (the seed, the reconciler) and the user administrator only.

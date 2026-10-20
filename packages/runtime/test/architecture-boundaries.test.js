@@ -1,0 +1,39 @@
+// Regression tests for replaceable components and protected operation boundaries.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Engine } from "../src/engine/Engine.ts";
+import { RuntimeAuth } from "../src/auth/RuntimeAuth.ts";
+import { FeatureRegistry } from "../src/features/FeatureRegistry.ts";
+
+test("authentication: constant bypass header cannot disable authorization", async () => {
+  const auth = RuntimeAuth.none();
+  const caller = await auth.callerOf({
+    headers: { "x-mde-bypass-authorization": "1", "x-role": "user", "x-actor": "Someone" },
+  });
+  assert.ok(caller);
+  assert.notEqual(caller.bypass, true);
+});
+
+test("feature implementations can be isolated per application", () => {
+  const first = new FeatureRegistry();
+  const second = new FeatureRegistry();
+  first.features.delete("audit-trail");
+  assert.equal(first.get("audit-trail"), undefined);
+  assert.ok(second.get("audit-trail"));
+});
+
+test("nested transaction rejects a different principal, roles or bypass privilege", async () => {
+  const store = { transaction: async (work) => work() };
+  const engine = new Engine({ entities: new Map(), store });
+  const caller = { principal: { id: "alice", name: "Alice", roles: ["reader"] } };
+  await engine.transaction(caller, async () => {
+    await engine.transaction({ principal: { id: "alice", roles: ["reader"], name: "Alice" } }, async () => {});
+    for (const forbiddenCaller of [
+      { principal: { id: "bob", name: "Bob", roles: ["reader"] } },
+      { principal: { id: "alice", name: "Alice", roles: ["admin"] } },
+      { ...caller, bypass: true },
+    ]) {
+      await assert.rejects(engine.transaction(forbiddenCaller, async () => {}), /nested transaction cannot change/);
+    }
+  });
+});

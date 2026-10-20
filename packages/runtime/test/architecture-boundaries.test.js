@@ -71,3 +71,14 @@ test("adapter plugins resolve by capability without concrete framework imports",
   assert.throws(() => c.registerPlugin({ id: "demo.mail", capability: "mail", apiVersion: 1, create: () => null }), /Duplicate/);
   assert.throws(() => c.provide("mail", () => ({ send: async () => "override" })), /already made/);
 });
+
+test("selecting a registered adapter swaps a capability before it is constructed", async () => {
+  const { Container } = await import("../src/app/Container.ts");
+  const c = new Container();
+  c.registerPlugin({ id: "mail.smtp", capability: "mail", apiVersion: 1, create: () => ({ kind: "smtp" }) });
+  c.registerPlugin({ id: "mail.api", capability: "mail", apiVersion: 1, create: () => ({ kind: "api" }) });
+  c.selectPlugin("mail", "mail.api");
+  assert.equal((await c.get("mail")).kind, "api");
+  assert.throws(() => c.selectPlugin("mail", "mail.smtp"), /already made/);
+  assert.throws(() => c.selectPlugin("store", "mail.api"), /No adapter/);
+});

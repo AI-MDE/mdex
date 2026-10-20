@@ -152,10 +152,15 @@ export class Application implements TransactionObserver {
     if (!this.#started) return;
     this.#started = false;
     const made = new Set(this.container.madeNames);
-    await this.onStop();
-    if (made.has(Component.Events)) this.events.stop();
-    if (made.has(Component.Api)) await this.api.close().catch(() => undefined);
-    if (made.has(Component.Store)) await (this.store as { close?: () => Promise<void> }).close?.();
+    const errors: unknown[] = [];
+    const cleanup = async (fn: () => void | Promise<void>) => {
+      try { await fn(); } catch (error) { errors.push(error); }
+    };
+    await cleanup(() => this.onStop());
+    if (made.has(Component.Events)) await cleanup(() => this.events.stop());
+    if (made.has(Component.Api)) await cleanup(() => this.api.close());
+    if (made.has(Component.Store)) await cleanup(() => (this.store as { close?: () => Promise<void> }).close?.());
+    if (errors.length) throw new AggregateError(errors, "MDE application shutdown encountered errors");
   }
 
   /** The runtime's components, each from those it needs. */

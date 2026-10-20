@@ -7,9 +7,17 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 export type Provider<T = unknown> = (c: Container) => T | Promise<T>;
+/** A replaceable capability implementation, expressed entirely in core-owned terms. */
+export type AdapterPlugin<T = unknown> = {
+  id: string;
+  capability: string;
+  apiVersion: 1;
+  create: Provider<T>;
+};
 
 export class Container {
   readonly #providers = new Map<string, Provider>();
+  readonly #plugins = new Map<string, AdapterPlugin>();
   readonly #made = new Map<string, Promise<unknown>>();
   readonly #values = new Map<string, unknown>();
   readonly #resolution = new AsyncLocalStorage<string[]>();
@@ -18,6 +26,15 @@ export class Container {
   provide<T>(name: string, provider: Provider<T>): this {
     if (this.#made.has(name)) throw new Error(`The component "${name}" is already made: provide it before the application starts`);
     this.#providers.set(name, provider);
+    return this;
+  }
+
+  /** Install an adapter once. Its provider may be replaced before resolution via provide(). */
+  registerPlugin<T>(plugin: AdapterPlugin<T>): this {
+    if (!plugin.id || !plugin.capability || plugin.apiVersion !== 1) throw new Error("Invalid adapter plugin contract");
+    if (this.#plugins.has(plugin.id)) throw new Error(`Duplicate adapter plugin: ${plugin.id}`);
+    this.#plugins.set(plugin.id, plugin as AdapterPlugin);
+    this.provide(plugin.capability, plugin.create);
     return this;
   }
 

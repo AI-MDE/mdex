@@ -19,7 +19,7 @@
 // `entity`) and its handler lists, all set at load. Everything about a call comes in `ctx`.
 import { randomUUID } from "node:crypto";
 import type { EntityDefinition, ModelField } from "../meta/model-types.ts";
-import { invalid, notFound, conflict, RuntimeError } from "../engine/errors.ts";
+import { invalid, notFound, conflict, RuntimeError } from "../contracts/errors.ts";
 import type { Context } from "./Context.ts";
 import type { Rec, Handler, TransactionData } from "./types.ts";
 import type { EntityHost } from "./EntityHost.ts";

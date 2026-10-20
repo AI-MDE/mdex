@@ -66,6 +66,20 @@ The following changes were committed to `main` after the earlier batches:
 
 ---
 
+## Latest direct implementation changes — 2026-10-20
+
+- Applications may select an installed adapter by configuration: `MDE_ADAPTERS='{"store":"some.store.adapter","eventOutbox":"some.outbox"}'`, after registering the corresponding adapter IDs in `Application.configure(c)`. Actual capabilities must be implemented by their respective port interfaces.
+- `Container.dispose()` shuts down custom providers in reverse construction order (best-effort aggregation of disposal errors); the application invokes it after closing built-in HTTP, event and store components.
+- The operation engine delegates Entity Class construction to `EntityClassFactory`, injected through `Component.EntityFactory`.
+- The application-specific logging sink and per-request level remove process-global log target and level mutation from normal Application startup.
+- The runtime defines a vendor-neutral `ProcessEngine` port and the optional `Component.ProcessEngine` capability. **This is NOT an implemented BPMN Server adapter**.
+- Core EntityClass, Transaction, work contribution and storage files use neutral error contracts instead of importing engine errors.
+- Build/test execution remains **unverified**; GitHub check-status queries returned no status information, and the sandbox could not clone GitHub. GitHub Actions `architecture-ci.yml` is committed but its successful execution has not been observed.
+
+**Remaining architectural blockers to a fully verified release:** enforce non-bypassable EntityClass operation lifecycle even when overridden; implement BPMN Server adapter and process execution integration (separate functional scope); run and pass CI/build/tests; expand adapter conformance tests. Do not label the refactoring finished until these checks and implementations are complete.
+
+---
+
 ## Executive conclusion
 
 The current main branch has made meaningful progress beyond the earlier review: `Application` and `Container` now exist, `Authorizer` and `Store` contracts exist, authentication is in a separate `@ai-mde/auth` package with Node/Nest adapters, business events have outbox/consumer abstractions, and cross-entity creates from `EntityClass.custom` now use `ctx.tx.run`. **Preserve these improvements.** The remaining work is to make contract boundaries strict and plugin replacement reliable without multiplying abstractions.

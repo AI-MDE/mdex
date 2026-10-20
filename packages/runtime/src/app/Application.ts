@@ -22,7 +22,7 @@ import { Auth, AuthSettings } from "@ai-mde/auth";
 import { Container } from "./Container.ts";
 import { Config } from "./Config.ts";
 import { Logger } from "../services/Logger.ts";
-import { setLogLevel, configureLogFile } from "../services/logging.js";
+import { setLogLevel, configureLogFile, createLogSink } from "../services/logging.js";
 import { loadApplication, appModuleFile, type LoadedApplication } from "../meta/load.ts";
 import { createStore } from "../store/index.ts";
 import type { Store } from "../store/Store.ts";
@@ -178,7 +178,7 @@ export class Application implements TransactionObserver {
       const config = await c.get<Config>(Component.Config);
       setLogLevel(config.logLevel);
       configureLogFile(config.folders.logFile);
-      return new Logger("app");
+      return new Logger("app", undefined, createLogSink(config.folders.logFile, config.logLevel));
     });
     c.provide(Component.Model, async (c) => {
       const config = await c.get<Config>(Component.Config);
@@ -209,7 +209,7 @@ export class Application implements TransactionObserver {
     });
     c.provide(Component.Events, async (c) => {
       const [config, model] = [await c.get<Config>(Component.Config), await c.get<LoadedApplication>(Component.Model)];
-      const log = new Logger("events");
+      const log = (await c.get<Logger>(Component.Log)).for("events");
       return new BusinessEvents({
         events: model.events, subscriptions: model.subscriptions, entities: model.entities, useCases: model.useCases,
         store: await c.get<Store>(Component.Store),
@@ -233,7 +233,7 @@ export class Application implements TransactionObserver {
       return new Engine({
         entities: model.entities, useCases: model.useCases, store: await c.get<Store>(Component.Store),
         features: await c.get<FeatureRegistry>(Component.Features), authorizer: await c.get<Authorizer>(Component.Authorizer),
-        log: new Logger("engine"), entityFactory: await c.get<EntityClassFactory>(Component.EntityFactory),
+        log: (await c.get<Logger>(Component.Log)).for("engine"), entityFactory: await c.get<EntityClassFactory>(Component.EntityFactory),
         users: auth.settings.local ? auth.provisioner : undefined, observer: this, events: events.catalog.empty ? undefined : events,
         // Linking a record to a user who already exists gives that user the record's roles: the
         // system (the seed, the reconciler) and the user administrator only.

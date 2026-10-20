@@ -135,3 +135,12 @@ test("adapter disposal uses reverse creation order and continues after errors", 
   await assert.rejects(c.dispose(), /Adapter shutdown failed/);
   assert.deepEqual(seen, ["two", "one"]);
 });
+
+test("core data contracts do not import execution-layer error implementations", async () => {
+  const fs = await import("node:fs/promises");
+  for (const relative of ["store/Store.ts", "entity/EntityClass.ts", "entity/Transaction.ts", "work/ContributedClasses.ts"]) {
+    const source = await fs.readFile(new URL(`../src/${relative}`, import.meta.url), "utf8");
+    assert.ok(!source.includes('from "../engine/errors.ts"'), relative);
+    assert.ok(source.includes('from "../contracts/errors.ts"'), relative);
+  }
+});

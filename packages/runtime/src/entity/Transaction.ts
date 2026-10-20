@@ -3,7 +3,7 @@ import type { Rec, Principal, TransactionData } from "./types.ts";
 import type { TransactionHost } from "./TransactionHost.ts";
 import type { TransactionOperation } from "./TransactionOperation.ts";
 import type { Raised } from "../events/types.ts";
-import { forbidden } from "../engine/errors.ts";
+import { forbidden } from "../contracts/errors.ts";
 
 /**
  * The transaction a call is part of. Reads through it see what the transaction has written so far;

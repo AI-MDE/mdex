@@ -37,3 +37,10 @@ test("nested transaction rejects a different principal, roles or bypass privileg
     }
   });
 });
+
+test("persistence port imports neutral contracts, not the engine", async () => {
+  const fs = await import("node:fs/promises");
+  const src = await fs.readFile(new URL("../src/store/Store.ts", import.meta.url), "utf8");
+  assert.ok(src.includes("../contracts/errors.ts"));
+  assert.ok(!src.includes("../engine/"));
+});

@@ -10,6 +10,7 @@ import type { LoadedApplication } from "../meta/load.ts";
 import type { RuntimeAuth } from "../auth/RuntimeAuth.ts";
 import type { Config } from "../app/Config.ts";
 import type { BusinessEvents } from "../events/BusinessEvents.ts";
+import { RuntimeHelp } from "./RuntimeHelp.ts";
 import { loadCapabilities } from "../meta/requirements/capability.ts";
 import { createRoutes } from "./routes.ts";
 
@@ -30,6 +31,7 @@ export class HttpApi {
     const requirementsDir = path.join(config.folders.specs, "requirements");
     this.#handle = createRoutes({
       engine, auth, events, runtimeLogFile: config.folders.logFile,
+      help: new RuntimeHelp({ model, engine, appDir: config.folders.app, callerOf: (req) => auth.callerOf(req) }),
       entityFromPath: (segment: string) => {
         const wanted = decodeURIComponent(segment || "").toLowerCase();
         return [...entities.keys()].find((name) => name.toLowerCase() === wanted || `${name.toLowerCase()}s` === wanted);

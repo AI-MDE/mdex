@@ -984,6 +984,7 @@ The runtime is one realization of the Method's application architecture; an appl
 | Pages and API in one process | Decided, not built |
 | Business events: catalog, recorder, outbox, subscriptions, dispatcher, handler and webhook consumers (`src/events/`), wired: the model's `events` and `subscriptions`, the engine's beforeCommit (`ctx.events.record` for code), the Application's `events` component, the `/events` routes | Built (2026-10-19, @ai-mde/runtime 0.6.0); the outbox in the store's documents (a dedicated PostgreSQL outbox, external events and replay next) |
 | Work items (case work, ad-hoc): the concepts `work-items` and `comments` contribute, bound by `provider` (`src/work/`): the target type, the hierarchy, typed assignments, links, comments, "my work" (`GET /work`) | Built (2026-10-19, @ai-mde/runtime 0.7.0); process mode and the agent runner next ([case-work.md](case-work.md)) |
+| Online help (`@ai-mde/help`): the user guide's section beside each page, with the design's facts for the caller (`/help/route?path=`); the same in a NestJS application (`HelpModule`) | Built (2026-10-20, @ai-mde/runtime 0.8.0) ([online-help.md](online-help.md)) |
 | Notifications, process and case consumers | Proposed, designed ([business-events.md](business-events.md)) |
 | Pagination, search, single-primary, locks, declarative custom operations | Proposed |
 

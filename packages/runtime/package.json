@@ -1,6 +1,6 @@
 {
   "name": "@ai-mde/runtime",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "The MDE runtime: runs an application from its design (model, engine, store, HTTP API), with no generated code.",
   "type": "module",
   "license": "MIT",
@@ -80,6 +80,7 @@
   },
   "dependencies": {
     "@ai-mde/auth": "^0.2.0",
+    "@ai-mde/help": "^0.1.0",
     "pg": "^8.23.0"
   },
   "devDependencies": {

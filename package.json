@@ -1,19 +1,21 @@
 {
   "name": "mdex",
   "private": true,
-  "description": "The MDE runtime and the applications that run on it, in one repository. The packages (@ai-mde/runtime, @ai-mde/auth) are published; the root and the applications are private.",
+  "description": "The MDE runtime and the applications that run on it, in one repository. The packages (@ai-mde/runtime, @ai-mde/auth, @ai-mde/help) are published; the root and the applications are private.",
   "type": "module",
   "workspaces": [
     "packages/auth",
+    "packages/help",
     "packages/runtime"
   ],
   "scripts": {
     "install:all": "npm install && cd apps/hr-prototypex/app && npm install",
     "postinstall": "npm run build",
-    "build": "npm run build -w packages/auth && npm run build -w packages/runtime",
-    "test": "npm test -w packages/auth && npm test -w packages/runtime",
+    "build": "npm run build -w packages/auth && npm run build -w packages/help && npm run build -w packages/runtime",
+    "test": "npm test -w packages/auth && npm test -w packages/help && npm test -w packages/runtime",
     "scenarios": "node packages/runtime/dist/testing/cli.js apps/hr-prototypex",
     "publish:auth": "npm publish -w packages/auth --access public",
+    "publish:help": "npm publish -w packages/help --access public",
     "publish:runtime": "npm publish -w packages/runtime --access public"
   }
 }

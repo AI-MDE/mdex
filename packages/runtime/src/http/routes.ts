@@ -16,6 +16,7 @@
 //   POST   /use-cases/<name>/run                     run a use case's steps, as one transaction
 //   /events/…, GET /history/<Entity>/<id>/events     the business events (./EventRoutes.ts)
 //   GET    /work[?type=&assignmentType=]             the caller's work: active assignments (work-items)
+//   GET    /help/route?path=…, /help/page/<id>        online help: the user guide's section, and the design's facts (./RuntimeHelp.ts)
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Engine } from "../engine/Engine.ts";
 import type { Caller } from "../engine/Caller.ts";
@@ -25,6 +26,7 @@ import { withCorrelationId, logLine } from "../services/logging.js";
 import { EventRoutes } from "./EventRoutes.ts";
 import { MyWork } from "../work/MyWork.ts";
 import type { BusinessEvents } from "../events/BusinessEvents.ts";
+import type { RuntimeHelp } from "./RuntimeHelp.ts";
 
 export const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -36,6 +38,8 @@ type Ctx = {
   capabilities?: () => unknown;
   /** The business events; none: the design declares none, and there are no /events routes. */
   events?: BusinessEvents;
+  /** Online help (the user guide beside the page); none: no help routes. */
+  help?: RuntimeHelp;
   /** Who is calling; none: the caller names its role (AUTH_MODE=none), as an embedding Workbench serves it. */
   auth?: RuntimeAuth;
   accessLogFile?: string;
@@ -166,6 +170,7 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
   async function route(req: IncomingMessage, res: ServerResponse) {
     if (designRoutes && await designRoutes(req, res)) return;
     if (await auth.handle(req, res)) return;
+    if (ctx.help && await ctx.help.handle(req, res)) return;
     const url = new URL(req.url || "/", "http://localhost");
     const segments = url.pathname.split("/").slice(1);
     const get = req.method === "GET";

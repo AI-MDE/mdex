@@ -80,6 +80,17 @@ The following changes were committed to `main` after the earlier batches:
 
 ---
 
+## Lifecycle enforcement follow-on — 2026-10-20
+
+- The default Entity Class factory wraps create/update/transition/delete calls. The base `EntityClass` records completion of the mandatory lifecycle, and the wrapper refuses a subclass override that returns without completing the base lifecycle. A refused call is inside the engine transaction and rolls back.
+- Added a regression test for a deliberately unsafe `create` override. This is stronger than relying on the developer to remember `super`; custom hooks remain the preferred extension mechanism.
+- `EntityClass.custom` uses `ctx.tx.run` for its modeled update/create operations, keeping cross-entity changes inside authorized execution paths.
+- This guard enforces the standard factory path. It is not an isolation sandbox against intentionally malicious in-process JavaScript, and custom adapters still require reviewed trust boundaries.
+
+**Release gate:** The new CI workflow must demonstrate a passing build, runtime tests, auth tests, and scenario tests where applicable. Those results have not been retrieved/verified here. The BPMN Server-specific adapter and its datastore/definitions mapping remain future implementation, rather than an accomplished part of this architecture refactor.
+
+---
+
 ## Executive conclusion
 
 The current main branch has made meaningful progress beyond the earlier review: `Application` and `Container` now exist, `Authorizer` and `Store` contracts exist, authentication is in a separate `@ai-mde/auth` package with Node/Nest adapters, business events have outbox/consumer abstractions, and cross-entity creates from `EntityClass.custom` now use `ctx.tx.run`. **Preserve these improvements.** The remaining work is to make contract boundaries strict and plugin replacement reliable without multiplying abstractions.

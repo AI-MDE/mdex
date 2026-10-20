@@ -183,6 +183,7 @@ export class Application implements TransactionObserver {
     });
     c.provide(Component.Store, async (c) => {
       const [config, model] = [await c.get<Config>(Component.Config), await c.get<LoadedApplication>(Component.Model)];
+      // Registered application providers replace this default without any runtime changes.
       return createStore({ entities: model.entities }, config.environment, config.folders.dataFile);
     });
     c.provide(Component.Users, async (c) => new RuntimeUserStore(await c.get<Store>(Component.Store)));

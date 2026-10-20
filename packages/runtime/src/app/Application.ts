@@ -126,6 +126,10 @@ export class Application implements TransactionObserver {
     const engine = await c.get<Engine>(Component.Engine);
     const store = await c.get<Store>(Component.Store);
     const auth = await c.get<Auth>(Component.Auth);
+    // No-login mode trusts role headers: never expose it on a network listener.
+    if (!auth.settings.local && !["127.0.0.1", "::1", "[::1]", "localhost"].includes(config.host)) {
+      throw new Error("AUTH_MODE=none is development-only and must bind to loopback");
+    }
     fs.mkdirSync(path.dirname(config.folders.logFile), { recursive: true });
     // In the engine's transactions, as the system, so the commit-time hooks run once, after the
     // store has really committed (never for a seed record that is undone with the rest).

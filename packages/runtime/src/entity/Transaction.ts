@@ -16,6 +16,8 @@ export class Transaction {
   /** The business events its code raised by name (`ctx.events.record`), recorded when it commits. */
   readonly raised: Raised[] = [];
   readonly principal: Principal;
+  /** Privilege mode fixed for the lifetime of this transaction. */
+  readonly bypass: boolean;
   /** What it carries out: a use case, or an entity's operation. */
   operation: string;
   readonly #host: TransactionHost;
@@ -24,6 +26,7 @@ export class Transaction {
   constructor(host: TransactionHost, principal: Principal, caller: unknown, operation = "", id: string = randomUUID().slice(0, 8)) {
     this.#host = host;
     this.principal = principal;
+    this.bypass = !!(caller && typeof caller === "object" && "bypass" in caller && caller.bypass);
     this.#caller = caller;
     this.operation = operation;
     this.id = id;

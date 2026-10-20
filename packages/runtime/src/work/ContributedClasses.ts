@@ -8,7 +8,7 @@ import type { Context } from "../entity/Context.ts";
 import type { Rec } from "../entity/types.ts";
 import type { EntityHost } from "../entity/EntityHost.ts";
 import { LifecyclePoint } from "../entity/LifecyclePoint.ts";
-import { conflict } from "../engine/errors.ts";
+import { conflict } from "../contracts/errors.ts";
 import { WorkItemClass } from "./WorkItemClass.ts";
 import { WorkItemTypeClass } from "./WorkItemTypeClass.ts";
 import { AssignmentClass } from "./AssignmentClass.ts";

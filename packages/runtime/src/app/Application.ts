@@ -123,6 +123,19 @@ export class Application implements TransactionObserver {
     this.configure(this.container);
     const c = this.container;
     const config = await c.get<Config>(Component.Config);
+    // Application plugins are registered by configure(c); selection is data, not a core edit.
+    const selectedAdapters = config.get("MDE_ADAPTERS");
+    if (selectedAdapters) {
+      let selections: unknown;
+      try { selections = JSON.parse(selectedAdapters); }
+      catch { throw new Error("MDE_ADAPTERS must be a JSON object of capability to plugin id"); }
+      if (!selections || typeof selections !== "object" || Array.isArray(selections))
+        throw new Error("MDE_ADAPTERS must be a JSON object of capability to plugin id");
+      for (const [capability, id] of Object.entries(selections)) {
+        if (typeof id !== "string" || !id) throw new Error(`MDE_ADAPTERS.${capability} must name a plugin`);
+        c.selectPlugin(capability, id);
+      }
+    }
     await c.get(Component.Log);
     const engine = await c.get<Engine>(Component.Engine);
     const store = await c.get<Store>(Component.Store);

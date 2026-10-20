@@ -11,7 +11,7 @@
 // fault: a defect, or a model the engine cannot run (a use case naming an input it does not declare).
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { EntityDefinition, EntityMap } from "../meta/model-types.ts";
-import { FeatureRegistry, featureRegistry as defaultFeatures } from "../features/FeatureRegistry.ts";
+import { FeatureRegistry } from "../features/FeatureRegistry.ts";
 import { invalid, notFound, forbidden } from "./errors.ts";
 import type { Authorizer } from "./Authorizer.ts";
 import { GrantAuthorizer } from "./GrantAuthorizer.ts";
@@ -70,7 +70,7 @@ export class Engine implements EntityHost {
   /** Whether a principal may link a record to a user who already exists (the user-account Feature). */
   readonly linksUsers: (principal: Principal) => boolean;
 
-  constructor({ entities, useCases = new Map(), store, features = defaultFeatures, users, authorizer, observer, events, linksUsers }: {
+  constructor({ entities, useCases = new Map(), store, features = new FeatureRegistry(), users, authorizer, observer, events, linksUsers }: {
     entities: EntityMap; useCases?: Map<string, UseCase>; store: Store; features?: FeatureRegistry; users?: UserProvisioner;
     authorizer?: Authorizer; observer?: TransactionObserver; events?: BusinessEventSink;
     /** Who may link a record that is a person to a user who already exists (and so give that user the record's roles): the system, and the user administrator. */

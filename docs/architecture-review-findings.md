@@ -38,6 +38,16 @@ This follow-on batch was committed on `main`:
 
 ---
 
+## Additional implementation — 2026-10-20
+
+- Fixed DI container's global-resolution-stack issue by using per-async-chain `AsyncLocalStorage` cycle detection. Added concurrent-resolution and real-cycle regression tests.
+- Added a minimal `AdapterPlugin` registration contract (ID, capability, API version, factory) to the existing `Container`, exported publicly. Registration selects providers through the same DI mechanism; duplicate IDs are rejected. No second plugin framework was created.
+- Added tests for plugin registration and replacement restrictions after a provider has been resolved.
+
+**Remaining and not claimed complete:** full Store provider selection by configured adapter IDs, typed Feature hook registration, decoupling all Engine responsibilities, lifecycle stage enforcement against arbitrary method overrides, per-application logging isolation, complete BPMN adapter implementation, integration contracts for notifications, all adapter conformance suites and full build/test validation. These need further development and test execution. The GitHub environment used for these source updates cannot run the repository's local Node build; no CI check result has been confirmed.
+
+---
+
 ## Executive conclusion
 
 The current main branch has made meaningful progress beyond the earlier review: `Application` and `Container` now exist, `Authorizer` and `Store` contracts exist, authentication is in a separate `@ai-mde/auth` package with Node/Nest adapters, business events have outbox/consumer abstractions, and cross-entity creates from `EntityClass.custom` now use `ctx.tx.run`. **Preserve these improvements.** The remaining work is to make contract boundaries strict and plugin replacement reliable without multiplying abstractions.

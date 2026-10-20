@@ -43,8 +43,11 @@ const MAX_LABEL_DEPTH = 3;
 const MAX_ATTEMPTS = 3;
 const blank = (value: unknown) => value == null || value === "";
 const keyOf = (e: EntityDefinition) => e.key || "id";
-const sameRoles = (left: string[], right: string[]) =>
-  left.length === right.length && [...left].sort().every((role, index) => role === [...right].sort()[index]);
+const sameRoles = (left: string[], right: string[]) => {
+  if (left.length !== right.length) return false;
+  const expected = [...right].sort();
+  return [...left].sort().every((role, index) => role === expected[index]);
+};
 
 export class Engine implements EntityHost {
   readonly entities: EntityMap;

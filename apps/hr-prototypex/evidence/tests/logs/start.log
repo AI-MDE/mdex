@@ -1,7 +1,7 @@
-HR-Prototype start 2026-10-20T03:53:04.482Z
+HR-Prototype start 2026-10-20T04:58:42.317Z
 Records in PostgreSQL: creating the database if absent, applying migrations and loading the fictional seed.
-Data from the MDE runtime at http://127.0.0.1:3093 (its log: app/logs/runtime.log).
-Started the MDE runtime on port 3093.
-{"application":"HR-Prototype","status":"healthy","source":"runtime","dependencies":{"runtime":{"status":"healthy","url":"http://127.0.0.1:3093","application":"hr-prototypex","project":"C:\\mde\\ws\\mdex\\apps\\hr-prototypex","source":"design","persistence":"postgres","entities":13,"auth":"none"}}}
+Data from the MDE runtime at http://localhost:3091 (its log: app/logs/runtime.log).
+Started the MDE runtime on port 3091.
+{"application":"HR-Prototype","status":"healthy","source":"runtime","dependencies":{"runtime":{"status":"healthy","url":"http://localhost:3091","application":"hr-prototypex","project":"C:\\mde\\ws\\mdex\\apps\\hr-prototypex","source":"design","persistence":"postgres","entities":13,"auth":"none"}}}
 Ready: http://127.0.0.1:5183/hrproto/
 exit 0

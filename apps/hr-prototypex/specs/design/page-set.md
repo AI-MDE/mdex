@@ -110,13 +110,13 @@ Employee attention filters: `/employees?factor=employee-identity`, `employee-con
 
 ### Cases
 
-`/cases` — Shared case list and new-case form, available to all three roles. Optional objectType/objectId query parameters show cases linked to a selected business record. Creation saves the case; the selected object is offered for linking on its detail page. Links: [Case activities](#case).
+`/cases` — Shared case list and new-case form, available to all three roles. Optional objectType/objectId query parameters show cases linked to a selected business record. Creation saves the case (a work item of type Case); the selected record is offered for linking on its detail page. Links: [Case tasks](#case).
 
 <a id="case"></a>
 
-### Case activities
+### Case tasks
 
-`/cases/:id` — Edit the case, link one or more existing business objects, view/filter activities by status and assignee, add/edit/assign an activity, complete it, and append comments. All three roles participate in shared cases. Assignee choices are Employees and ClientContacts. Related-object links open only records readable by the current role. Created and processed dates are displayed; comments show the demo user's role and date. Empty states, errors and pending writes are explicit; refused edits retain input. A stale edit requires reloading the activity before retrying. Cancellation affects only the unsaved form. Links: [Cases](#cases), permitted related record profiles.
+`/cases/:id` — Edit the case, link one or more existing business records (WorkItem.link), view/filter its tasks by status and Responsible, add a task (WorkItem.create), edit it and change its type (WorkItem.update, WorkItem.reclassify), assign or unassign its Responsible (Assignment.assign, Assignment.unassign), complete it (WorkItem.complete), and add comments (Comment.add). All three roles participate in shared cases. Responsible choices are Employees and ClientContacts. A role links only records it may read, and related-record links open only those. Created and completed dates are displayed; comments show the demo user's role and date. Empty states, errors and pending writes are explicit; refused edits retain input. Cancellation affects only the unsaved form. Links: [Cases](#cases), permitted related record profiles.
 
 ### Assignment profile
 

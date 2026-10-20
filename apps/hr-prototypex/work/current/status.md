@@ -269,3 +269,34 @@ Requested 2026-10-19. `mde update-app` reports Already up to date: commit 909331
 Verification: `mde verify --current` passed the build, 22 of 22 API tests, 5 of 5 browser tests and 22 of 22 scenarios. The formal verdict is still Partial for the known gaps: requirements diagrams 14 of 16 and ActivityComment.create used by no use case (F-009), and Checks still not run (F-002). The update added no new failure. No Target was stamped completed or verified by hand. No audit or full Evidence Package was produced.
 
 Method reconciled to 0.3.148.
+
+## Ad-hoc work aligned to the work-items Feature
+
+Requested by the user on 2026-10-19; done 2026-10-20 on Method 0.3.148. Scope `ad-hoc-case-activities` (business-requirements, ui-design, prototype). The Goal, Strategy and Targets are unchanged.
+
+- **Requirements:** `ad-hoc-work/overview.md` applies `work-items` in its `## Features`:
+  - links: the six business entities;
+  - depth: 2;
+  - comments: on work items;
+  - assignees: Employee and ClientContact records;
+  - `### Extends WorkItem` and `### Extends Assignment`;
+  - initial lists: Case, Task, Follow-up; Responsible, Candidate.
+
+  The four entity specs Case, CaseObject, Activity and ActivityComment are removed. Two rules replace theirs, `business-rules/case-structure.md` and `single-responsible.md`. The use case `coordinate-case-work` now invokes WorkItem, Link, Assignment and Comment operations. `reopen`, `cancel`, `move`, `unlink` and `history` are invoked by no use case, so no role is granted them. The ERD, glossary, domain, role texts, page set and navigation are updated.
+- **Design:** `app/scripts/design-activities.mjs` compiles the six contributed entities from the Method's catalog (`provider` work-items/comments 0.3.148 with the overview's options, `wi_` tables, the Feature's nine events) and the two code rules, then derives grants (operations nothing invokes are explicitly denied). `design-contributed` passes.
+- **App:**
+  - `backend/WorkItems.ts`: WorkItem and Assignment extend the runtime's classes for case-structure and single-responsible. A new Responsible ends the current one in the same transaction. `CaseActivities.ts` is removed.
+  - Migration `007_work_items.sql`: the `wi_` tables and the initial lists. The old case tables were empty and are dropped; the migration refuses if they hold records.
+  - The Cases pages work on cases and tasks. `data.ts` gains `run` and exposes every granted operation.
+- **Runtime (`packages/runtime`, untracked `src/work/`):** WorkItemClass now refuses a blank title, as the Feature defines it, with a new test; 12 of 12 work-items tests pass. Rebuilt `dist`, which predated the work exports.
+- **Behaviour changes:**
+  - A stale edit of a task is no longer refused: the Feature's WorkItem has no version.
+  - A role links only records it may read: the runtime checks the target with the caller's read grant.
+  - A task's type is chosen from a list (Task, Follow-up) instead of free text.
+
+Verification:
+
+- The HTTP regression (`tests/case-activities.test.mjs`) and the browser test pass against the runtime on JSON.
+- On PostgreSQL, the restarted app applied migration 007, and an end-to-end HTTP smoke test passed. Its records were then removed from the demo database.
+- `mde verify --current`: build passed; 22 of 22 API tests, 5 of 5 browser tests and 22 of 22 scenarios passed. Operations used is now 10 of 10.
+- The business-requirements `rule-ids` check fails because the tools do not read rules on contributed concepts. Recorded as F-010, with the other tool gaps (`mde authorization`, `design-use-cases`, `design-pages`, `designs-use-catalog`). F-002 and F-009 remain. No Target was stamped completed or verified.

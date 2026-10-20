@@ -16,15 +16,15 @@ Feature: Assignment commitment
       | Maya Chen | maya@example.test   | Designer | 2026-01-01 |            |
       | Leo Park  | leo@example.test    | Engineer | 2026-01-01 | 2026-06-30 |
 
+  # A commitment is made by a confirmed assignment request (the approval service, as the system), never
+  # by a role directly (rule assignment-approval-required); the commitments it may make are made here
+  # as the system, which is what a confirmation does, and the rule still checks each one.
   Scenario: Concurrent 40% and 60% assignments on valid dates are accepted
     Given these ProjectAssignments exist:
       | responsibility | startDate  | endDate    | allocationPercent | assigns   | belongsTo |
       | Research       | 2026-03-01 | 2026-03-31 | 40                | Maya Chen | Rollout   |
-    When the projectCoordinator creates a ProjectAssignment:
-      | responsibility | startDate  | endDate    | allocationPercent | assigns   | belongsTo |
       | Design         | 2026-03-01 | 2026-03-31 | 60                | Maya Chen | Atlas     |
-    Then it is accepted
-    And there are 2 ProjectAssignments
+    Then there are 2 ProjectAssignments
 
   Scenario: Adding 1% on a day already allocated 100% is refused
     Given these ProjectAssignments exist:
@@ -82,7 +82,24 @@ Feature: Assignment commitment
     Then it is refused by rule assignment-commitment
 
   Scenario: 100% on one valid day is accepted
-    When the projectCoordinator creates a ProjectAssignment:
+    Given these ProjectAssignments exist:
       | responsibility | startDate  | endDate    | allocationPercent | assigns   | belongsTo |
       | Launch day     | 2026-03-02 | 2026-03-02 | 100               | Maya Chen | Rollout   |
+    Then there are 1 ProjectAssignments
+
+  Scenario: Extending employment keeps its assignments and is accepted
+    Given these ProjectAssignments exist:
+      | responsibility | startDate  | endDate    | allocationPercent | assigns  | belongsTo |
+      | Support        | 2026-05-01 | 2026-05-31 | 50                | Leo Park | Rollout   |
+    When the hrAdministrator updates the Employee "Leo Park":
+      | endDate    |
+      | 2026-12-31 |
     Then it is accepted
+
+  @rule:assignment-approval-required
+  Scenario: A coordinator cannot commit an employee directly, without an approved request
+    When the projectCoordinator creates a ProjectAssignment:
+      | responsibility | startDate  | endDate    | allocationPercent | assigns   | belongsTo |
+      | Design         | 2026-03-01 | 2026-03-31 | 60                | Maya Chen | Atlas     |
+    Then it is refused 422 by rule assignment-approval-required
+    And there are 0 ProjectAssignments

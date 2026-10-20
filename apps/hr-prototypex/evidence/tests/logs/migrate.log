@@ -1,8 +1,9 @@
-migrate HR-Prototype 2026-10-19T00:55:03.519Z
+migrate HR-Prototype 2026-10-20T03:53:04.665Z
 Already applied 001_initial.sql
 Already applied 002_remove_business_codes.sql
 Already applied 003_employee_optimistic_lock.sql
 Already applied 004_client_contacts.sql
 Already applied 005_assignment_requests.sql
 Already applied 006_case_activities.sql
+Already applied 007_work_items.sql
 exit 0

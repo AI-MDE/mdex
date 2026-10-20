@@ -48,8 +48,8 @@ type: questions
 **Answer:** Not supplied; these are prototype defaults for review, not approved HR or staffing policy.
 **Default:** Use the above thresholds and exact populations in the Role Specs. No historical trend, performance scoring, staffing-sufficiency or development-completion claim. Current shortfalls are Missed; future project gaps are At risk; empty populations show No applicable records.
 
-## Open: Adopt the Method's work-items Feature for ad-hoc case work?
+## Resolved: Adopt the Method's work-items Feature for ad-hoc case work?
 
 **Q:** Method 0.3.146-0.3.148 adds the optional Feature `work-items` (case work, renamed): a hierarchy of work items with typed assignments, links and immutable comments, realized by the runtime. Should the ad-hoc-work capability apply it in its overview's `## Features`, replacing the application's own Case, CaseObject, Activity and ActivityComment?
-**Answer:** Not supplied.
-**Default:** Keep the application's own ad-hoc-work entities and Entity Classes as they are. Adopting `work-items` changes the capability's requirements, design (contributed entities with `provider`), storage (`wi_` tables), data and pages, so it is the user's choice, not an update step.
+**Answer:** The user asked on 2026-10-19 to align the ad-hoc capability to work-items. Done 2026-10-20; see Status.
+**Previous default:** Keep the application's own ad-hoc-work entities and Entity Classes as they are. Adopting `work-items` changes the capability's requirements, design (contributed entities with `provider`), storage (`wi_` tables), data and pages, so it is the user's choice, not an update step.

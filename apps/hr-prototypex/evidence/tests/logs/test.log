@@ -1,7 +1,7 @@
 # mde:test
 # command: npm run mde:test
 # cwd: C:\mde\ws\mdex\apps\hr-prototypex
-# exit: 0  time: 83.1s  at: 2026-10-19T00:56:07.181Z
+# exit: 0  time: 69.3s  at: 2026-10-20T03:53:50.318Z
 
 
 > hrproto@0.1.0 mde:test
@@ -11,9 +11,9 @@
 > hrproto@0.1.0 mde:test
 > node scripts/test.mjs
 
-MDE runtime for C:\Users\ralph\AppData\Local\Temp\hr-case-EIAk4e at http://127.0.0.1:0 (model: design, 11 entities; persistence: json; log: C:\Users\ralph\AppData\Local\Temp\hr-case-EIAk4e\app\logs\runtime.log, level error)
-MDE runtime for C:\Users\ralph\AppData\Local\Temp\hr-case-EIAk4e at http://127.0.0.1:0 (model: design, 11 entities; persistence: json; log: C:\Users\ralph\AppData\Local\Temp\hr-case-EIAk4e\app\logs\runtime.log, level error)
-✔ HTTP case workflow persists references, assignments, completion and immutable comments (587.5589ms)
+MDE runtime for C:\Users\ralph\AppData\Local\Temp\hr-case-xvDQ7t at http://127.0.0.1:56404 (model: design, 13 entities; persistence: json; auth: none; log: C:\Users\ralph\AppData\Local\Temp\hr-case-xvDQ7t\app\logs\runtime.log, level error)
+MDE runtime for C:\Users\ralph\AppData\Local\Temp\hr-case-xvDQ7t at http://127.0.0.1:56407 (model: design, 13 entities; persistence: json; auth: none; log: C:\Users\ralph\AppData\Local\Temp\hr-case-xvDQ7t\app\logs\runtime.log, level error)
+✔ HTTP case workflow persists links, typed assignments, completion and immutable comments (605.905ms)
 ℹ tests 1
 ℹ suites 0
 ℹ pass 1
@@ -21,25 +21,43 @@ MDE runtime for C:\Users\ralph\AppData\Local\Temp\hr-case-EIAk4e at http://127.0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 771.2089
-json: 9 passed, 0 failed
-postgres: 9 passed, 0 failed
+ℹ duration_ms 826.6585
+json: 11 passed, 0 failed
+postgres: 11 passed, 0 failed
 
 coverage of the model
-operations performed through the API: 1 of 27
-  · not covered: Case.read
-  · not covered: Case.create
-  · not covered: Case.update
-  · not covered: CaseObject.read
-  · not covered: CaseObject.create
-  · not covered: Activity.read
-  · not covered: Activity.create
-  · not covered: Activity.update
-  · not covered: ActivityComment.read
-  · not covered: ActivityComment.create
+operations performed through the API: 1 of 46
+  · not covered: WorkItem.read
+  · not covered: WorkItem.create
+  · not covered: WorkItem.update
+  · not covered: WorkItem.reclassify
+  · not covered: WorkItem.move
+  · not covered: WorkItem.complete
+  · not covered: WorkItem.cancel
+  · not covered: WorkItem.reopen
+  · not covered: WorkItem.link
+  · not covered: WorkItem.unlink
+  · not covered: WorkItem.tree
+  · not covered: WorkItem.history
+  · not covered: WorkItemType.read
+  · not covered: WorkItemType.create
+  · not covered: WorkItemType.update
+  · not covered: WorkItemType.deactivate
+  · not covered: AssignmentType.read
+  · not covered: AssignmentType.create
+  · not covered: AssignmentType.update
+  · not covered: AssignmentType.deactivate
+  · not covered: Assignment.read
+  · not covered: Assignment.assign
+  · not covered: Assignment.unassign
+  · not covered: Link.read
+  · not covered: Link.create
+  · not covered: Link.delete
+  · not covered: Comment.read
+  · not covered: Comment.add
+  · not covered: Comment.promote
   · not covered: Employee.read
   · not covered: Employee.create
-  · not covered: Employee.update
   · not covered: PerformanceReview.read
   · not covered: PerformanceReview.create
   · not covered: Client.read
@@ -50,6 +68,7 @@ operations performed through the API: 1 of 27
   · not covered: ClientContact.create
   · not covered: ClientContact.update
   · not covered: ProjectAssignment.read
+  · not covered: ProjectAssignment.create
   · not covered: AssignmentRequest.read
   · not covered: AssignmentRequest.create
   · not covered: AssignmentRequest.update
@@ -60,52 +79,46 @@ use cases proven: 0 of 6
   · not covered: record-performance-discussion (no scenario)
   · not covered: prepare-client-project (no scenario)
   · not covered: assign-employee-to-project (no scenario)
-business rules proven (refused and held): 1 of 12
-  · not covered: ad-hoc-case (no refusal by it, no case where it holds)
-  · not covered: ad-hoc-case-object (no refusal by it, no case where it holds)
-  · not covered: ad-hoc-activity (no refusal by it, no case where it holds)
-  · not covered: ad-hoc-activity-comment (no refusal by it, no case where it holds)
+business rules proven (refused and held): 1 of 10
+  · not covered: case-structure (no refusal by it, no case where it holds)
+  · not covered: single-responsible (no refusal by it, no case where it holds)
   · not covered: employment-interval (no refusal by it, no case where it holds)
   · not covered: review-interval (no refusal by it, no case where it holds)
   · not covered: project-interval (no refusal by it, no case where it holds)
   · not covered: client-project-match (no refusal by it, no case where it holds)
   · not covered: configured-contact-role (no refusal by it, no case where it holds)
   · not covered: assignment-approval-sequence (no refusal by it, no case where it holds)
-  · not covered: assignment-approval-required (no refusal by it, no case where it holds)
+  · not covered: assignment-approval-required (no case where it holds)
 pages used in the browser: not measured (no browser scenarios ran (@e2e))
 report: evidence\tests\raw\scenarios.json
 
  RUN  v5.0.5 C:/mde/ws/mdex/apps/hr-prototypex/app
 
- ✓ tests/startup.test.ts (1 test) 15395ms
-   ✓ Fresh database start, repeat start, health and foreign-port refusal 15392ms
- ✓ tests/provisioning.test.ts (1 test) 2350ms
-   ✓ External provisioning creates a login and owned database without altering existing credentials 2348ms
- ✓ tests/assignment-requests.test.ts (6 tests) 1488ms
- ✓ tests/dashboard.test.ts (4 tests) 12ms
- ✓ tests/capacity.test.ts (10 tests) 17ms
+ ✓ tests/startup.test.ts (1 test) 19386ms
+   ✓ Fresh database start, repeat start, health and foreign-port refusal 19384ms
+ ✓ tests/provisioning.test.ts (1 test) 2202ms
+   ✓ External provisioning creates a login and owned database without altering existing credentials 2199ms
+ ✓ tests/assignment-requests.test.ts (6 tests) 2239ms
+ ✓ tests/dashboard.test.ts (4 tests) 11ms
+ ✓ tests/capacity.test.ts (10 tests) 12ms
 
  Test Files  5 passed (5)
       Tests  22 passed (22)
-   Start at  20:54:49
-   Duration  21.21s (tests 98%, import 2%)
-
-    Isolate  5 workers spawned · ~270ms startup each (spawn + environment, per file)
-             at least ~1.08s faster with isolate: false — reuses workers across files instead of one per file
+   Start at  23:52:46
+   Duration  27.20s (tests 93%, import 4%, transform 3%)
 
 JSON report written to C:/mde/ws/mdex/apps/hr-prototypex/evidence/tests/raw/api.json
 
 Running 5 tests using 1 worker
 
-MDE runtime for C:\Users\ralph\AppData\Local\Temp\hr-case-yFRryX at http://127.0.0.1:0 (model: design, 11 entities; persistence: json; log: C:\Users\ralph\AppData\Local\Temp\hr-case-yFRryX\app\logs\runtime.log, level error)
-  ok 1 tests\browser\case-activities.spec.ts:23:1 › Shared case work: create, link, edit, assign employee/contact, comment, complete, filter and reject stale edits (12.4s)
-  ok 2 tests\browser\dashboards.spec.ts:3:1 › Role dashboards expose measures, filtered records and the selected corrective action (5.6s)
-  ok 3 tests\browser\dashboards.spec.ts:32:1 › Dashboard loading errors never masquerade as empty or successful measures and retry recovers (1.6s)
-  ok 4 tests\browser\workflows.spec.ts:5:1 › Every page opens and all five workflows are usable (22.0s)
-  ok 5 tests\browser\workflows.spec.ts:23:1 › Refusal preserves input, role routes deny access, and mobile navigation fits (4.2s)
+MDE runtime for C:\Users\ralph\AppData\Local\Temp\hr-case-KNdXh4 at http://127.0.0.1:59453 (model: design, 13 entities; persistence: json; auth: none; log: C:\Users\ralph\AppData\Local\Temp\hr-case-KNdXh4\app\logs\runtime.log, level error)
+  ok 1 tests\browser\case-activities.spec.ts:23:1 › Shared case work: create, link, edit, assign employee/contact, reclassify, comment, complete and filter (5.0s)
+  ok 2 tests\browser\dashboards.spec.ts:3:1 › Role dashboards expose measures, filtered records and the selected corrective action (2.8s)
+  ok 3 tests\browser\dashboards.spec.ts:32:1 › Dashboard loading errors never masquerade as empty or successful measures and retry recovers (970ms)
+  ok 4 tests\browser\workflows.spec.ts:5:1 › Every page opens and all five workflows are usable (18.0s)
+  ok 5 tests\browser\workflows.spec.ts:23:1 › Refusal preserves input, role routes deny access, and mobile navigation fits (3.8s)
 
-  5 passed (54.5s)
-(node:30420) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
+  5 passed (35.0s)
+[postgres-store] not stored, no column: Client.version (clients.version); add them in a migration
+(node:3164) DeprecationWarning: Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead.
 (Use `node --trace-deprecation ...` to show where the warning was created)
-(node:25248) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)

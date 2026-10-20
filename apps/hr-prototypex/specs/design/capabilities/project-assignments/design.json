@@ -229,7 +229,7 @@
           "type": "text",
           "nullable": false
         },
-      "role": {
+        "role": {
           "title": "Role",
           "businessType": "enum",
           "description": "Sponsor, Decision maker, Operational contact, or Procurement.",
@@ -283,7 +283,25 @@
             "email",
             "role"
           ],
-          "outputs": "record"
+          "outputs": "record",
+          "enforces": [
+            {
+              "rule": "client-project-match",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            },
+            {
+              "rule": "configured-contact-role",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ]
         },
         "update": {
           "inputs": [
@@ -293,7 +311,25 @@
             "email",
             "role"
           ],
-          "outputs": "record"
+          "outputs": "record",
+          "enforces": [
+            {
+              "rule": "client-project-match",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            },
+            {
+              "rule": "configured-contact-role",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ]
         }
       }
     },
@@ -407,6 +443,14 @@
             {
               "rule": "assignment-commitment",
               "where": "both",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            },
+            {
+              "rule": "assignment-approval-required",
+              "where": "service",
               "refusal": {
                 "status": 422,
                 "code": "business-rule"
@@ -779,7 +823,8 @@
       "text": "A client contact must belong to the selected client project.",
       "entity": "ClientContact",
       "kind": "code",
-      "message": "The project does not belong to the selected client."
+      "message": "The project does not belong to the selected client.",
+      "method": "clientProjectMatch"
     },
     "configured-contact-role": {
       "realizes": "specs/requirements/capabilities/project-assignments/client/client-contact.md",
@@ -787,7 +832,8 @@
       "text": "A client contact role must be active in the administrator-maintained role list.",
       "entity": "ClientContact",
       "kind": "code",
-      "message": "Select an active administrator-configured contact role."
+      "message": "Select an active administrator-configured contact role.",
+      "method": "configuredContactRole"
     },
     "assignment-approval-sequence": {
       "realizes": "specs/requirements/capabilities/project-assignments/assignment-request/assignment-request.md#assignment-approval-sequence",
@@ -806,7 +852,8 @@
       "text": "New commitments are created only by final AssignmentRequest confirmation; direct creation cannot bypass approval.",
       "entity": "ProjectAssignment",
       "kind": "code",
-      "message": "Create assignments through a confirmed assignment request."
+      "message": "Create assignments through a confirmed assignment request.",
+      "method": "approvalRequired"
     }
   },
   "useCases": {

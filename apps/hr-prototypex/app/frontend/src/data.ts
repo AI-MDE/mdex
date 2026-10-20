@@ -44,7 +44,9 @@ async function runtimeGrants(c: { runtime: string; project: string }): Promise<G
   const entities = await model(c);
   return Object.fromEntries(Object.entries(entities).map(([entity, d]: [string, any]) => {
     const granted = (op: string) => Object.entries(d.authorization?.[op] || {}).filter(([, v]) => v === 'Yes').map(([role]) => role);
-    return [entity, { read: granted('get'), create: granted('create'), update: granted('update') }];
+    // Every operation by its name (a transition, a custom one: complete, link, assign), `get` as read.
+    const operations = Object.keys(d.authorization || {}).filter((op) => op !== 'get' && op !== 'list');
+    return [entity, { read: granted('get'), ...Object.fromEntries(operations.map((op) => [op, granted(op)])) }];
   }));
 }
 
@@ -84,6 +86,16 @@ export async function update(entity: string, id: string, data: Row): Promise<Row
   const c = await config();
   const { toPage, toRuntime } = await names(c, entity);
   return rename(await runtime(c, '/api/' + entity + '/' + encodeURIComponent(id), 'PATCH', rename(data, toRuntime)), toPage);
+}
+
+/**
+ * Runs an operation of an entity (a transition, a custom one): POST /api/<Entity>/<operation>, its
+ * record named by `id`. The body is in the runtime's names (a target is `{ kind, entity, id }`).
+ */
+export async function run(entity: string, operation: string, body: Row): Promise<Row> {
+  const c = await config();
+  const { toPage } = await names(c, entity);
+  return rename(await runtime(c, '/api/' + entity + '/' + operation, 'POST', body), toPage);
 }
 
 /** Local assignment approval service; all request writes go through its guarded commands. */

@@ -22,7 +22,7 @@
       "description": "Prepares client projects and commits capacity within dates and allocation limits."
     }
   },
-  "Case": {
+  "WorkItem": {
     "read": [
       "hrAdministrator",
       "peopleManager",
@@ -38,39 +38,53 @@
       "peopleManager",
       "projectCoordinator"
     ],
+    "tree": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "link": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "reclassify": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "complete": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "move": [],
+    "cancel": [],
+    "reopen": [],
+    "unlink": [],
+    "history": [],
     "delete": []
   },
-  "Activity": {
+  "WorkItemType": {
     "read": [
       "hrAdministrator",
       "peopleManager",
       "projectCoordinator"
     ],
-    "create": [
-      "hrAdministrator",
-      "peopleManager",
-      "projectCoordinator"
-    ],
-    "update": [
-      "hrAdministrator",
-      "peopleManager",
-      "projectCoordinator"
-    ],
-    "delete": []
-  },
-  "CaseObject": {
-    "read": [
-      "hrAdministrator",
-      "peopleManager",
-      "projectCoordinator"
-    ],
-    "create": [
-      "hrAdministrator",
-      "peopleManager",
-      "projectCoordinator"
-    ],
+    "create": [],
     "update": [],
+    "deactivate": [],
     "delete": []
+  },
+  "Link": {
+    "read": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "create": [],
+    "delete": [],
+    "update": []
   },
   "Employee": {
     "read": [
@@ -102,17 +116,50 @@
       "projectCoordinator"
     ]
   },
-  "ActivityComment": {
+  "AssignmentType": {
     "read": [
       "hrAdministrator",
       "peopleManager",
       "projectCoordinator"
     ],
-    "create": [
+    "create": [],
+    "update": [],
+    "deactivate": [],
+    "delete": []
+  },
+  "Assignment": {
+    "read": [
       "hrAdministrator",
       "peopleManager",
       "projectCoordinator"
     ],
+    "assign": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "unassign": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "create": [],
+    "update": [],
+    "delete": []
+  },
+  "Comment": {
+    "read": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "add": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "promote": [],
+    "create": [],
     "update": [],
     "delete": []
   },

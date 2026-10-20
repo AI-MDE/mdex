@@ -2,7 +2,7 @@
   "config": {
     "argv": [
       "C:\\Program Files\\nodejs\\node.exe",
-      "C:\\mde\\ws\\mdex\\apps\\hr-prototypex\\app\\node_modules\\@playwright\\test\\cli.js",
+      "C:\\mde\\ws\\mdex\\apps\\hr-prototypex\\app\\node_modules\\playwright\\cli.js",
       "test"
     ],
     "configFile": "C:\\mde\\ws\\mdex\\apps\\hr-prototypex\\app\\playwright.config.ts",
@@ -102,7 +102,7 @@
       "line": 0,
       "specs": [
         {
-          "title": "Shared case work: create, link, edit, assign employee/contact, comment, complete, filter and reject stale edits",
+          "title": "Shared case work: create, link, edit, assign employee/contact, reclassify, comment, complete and filter",
           "ok": true,
           "tags": [],
           "tests": [
@@ -117,16 +117,16 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 9588,
+                  "duration": 5015,
                   "errors": [],
                   "stdout": [
                     {
-                      "text": "MDE runtime for C:\\Users\\ralph\\AppData\\Local\\Temp\\hr-case-6NZGm9 at http://127.0.0.1:0 (model: design, 11 entities; persistence: json; log: C:\\Users\\ralph\\AppData\\Local\\Temp\\hr-case-6NZGm9\\app\\logs\\runtime.log, level error)\n"
+                      "text": "MDE runtime for C:\\Users\\ralph\\AppData\\Local\\Temp\\hr-case-KNdXh4 at http://127.0.0.1:59453 (model: design, 13 entities; persistence: json; auth: none; log: C:\\Users\\ralph\\AppData\\Local\\Temp\\hr-case-KNdXh4\\app\\logs\\runtime.log, level error)\n"
                     }
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-19T00:57:08.422Z",
+                  "startTime": "2026-10-20T03:53:16.683Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -134,7 +134,7 @@
               "status": "expected"
             }
           ],
-          "id": "35a3a7cf48cf9cb21227-d6cad22fbfe81fba2794",
+          "id": "35a3a7cf48cf9cb21227-29bb87d425657370444d",
           "file": "case-activities.spec.ts",
           "line": 23,
           "column": 1
@@ -163,12 +163,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5227,
+                  "duration": 2795,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-19T00:57:21.230Z",
+                  "startTime": "2026-10-20T03:53:23.467Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -197,12 +197,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2003,
+                  "duration": 970,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-19T00:57:26.520Z",
+                  "startTime": "2026-10-20T03:53:26.280Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -239,12 +239,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 15902,
+                  "duration": 18026,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-19T00:57:28.854Z",
+                  "startTime": "2026-10-20T03:53:27.342Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -273,12 +273,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4085,
+                  "duration": 3807,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-19T00:57:44.828Z",
+                  "startTime": "2026-10-20T03:53:45.402Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -296,8 +296,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-19T00:57:05.985Z",
-    "duration": 43681.294,
+    "startTime": "2026-10-20T03:53:15.048Z",
+    "duration": 34976.331999999995,
     "expected": 5,
     "skipped": 0,
     "unexpected": 0,

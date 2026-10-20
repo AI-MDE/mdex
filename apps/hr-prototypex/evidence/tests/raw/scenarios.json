@@ -14,7 +14,7 @@
         "keyword": "Scenario",
         "type": "scenario",
         "name": "Concurrent 40% and 60% assignments on valid dates are accepted",
-        "line": 19,
+        "line": 22,
         "tags": [
           {
             "name": "@rule:assignment-commitment"
@@ -27,7 +27,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 2322800
+              "duration": 3564200
             }
           },
           {
@@ -36,7 +36,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 1295300
+              "duration": 1624800
             }
           },
           {
@@ -45,34 +45,16 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 335100
+              "duration": 423000
             }
           },
           {
             "keyword": "Given ",
             "name": "these ProjectAssignments exist:",
-            "line": 20,
-            "result": {
-              "status": "passed",
-              "duration": 672200
-            }
-          },
-          {
-            "keyword": "When ",
-            "name": "the projectCoordinator creates a ProjectAssignment:",
             "line": 23,
             "result": {
               "status": "passed",
-              "duration": 24739300
-            }
-          },
-          {
-            "keyword": "Then ",
-            "name": "it is accepted",
-            "line": 26,
-            "result": {
-              "status": "passed",
-              "duration": 141100
+              "duration": 1077700
             }
           },
           {
@@ -81,7 +63,7 @@
             "line": 27,
             "result": {
               "status": "passed",
-              "duration": 160800
+              "duration": 88500
             }
           }
         ]
@@ -103,7 +85,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 185500
+              "duration": 150700
             }
           },
           {
@@ -112,7 +94,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 452500
+              "duration": 507700
             }
           },
           {
@@ -121,7 +103,7 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 274900
+              "duration": 339300
             }
           },
           {
@@ -130,7 +112,7 @@
             "line": 30,
             "result": {
               "status": "passed",
-              "duration": 275200
+              "duration": 394900
             }
           },
           {
@@ -139,7 +121,7 @@
             "line": 33,
             "result": {
               "status": "passed",
-              "duration": 5427500
+              "duration": 25441900
             }
           },
           {
@@ -148,7 +130,7 @@
             "line": 36,
             "result": {
               "status": "passed",
-              "duration": 120400
+              "duration": 94700
             }
           },
           {
@@ -157,7 +139,7 @@
             "line": 37,
             "result": {
               "status": "passed",
-              "duration": 67400
+              "duration": 65400
             }
           }
         ]
@@ -179,7 +161,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 153900
+              "duration": 201100
             }
           },
           {
@@ -188,7 +170,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 300700
+              "duration": 286600
             }
           },
           {
@@ -197,7 +179,7 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 245600
+              "duration": 238600
             }
           },
           {
@@ -206,7 +188,7 @@
             "line": 40,
             "result": {
               "status": "passed",
-              "duration": 326000
+              "duration": 304800
             }
           },
           {
@@ -215,7 +197,7 @@
             "line": 43,
             "result": {
               "status": "passed",
-              "duration": 4541900
+              "duration": 5021400
             }
           },
           {
@@ -224,7 +206,7 @@
             "line": 46,
             "result": {
               "status": "passed",
-              "duration": 24600
+              "duration": 16500
             }
           }
         ]
@@ -246,7 +228,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 181500
+              "duration": 170100
             }
           },
           {
@@ -255,7 +237,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 204300
+              "duration": 239500
             }
           },
           {
@@ -264,7 +246,7 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 160700
+              "duration": 213500
             }
           },
           {
@@ -273,7 +255,7 @@
             "line": 49,
             "result": {
               "status": "passed",
-              "duration": 3942100
+              "duration": 3747200
             }
           },
           {
@@ -282,7 +264,7 @@
             "line": 52,
             "result": {
               "status": "passed",
-              "duration": 17300
+              "duration": 20700
             }
           }
         ]
@@ -304,7 +286,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 165900
+              "duration": 297200
             }
           },
           {
@@ -313,7 +295,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 286800
+              "duration": 367300
             }
           },
           {
@@ -322,7 +304,7 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 281500
+              "duration": 240000
             }
           },
           {
@@ -331,7 +313,7 @@
             "line": 55,
             "result": {
               "status": "passed",
-              "duration": 7954600
+              "duration": 3292800
             }
           },
           {
@@ -340,7 +322,7 @@
             "line": 58,
             "result": {
               "status": "passed",
-              "duration": 16200
+              "duration": 13400
             }
           }
         ]
@@ -362,7 +344,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 160700
+              "duration": 197300
             }
           },
           {
@@ -371,7 +353,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 200300
+              "duration": 260200
             }
           },
           {
@@ -380,7 +362,7 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 148800
+              "duration": 215000
             }
           },
           {
@@ -389,7 +371,7 @@
             "line": 61,
             "result": {
               "status": "passed",
-              "duration": 239900
+              "duration": 247400
             }
           },
           {
@@ -398,7 +380,7 @@
             "line": 64,
             "result": {
               "status": "passed",
-              "duration": 3760700
+              "duration": 5816100
             }
           },
           {
@@ -407,7 +389,7 @@
             "line": 67,
             "result": {
               "status": "passed",
-              "duration": 28700
+              "duration": 17300
             }
           },
           {
@@ -416,7 +398,7 @@
             "line": 68,
             "result": {
               "status": "passed",
-              "duration": 140700
+              "duration": 407900
             }
           }
         ]
@@ -438,7 +420,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 122200
+              "duration": 187800
             }
           },
           {
@@ -447,7 +429,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 190700
+              "duration": 240200
             }
           },
           {
@@ -456,7 +438,7 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 211200
+              "duration": 348200
             }
           },
           {
@@ -465,7 +447,7 @@
             "line": 73,
             "result": {
               "status": "passed",
-              "duration": 3708100
+              "duration": 4008500
             }
           },
           {
@@ -474,7 +456,7 @@
             "line": 76,
             "result": {
               "status": "passed",
-              "duration": 15000
+              "duration": 14600
             }
           }
         ]
@@ -496,7 +478,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 251800
+              "duration": 190900
             }
           },
           {
@@ -505,7 +487,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 250700
+              "duration": 250100
             }
           },
           {
@@ -514,7 +496,7 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 216000
+              "duration": 212800
             }
           },
           {
@@ -523,7 +505,7 @@
             "line": 79,
             "result": {
               "status": "passed",
-              "duration": 3560900
+              "duration": 3878000
             }
           },
           {
@@ -532,7 +514,7 @@
             "line": 82,
             "result": {
               "status": "passed",
-              "duration": 12100
+              "duration": 16700
             }
           }
         ]
@@ -554,7 +536,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 194600
+              "duration": 258800
             }
           },
           {
@@ -563,7 +545,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 216500
+              "duration": 321300
             }
           },
           {
@@ -572,25 +554,25 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 160400
+              "duration": 182400
             }
           },
           {
-            "keyword": "When ",
-            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "keyword": "Given ",
+            "name": "these ProjectAssignments exist:",
             "line": 85,
             "result": {
               "status": "passed",
-              "duration": 2977600
+              "duration": 225900
             }
           },
           {
             "keyword": "Then ",
-            "name": "it is accepted",
+            "name": "there are 1 ProjectAssignments",
             "line": 88,
             "result": {
               "status": "passed",
-              "duration": 7400
+              "duration": 31700
             }
           }
         ]
@@ -598,8 +580,8 @@
       {
         "keyword": "Scenario",
         "type": "scenario",
-        "name": "Concurrent 40% and 60% assignments on valid dates are accepted [postgres]",
-        "line": 19,
+        "name": "Extending employment keeps its assignments and is accepted",
+        "line": 90,
         "tags": [
           {
             "name": "@rule:assignment-commitment"
@@ -612,7 +594,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 191436500
+              "duration": 196300
             }
           },
           {
@@ -621,7 +603,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 8626000
+              "duration": 238000
             }
           },
           {
@@ -630,34 +612,153 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 4515300
+              "duration": 217600
             }
           },
           {
             "keyword": "Given ",
             "name": "these ProjectAssignments exist:",
-            "line": 20,
+            "line": 91,
             "result": {
               "status": "passed",
-              "duration": 7738800
+              "duration": 204400
             }
           },
           {
             "keyword": "When ",
-            "name": "the projectCoordinator creates a ProjectAssignment:",
-            "line": 23,
+            "name": "the hrAdministrator updates the Employee \"Leo Park\":",
+            "line": 94,
             "result": {
               "status": "passed",
-              "duration": 7057300
+              "duration": 4686100
             }
           },
           {
             "keyword": "Then ",
             "name": "it is accepted",
-            "line": 26,
+            "line": 97,
             "result": {
               "status": "passed",
-              "duration": 11600
+              "duration": 102500
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "A coordinator cannot commit an employee directly, without an approved request",
+        "line": 100,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          },
+          {
+            "name": "@rule:assignment-approval-required"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 194600
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 252200
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 198200
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 101,
+            "result": {
+              "status": "passed",
+              "duration": 3914000
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused 422 by rule assignment-approval-required",
+            "line": 104,
+            "result": {
+              "status": "passed",
+              "duration": 14600
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "there are 0 ProjectAssignments",
+            "line": 105,
+            "result": {
+              "status": "passed",
+              "duration": 36700
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Concurrent 40% and 60% assignments on valid dates are accepted [postgres]",
+        "line": 22,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 60699100
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 10703100
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 5306200
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these ProjectAssignments exist:",
+            "line": 23,
+            "result": {
+              "status": "passed",
+              "duration": 12624300
             }
           },
           {
@@ -666,7 +767,7 @@
             "line": 27,
             "result": {
               "status": "passed",
-              "duration": 506700
+              "duration": 392600
             }
           }
         ]
@@ -688,7 +789,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 4009800
+              "duration": 3357900
             }
           },
           {
@@ -697,7 +798,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 5542600
+              "duration": 6330600
             }
           },
           {
@@ -706,7 +807,7 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 3913600
+              "duration": 4674200
             }
           },
           {
@@ -715,7 +816,7 @@
             "line": 30,
             "result": {
               "status": "passed",
-              "duration": 5984600
+              "duration": 7333500
             }
           },
           {
@@ -724,7 +825,7 @@
             "line": 33,
             "result": {
               "status": "passed",
-              "duration": 5294000
+              "duration": 6928200
             }
           },
           {
@@ -733,7 +834,7 @@
             "line": 36,
             "result": {
               "status": "passed",
-              "duration": 15100
+              "duration": 26200
             }
           },
           {
@@ -742,7 +843,7 @@
             "line": 37,
             "result": {
               "status": "passed",
-              "duration": 401100
+              "duration": 358100
             }
           }
         ]
@@ -764,7 +865,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 4069900
+              "duration": 4532900
             }
           },
           {
@@ -773,7 +874,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 5194500
+              "duration": 6428400
             }
           },
           {
@@ -782,7 +883,7 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 3569100
+              "duration": 4355400
             }
           },
           {
@@ -791,7 +892,7 @@
             "line": 40,
             "result": {
               "status": "passed",
-              "duration": 6504900
+              "duration": 5685900
             }
           },
           {
@@ -800,7 +901,7 @@
             "line": 43,
             "result": {
               "status": "passed",
-              "duration": 5515800
+              "duration": 5529400
             }
           },
           {
@@ -809,7 +910,7 @@
             "line": 46,
             "result": {
               "status": "passed",
-              "duration": 31100
+              "duration": 17000
             }
           }
         ]
@@ -831,7 +932,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 3957100
+              "duration": 4603200
             }
           },
           {
@@ -840,7 +941,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 5199600
+              "duration": 6208100
             }
           },
           {
@@ -849,7 +950,7 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 3318600
+              "duration": 4707700
             }
           },
           {
@@ -858,7 +959,7 @@
             "line": 49,
             "result": {
               "status": "passed",
-              "duration": 7005800
+              "duration": 7064700
             }
           },
           {
@@ -867,7 +968,7 @@
             "line": 52,
             "result": {
               "status": "passed",
-              "duration": 22000
+              "duration": 10800
             }
           }
         ]
@@ -889,7 +990,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 4090600
+              "duration": 3686500
             }
           },
           {
@@ -898,7 +999,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 5440700
+              "duration": 6841400
             }
           },
           {
@@ -907,7 +1008,7 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 3114800
+              "duration": 3729500
             }
           },
           {
@@ -916,7 +1017,7 @@
             "line": 55,
             "result": {
               "status": "passed",
-              "duration": 6706000
+              "duration": 6364100
             }
           },
           {
@@ -925,7 +1026,7 @@
             "line": 58,
             "result": {
               "status": "passed",
-              "duration": 11000
+              "duration": 9700
             }
           }
         ]
@@ -947,7 +1048,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 4279900
+              "duration": 3367000
             }
           },
           {
@@ -956,7 +1057,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 5271600
+              "duration": 6079800
             }
           },
           {
@@ -965,7 +1066,7 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 4092100
+              "duration": 3588000
             }
           },
           {
@@ -974,7 +1075,7 @@
             "line": 61,
             "result": {
               "status": "passed",
-              "duration": 5163900
+              "duration": 6684200
             }
           },
           {
@@ -983,7 +1084,7 @@
             "line": 64,
             "result": {
               "status": "passed",
-              "duration": 3454700
+              "duration": 3686000
             }
           },
           {
@@ -992,7 +1093,7 @@
             "line": 67,
             "result": {
               "status": "passed",
-              "duration": 10300
+              "duration": 11200
             }
           },
           {
@@ -1001,7 +1102,7 @@
             "line": 68,
             "result": {
               "status": "passed",
-              "duration": 469300
+              "duration": 382500
             }
           }
         ]
@@ -1023,7 +1124,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 3878000
+              "duration": 4997600
             }
           },
           {
@@ -1032,7 +1133,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 4862700
+              "duration": 6562800
             }
           },
           {
@@ -1041,7 +1142,7 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 3515500
+              "duration": 4392800
             }
           },
           {
@@ -1050,7 +1151,7 @@
             "line": 73,
             "result": {
               "status": "passed",
-              "duration": 6218300
+              "duration": 7690000
             }
           },
           {
@@ -1059,7 +1160,7 @@
             "line": 76,
             "result": {
               "status": "passed",
-              "duration": 10500
+              "duration": 11100
             }
           }
         ]
@@ -1081,7 +1182,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 4007200
+              "duration": 6091200
             }
           },
           {
@@ -1090,7 +1191,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 5606200
+              "duration": 6920000
             }
           },
           {
@@ -1099,7 +1200,7 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 6126600
+              "duration": 4464400
             }
           },
           {
@@ -1108,7 +1209,7 @@
             "line": 79,
             "result": {
               "status": "passed",
-              "duration": 7088100
+              "duration": 13353400
             }
           },
           {
@@ -1117,7 +1218,7 @@
             "line": 82,
             "result": {
               "status": "passed",
-              "duration": 12200
+              "duration": 40200
             }
           }
         ]
@@ -1139,7 +1240,7 @@
             "line": 7,
             "result": {
               "status": "passed",
-              "duration": 3588500
+              "duration": 4368700
             }
           },
           {
@@ -1148,7 +1249,7 @@
             "line": 10,
             "result": {
               "status": "passed",
-              "duration": 7409700
+              "duration": 6117700
             }
           },
           {
@@ -1157,25 +1258,162 @@
             "line": 14,
             "result": {
               "status": "passed",
-              "duration": 3850000
+              "duration": 4106900
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these ProjectAssignments exist:",
+            "line": 85,
+            "result": {
+              "status": "passed",
+              "duration": 6599000
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "there are 1 ProjectAssignments",
+            "line": 88,
+            "result": {
+              "status": "passed",
+              "duration": 371400
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "Extending employment keeps its assignments and is accepted [postgres]",
+        "line": 90,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 4420600
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 5515000
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 3719200
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these ProjectAssignments exist:",
+            "line": 91,
+            "result": {
+              "status": "passed",
+              "duration": 5825900
             }
           },
           {
             "keyword": "When ",
-            "name": "the projectCoordinator creates a ProjectAssignment:",
-            "line": 85,
+            "name": "the hrAdministrator updates the Employee \"Leo Park\":",
+            "line": 94,
             "result": {
               "status": "passed",
-              "duration": 9183000
+              "duration": 3745500
             }
           },
           {
             "keyword": "Then ",
             "name": "it is accepted",
-            "line": 88,
+            "line": 97,
             "result": {
               "status": "passed",
-              "duration": 10900
+              "duration": 8100
+            }
+          }
+        ]
+      },
+      {
+        "keyword": "Scenario",
+        "type": "scenario",
+        "name": "A coordinator cannot commit an employee directly, without an approved request [postgres]",
+        "line": 100,
+        "tags": [
+          {
+            "name": "@rule:assignment-commitment"
+          },
+          {
+            "name": "@rule:assignment-approval-required"
+          }
+        ],
+        "steps": [
+          {
+            "keyword": "Given ",
+            "name": "these Clients exist:",
+            "line": 7,
+            "result": {
+              "status": "passed",
+              "duration": 2898600
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Projects exist:",
+            "line": 10,
+            "result": {
+              "status": "passed",
+              "duration": 4533200
+            }
+          },
+          {
+            "keyword": "Given ",
+            "name": "these Employees exist:",
+            "line": 14,
+            "result": {
+              "status": "passed",
+              "duration": 3514500
+            }
+          },
+          {
+            "keyword": "When ",
+            "name": "the projectCoordinator creates a ProjectAssignment:",
+            "line": 101,
+            "result": {
+              "status": "passed",
+              "duration": 6445500
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "it is refused 422 by rule assignment-approval-required",
+            "line": 104,
+            "result": {
+              "status": "passed",
+              "duration": 14700
+            }
+          },
+          {
+            "keyword": "Then ",
+            "name": "there are 0 ProjectAssignments",
+            "line": 105,
+            "result": {
+              "status": "passed",
+              "duration": 359800
             }
           }
         ]

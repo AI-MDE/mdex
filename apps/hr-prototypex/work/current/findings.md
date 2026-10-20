@@ -12,6 +12,7 @@ type: finding
 | F-007 | Configured ports serve another workspace; local startup and browser provenance are blocked | blocking | Open |
 | F-008 | Installed Method predates the application's runtime layout and source selection | non-blocking | Open |
 | F-009 | Case requirements diagrams and operation references are incomplete | blocking | Open |
+| F-010 | MDE tools do not read requirements on a Feature's contributed concepts | blocking | Open |
 
 ## F-008
 
@@ -94,3 +95,21 @@ Method 0.3.138-0.3.139 expands the existing F-002 scenario coverage requirement.
 ### F-008 update - Method 0.3.141
 
 The class-layout mismatch is resolved by Method 0.3.137: app/backend/app.ts is now the documented registration point and already exists. Corrected the two stale ProjectAssignment paths in App README and architecture. The runtime-only implementation versus historical full-stack Goal/source-selection wording remains open; this reconciliation does not change the Goal or stack.
+
+## F-010
+
+Ad-hoc work aligned to the `work-items` Feature, 2026-10-20, Method 0.3.148, tools 0.3.216. Blocking the business-requirements `rule-ids` check; a gap in the tools, not in the application.
+
+The Method (0.3.146-0.3.147: [Feature](../../method/metamodel/feature.md#a-feature-that-contributes-concepts), [Capability](../../method/metamodel/requirements/capability.md)) lets a capability write its own rules and use cases on the concepts a Feature contributes, and says the Authorization covers them like the application's own. Tools 0.3.216 check the compiled concepts (`design-contributed` passes), but read requirements only for entities that have a requirement spec:
+
+- `rule-ids` requires each rule file to be linked from an entity's `## Rules`. The capability's rules on WorkItem and Assignment (`ad-hoc-work/business-rules/case-structure.md`, `single-responsible.md`) are linked from the overview's `### Extends WorkItem` and `### Extends Assignment`, because a contributed concept has no entity spec. Linking them from an unrelated entity would satisfy the check's shape only, so it was not done.
+- `mde authorization` and `design-use-cases` parse `## Invoked Entity Operations` and refuse a link that is not an entity spec, so they cannot derive grants for WorkItem, Assignment, Link or Comment. The grants are compiled by `app/scripts/design-activities.mjs` from the use case's Flow, as before (F-009).
+- `design-pages` reports the case pages' entity (WorkItem) and actions as unknown; `database-matches-mapping` (persistence-design, left out) expects a `target` attribute as one column and a list reference (`type_code`) as uuid.
+- `designs-use-catalog` refuses `work-items` and `comments` in `specs/design/catalog.json`, although each Feature says an application records its realization there. The entries were taken out; the realization is recorded in each contributed entity's `provider` and in app/README.md.
+
+Resolve in the MDE tools (read contributed concepts and `### Extends` rules as requirement entities and rules), then rerun `mde verify --current`. No check was relaxed or satisfied by shape.
+
+### F-009 update - work-items alignment
+
+The ad-hoc capability's own Case, CaseObject, Activity and ActivityComment entities are replaced by the `work-items` Feature's concepts, so their missing operation references (ActivityComment.create invoked by no use case) are gone: Operations used is 10 of 10. Requirements diagrams are 13 of 14. Use-case grants for the contributed concepts remain compiled by the app's script (F-010).
+

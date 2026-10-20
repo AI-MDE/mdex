@@ -84,7 +84,7 @@ The shared Home renders only the selected role's CSF panels and launchers. Panel
 flowchart TD
  Workspace --> Cases
  Profile["Business record profile"] --> Cases
- Cases --> Case["Case activities"]
+ Cases --> Case["Case tasks"]
  Case --> Profile
- Case --> Edit["Activity editor and comments"]
+ Case --> Edit["Task editor and comments"]
 ```

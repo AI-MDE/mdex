@@ -17,8 +17,9 @@ title: HR-Prototype glossary
 
 ## Ad-hoc work
 
-- **Case** — Shared context for activities and references to existing business objects.
-- **Activity** — Work within a case; created until completed, optionally assigned to one Employee or ClientContact.
-- **Processed date** — The system-recorded time an activity becomes completed.
-- **Activity type** — Optional classification, default Task; no special execution behavior.
-- **Activity comment** — An immutable user comment with its author and creation date.
+- **Work item** — Anything that can be acted on and tracked, in a hierarchy (the [work-items](../../method/optional-features/collaboration/work-items.md) Feature).
+- **Case** — A work item of type Case, at the top: the shared context for its tasks and the business records it links.
+- **Task** — A work item directly under a case, of type Task or Follow-up; open until completed (formerly an activity).
+- **Completion date** — The system-recorded time a task becomes completed (formerly its processed date).
+- **Responsible** — The assignment type of the one Employee or ClientContact who does a task.
+- **Comment** — An immutable remark about a work item, with its author and creation date.

@@ -1,7 +1,12 @@
 // The pages' web server: the built pages (frontend/dist) at BASE_PATH, and `config.json`, which tells
-// the pages' data-access module (frontend/src/data.ts) where the MDE runtime is. The application has
-// no backend of its own: the runtime (`mde runtime`) holds the records and enforces the design, and
-// writes its log to app/logs/runtime.log.
+// the pages' data-access module (frontend/src/data.ts) where the MDE runtime is. The runtime (`mde
+// runtime`) holds the records and enforces the design, and writes its log to app/logs/runtime.log.
+//
+// One exception, until the approvals move onto the runtime: the assignment approval service
+// (backend/assignment-requests.mjs, /assignment-requests) is served here, on PostgreSQL only, with
+// its own SQL and transactions, and trusts the demo role and person the page names (x-role,
+// x-person). It confirms a commitment by writing the assignment itself, which is why the runtime's
+// ProjectAssignment.create refuses every role (rule assignment-approval-required).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';

@@ -3,6 +3,6 @@
 export { Application, Component } from "./Application.ts";
 export type { ApplicationOptions } from "./Application.ts";
 export { Container } from "./Container.ts";
-export type { Provider } from "./Container.ts";
+export type { Provider, AdapterPlugin } from "./Container.ts";
 export { Config } from "./Config.ts";
 export type { Folders } from "./Config.ts";

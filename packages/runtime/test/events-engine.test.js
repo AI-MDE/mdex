@@ -8,6 +8,7 @@ import { Engine } from "../src/engine/Engine.ts";
 import { SYSTEM } from "../src/engine/Caller.ts";
 import { BusinessEvents } from "../src/events/BusinessEvents.ts";
 import { DeliveryStatus } from "../src/events/DeliveryStatus.ts";
+import { EntityClass } from "../src/entity/EntityClass.ts";
 
 const crud = { create: { action: "create" }, update: { action: "update" }, delete: { action: "delete" }, get: { action: "get" }, list: { action: "list" } };
 
@@ -15,7 +16,7 @@ function setup({ approve, handlers = {} } = {}) {
   const entities = Object.assign(new Map([
     ["Employee", { name: "Employee", key: "id", display: "fullName", attributes: { id: { type: "string" }, fullName: { type: "string" }, endDate: { type: "date" } }, operations: crud }],
     ["Assignment", { name: "Assignment", key: "id", attributes: { id: { type: "string" }, assigns: { type: "reference", entity: "Employee" }, percent: { type: "number" } }, operations: { ...crud, approve: { action: "method", method: "approve" } } }],
-  ]), { sourceFiles: new Map(), entityClasses: new Map([["Assignment", { approve }]]) });
+  ]), { sourceFiles: new Map(), entityClasses: new Map([["Assignment", class Assignment extends EntityClass { approve(record, ctx) { return approve(record, ctx); } }]]) });
   const store = new JsonStore({ entities }, null);
   let engine;
   const be = new BusinessEvents({

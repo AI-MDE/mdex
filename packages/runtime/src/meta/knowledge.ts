@@ -107,7 +107,8 @@ export function loadFeatureCatalog(file) {
     if (!Array.isArray(f.scope) || !f.scope.length) throw new Error(`Feature "${f.id}" must declare its scope: ${file}`);
     const options = {};
     for (const p of f.parameters || []) {
-      if (!["boolean", "enum", "string", "number"].includes(p?.type)) throw new Error(`Feature "${f.id}" parameter "${p?.name}" has an unsupported type: ${file}`);
+      // The Method's parameter types (scripts/compile-optional-features.mjs): a list of strings, an object (a condition, a Feature's settings).
+      if (!["boolean", "enum", "string", "number", "list", "object"].includes(p?.type)) throw new Error(`Feature "${f.id}" parameter "${p?.name}" has an unsupported type: ${file}`);
       if (p.type === "enum" && (!Array.isArray(p.values) || !p.values.length)) throw new Error(`Feature "${f.id}" parameter "${p.name}" must declare enum values: ${file}`);
       options[p.name] = { type: p.type, ...(p.values ? { values: p.values } : {}), ...(p.default !== undefined ? { default: p.default } : {}), description: p.description || "" };
     }

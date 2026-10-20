@@ -119,3 +119,19 @@ test("a logger's injected sink is retained by child-context loggers", async () =
   logger.for("engine").info("ready");
   assert.deepEqual(received, [{ component: "engine", message: "ready", level: "info" }]);
 });
+
+test("adapter disposal uses reverse creation order and continues after errors", async () => {
+  const { Container } = await import("../src/app/Container.ts");
+  const seen = [];
+  const c = new Container();
+  c.registerPlugin({ id: "one", capability: "one", apiVersion: 1, create: () => ({
+    close() { seen.push("one"); },
+  }) });
+  c.registerPlugin({ id: "two", capability: "two", apiVersion: 1, create: () => ({
+    close() { seen.push("two"); throw new Error("adapter failure"); },
+  }) });
+  await c.get("one");
+  await c.get("two");
+  await assert.rejects(c.dispose(), /Adapter shutdown failed/);
+  assert.deepEqual(seen, ["two", "one"]);
+});

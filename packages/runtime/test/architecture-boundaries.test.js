@@ -100,3 +100,22 @@ test("the operation engine delegates entity construction to an injectable factor
   assert.equal(calls, 1);
   assert.equal(engine.entities.size, 0);
 });
+
+test("nested transaction cannot switch the ownership records for the same role", async () => {
+  const engine = new Engine({ entities: new Map(), store: { transaction: async (fn) => fn() } });
+  const person = { principal: { id: "p1", name: "P1", roles: ["employee"], records: [{ entity: "Employee", id: "e1" }] } };
+  await engine.transaction(person, async () => {
+    await assert.rejects(
+      engine.transaction({ principal: { id: "p1", name: "P1", roles: ["employee"], records: [{ entity: "Employee", id: "e2" }] } }, async () => {}),
+      /nested transaction cannot change/
+    );
+  });
+});
+
+test("a logger's injected sink is retained by child-context loggers", async () => {
+  const { Logger } = await import("../src/services/Logger.ts");
+  const received = [];
+  const logger = new Logger("application", undefined, (component, message, level) => received.push({ component, message, level }));
+  logger.for("engine").info("ready");
+  assert.deepEqual(received, [{ component: "engine", message: "ready", level: "info" }]);
+});

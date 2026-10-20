@@ -23,6 +23,21 @@ Follow-up: run `npm test`, `npm run build` and scenario tests; fix any regressio
 
 ---
 
+## Batch implementation update — 2026-10-20
+
+This follow-on batch was committed on `main`:
+- Moved shared runtime errors to `src/contracts/errors.ts`, with backward-compatible exports from `engine/errors.ts`. `Store.ts` now imports neutral contracts, removing its direct engine dependency (A05).
+- A standalone `Engine` now receives a fresh default `FeatureRegistry`, avoiding a shared global registry default (A03).
+- The application composition root creates default `HandlerConsumer` and `WebhookConsumer` and passes them via `Component.EventConsumers`; the events component respects explicitly supplied consumers, retaining standalone fallback behavior (A04).
+- `Application.start()` attempts cleanup after partial initialization failure; `stop()` attempts all cleanup steps even when one fails (A08).
+- Added a regression architecture assertion that the persistence port does not import from the engine.
+
+**Validation limitation:** Changes were committed remotely through GitHub. This session did not run `npm run build`, `npm test`, or the end-to-end scenarios; no CI status checks were reported for the inspected commit. Do **not** treat the batch as test-validated.
+
+**Still open (not implemented by this batch):** container parallel-resolution robustness (A09); fully typed Feature extension registration (A10); strict provider selection for arbitrary storage adapters by config ID and package registration (A06); comprehensive Engine/EntityClass responsibility refactoring (A07/A11); full application-scoped logger isolation (A12); BPMN adapter implementation (A14); complete security hardening beyond the bypass-header correction; and complete conformance tests for every adapter. These changes require additional implementation and runtime validation, not only documentation.
+
+---
+
 ## Executive conclusion
 
 The current main branch has made meaningful progress beyond the earlier review: `Application` and `Container` now exist, `Authorizer` and `Store` contracts exist, authentication is in a separate `@ai-mde/auth` package with Node/Nest adapters, business events have outbox/consumer abstractions, and cross-entity creates from `EntityClass.custom` now use `ctx.tx.run`. **Preserve these improvements.** The remaining work is to make contract boundaries strict and plugin replacement reliable without multiplying abstractions.

@@ -49,8 +49,12 @@ export class BusinessEvents {
     this.outbox = options.outbox ?? new StoreEventOutbox(options.store);
     this.recorder = new EventRecorder({ catalog: this.catalog, outbox: this.outbox, entities: options.entities, source: options.source, labelOf: options.labelOf, now: options.dispatch.now });
     this.subscriptions = new Subscriptions();
-    if (options.handlers) this.subscriptions.addConsumer(new HandlerConsumer(options.handlers));
-    this.subscriptions.addConsumer(new WebhookConsumer({ setting: options.setting ?? ((n) => process.env[n]) }));
+    // Backward compatibility for standalone clients. Applications supply the full
+    // consumer set from their composition root, so no implementation is forced on them.
+    if (options.consumers === undefined) {
+      if (options.handlers) this.subscriptions.addConsumer(new HandlerConsumer(options.handlers));
+      this.subscriptions.addConsumer(new WebhookConsumer({ setting: options.setting ?? ((n) => process.env[n]) }));
+    }
     for (const c of options.consumers ?? []) this.subscriptions.addConsumer(c);
     for (const s of this.catalog.subscriptions.values()) this.subscriptions.add(s);
     this.dispatcher = new Dispatcher(this.outbox, this.subscriptions, options.dispatch);

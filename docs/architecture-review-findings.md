@@ -8,6 +8,21 @@
 **Governing document:** [Architecture Review Principles](architecture-review-principles.md).  
 **Scoring:** Critical = security/correctness boundary; High = structural coupling or lifecycle defect; Medium = replaceability/testability debt. Findings distinguish observed violations from design proposals and issues requiring tests.
 
+## Implementation started — 2026-10-20
+
+Changes committed directly to `main` (small, independently reversible commits):
+
+- **A01 (partial):** `RuntimeAuth` no longer accepts the predictable header value `x-mde-bypass-authorization: 1`; the random Workbench token remains supported. The no-login `AUTH_MODE=none` still trusts user-supplied role headers and must be treated as a development mode, not production authentication.
+- **A02 (initial correction):** Nested transactions now refuse a different principal ID, role set or bypass mode. `Transaction` holds the initiating bypass mode explicitly. Further identity/delegation tests are recommended.
+- **A03 (initial correction):** `Application` now constructs its own `FeatureRegistry` instead of using the exported shared singleton. The engine's standalone default registry remains for backward compatibility and needs separate consideration.
+- **A04 (initial correction):** `Application` now exposes `Component.EventOutbox` and `Component.EventConsumers` DI providers; developers can substitute the outbox or consumer adapters independently of `BusinessEvents`. Existing built-in consumers remain defaults; `BusinessEvents` still directly constructs them when used outside the composition root.
+- **Regression tests added:** `packages/runtime/test/architecture-boundaries.test.js` exercises predictable bypass, registry isolation and nested transaction identity.
+- **Validation status:** GitHub file updates committed; tests/build were **not executed** by this review session. These are initial changes, not a claim that all violations are fixed.
+
+Follow-up: run `npm test`, `npm run build` and scenario tests; fix any regressions before proceeding with remaining architectural items. Address A05 (store-to-engine error dependency) and full plugin composition next.
+
+---
+
 ## Executive conclusion
 
 The current main branch has made meaningful progress beyond the earlier review: `Application` and `Container` now exist, `Authorizer` and `Store` contracts exist, authentication is in a separate `@ai-mde/auth` package with Node/Nest adapters, business events have outbox/consumer abstractions, and cross-entity creates from `EntityClass.custom` now use `ctx.tx.run`. **Preserve these improvements.** The remaining work is to make contract boundaries strict and plugin replacement reliable without multiplying abstractions.

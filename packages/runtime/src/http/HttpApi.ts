@@ -30,7 +30,7 @@ export class HttpApi {
     const { entities } = model;
     const requirementsDir = path.join(config.folders.specs, "requirements");
     this.#handle = createRoutes({
-      engine, auth, events, runtimeLogFile: config.folders.logFile,
+      engine, auth, events, runtimeLogFile: config.folders.logFile, runtimeLogLevel: config.logLevel,
       help: new RuntimeHelp({ model, engine, appDir: config.folders.app, callerOf: (req) => auth.callerOf(req) }),
       entityFromPath: (segment: string) => {
         const wanted = decodeURIComponent(segment || "").toLowerCase();

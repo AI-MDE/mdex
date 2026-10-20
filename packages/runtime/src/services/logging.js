@@ -39,8 +39,8 @@ function write(files, line) {
  * entire async lifetime; returns fn's result. `logFile` is optional — omitting it falls back to
  * whatever configureLogFile() last set, so single-project callers don't need to change.
  */
-export function withCorrelationId(fn, logFile) {
-  return requestContext.run({ correlationId: randomUUID(), logFile }, fn);
+export function withCorrelationId(fn, logFile, logLevel) {
+  return requestContext.run({ correlationId: randomUUID(), logFile, logLevel }, fn);
 }
 
 export function currentCorrelationId() { return requestContext.getStore()?.correlationId; }
@@ -62,9 +62,23 @@ export const logs = (level) => LEVELS[level] <= threshold;
 
 /** Logs one line at `level`, prefixed with the time, the active correlation ID (or "-" outside a request), and the level. */
 export function logLine(layer, message, level = "info") {
-  if (!logs(level)) return;
   const store = requestContext.getStore();
+  const maximum = store?.logLevel ? LEVELS[store.logLevel] : threshold;
+  if (LEVELS[level] > maximum) return;
   const correlationId = store?.correlationId || "-";
   const file = store?.logFile ?? defaultLogFile;
   write(file, `${new Date().toISOString()} [${correlationId}] ${level.toUpperCase()} ${layer} ${message}`);
+}
+
+// An application-scoped logging destination. Unlike the legacy defaults, this
+// cannot be redirected when another Application starts in the same process.
+export function createLogSink(file, levelName = "info") {
+  const level = String(levelName).toLowerCase();
+  if (!(level in LEVELS)) throw new Error(`Unknown log level: ${levelName}`);
+  const maximum = LEVELS[level];
+  return (component, message, severity = "info") => {
+    if (LEVELS[severity] > maximum) return;
+    const id = currentCorrelationId() || "-";
+    write(file, `${new Date().toISOString()} [${id}] ${severity.toUpperCase()} ${component} ${message}`);
+  };
 }

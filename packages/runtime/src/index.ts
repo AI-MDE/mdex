@@ -13,3 +13,7 @@ export { BusinessEvents, DeliveryStatus } from "./events/index.ts";
 export type { Occurrence, SubscriptionDefinition, Consumer } from "./events/index.ts";
 export { EventRaiser } from "./entity/EventRaiser.ts";
 export { WorkItemClass, WorkItemTypeClass, AssignmentClass, AssignmentTypeClass, LinkClass, CommentClass, Target, TargetKind, WorkItemStatus } from "./work/index.ts";
+export type { AdapterPlugin } from "./app/Container.ts";
+export { DefaultEntityClassFactory } from "./entity/EntityClassFactory.ts";
+export type { EntityClassFactory } from "./entity/EntityClassFactory.ts";
+export type { ProcessEngine, ProcessInstance, ProcessStart, ProcessCaller, ProcessMessage, ProcessSignal, ProcessDefinition, BusinessReference } from "./process/ProcessEngine.ts";

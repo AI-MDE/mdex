@@ -22,17 +22,18 @@ import { Auth, AuthSettings } from "@ai-mde/auth";
 import { Container } from "./Container.ts";
 import { Config } from "./Config.ts";
 import { Logger } from "../services/Logger.ts";
-import { setLogLevel, configureLogFile } from "../services/logging.js";
+import { createLogSink } from "../services/logging.js";
 import { loadApplication, appModuleFile, type LoadedApplication } from "../meta/load.ts";
 import { createStore } from "../store/index.ts";
 import type { Store } from "../store/Store.ts";
 import { Engine } from "../engine/Engine.ts";
+import { DefaultEntityClassFactory, type EntityClassFactory } from "../entity/EntityClassFactory.ts";
 import { loadSeed } from "../engine/seed.js";
 import { SYSTEM, SYSTEM_PRINCIPAL } from "../engine/Caller.ts";
 import type { Authorizer } from "../engine/Authorizer.ts";
 import { GrantAuthorizer } from "../engine/GrantAuthorizer.ts";
 import type { TransactionObserver } from "../engine/TransactionObserver.ts";
-import { FeatureRegistry, featureRegistry } from "../features/FeatureRegistry.ts";
+import { FeatureRegistry } from "../features/FeatureRegistry.ts";
 import type { Context } from "../entity/Context.ts";
 import type { Principal, TransactionData } from "../entity/types.ts";
 import { RuntimeAuth } from "../auth/RuntimeAuth.ts";
@@ -41,11 +42,16 @@ import { UserAccountMappings } from "../auth/UserAccountMappings.ts";
 import { UserAccountReconciler } from "../auth/UserAccountReconciler.ts";
 import { HttpApi } from "../http/HttpApi.ts";
 import { BusinessEvents } from "../events/BusinessEvents.ts";
+import { StoreEventOutbox } from "../events/StoreEventOutbox.ts";
+import { HandlerConsumer } from "../events/HandlerConsumer.ts";
+import { WebhookConsumer } from "../events/WebhookConsumer.ts";
+import type { EventOutbox } from "../events/EventOutbox.ts";
+import type { Consumer } from "../events/Consumer.ts";
 
 /** The names the runtime's components are provided under. */
 export const Component = {
   Config: "config", Log: "log", Model: "model", Store: "store", Users: "users", Auth: "auth",
-  Features: "features", Authorizer: "authorizer", Events: "events", Engine: "engine", Authenticator: "authenticator", Api: "api",
+  Features: "features", EntityFactory: "entityFactory", Authorizer: "authorizer", ProcessEngine: "processEngine", Events: "events", EventOutbox: "eventOutbox", EventConsumers: "eventConsumers", Engine: "engine", Authenticator: "authenticator", Api: "api",
 } as const;
 
 export type ApplicationOptions = { project?: string; port?: number; host?: string; methodDir?: string; env?: Record<string, string | undefined> };
@@ -112,28 +118,52 @@ export class Application implements TransactionObserver {
   async start(): Promise<this> {
     if (this.#started) throw new Error("The application has already started");
     this.#started = true;
+    try {
     this.#provideDefaults();
     this.configure(this.container);
     const c = this.container;
     const config = await c.get<Config>(Component.Config);
+    // Application plugins are registered by configure(c); selection is data, not a core edit.
+    const selectedAdapters = config.get("MDE_ADAPTERS");
+    if (selectedAdapters) {
+      let selections: unknown;
+      try { selections = JSON.parse(selectedAdapters); }
+      catch { throw new Error("MDE_ADAPTERS must be a JSON object of capability to plugin id"); }
+      if (!selections || typeof selections !== "object" || Array.isArray(selections))
+        throw new Error("MDE_ADAPTERS must be a JSON object of capability to plugin id");
+      for (const [capability, id] of Object.entries(selections)) {
+        if (typeof id !== "string" || !id) throw new Error(`MDE_ADAPTERS.${capability} must name a plugin`);
+        c.selectPlugin(capability, id);
+      }
+    }
     await c.get(Component.Log);
     const engine = await c.get<Engine>(Component.Engine);
     const store = await c.get<Store>(Component.Store);
     const auth = await c.get<Auth>(Component.Auth);
+    // No-login mode trusts role headers: never expose it on a network listener.
+    if (!auth.settings.local && !["127.0.0.1", "::1", "[::1]", "localhost"].includes(config.host)) {
+      throw new Error("AUTH_MODE=none is development-only and must bind to loopback");
+    }
     fs.mkdirSync(path.dirname(config.folders.logFile), { recursive: true });
     // In the engine's transactions, as the system, so the commit-time hooks run once, after the
     // store has really committed (never for a seed record that is undone with the rest).
     if (!store.load() && fs.existsSync(config.folders.seedFile)) await engine.transaction(SYSTEM, () => loadSeed(engine, config.folders.seedFile), "seed");
     if (auth.settings.local) await this.#prepareUsers(auth, engine, config.folders.seedFile);
-    const api = await c.get<HttpApi>(Component.Api);
-    this.#port = await api.listen(config.port, config.host);
+    // Prepare durable subscriptions before opening the inbound HTTP listener.
     const events = await c.get<BusinessEvents>(Component.Events);
     await events.start({ intervalSeconds: config.number("EVENT_DISPATCH_INTERVAL_SECONDS", 30), warn: (m) => this.log.warn(m) });
+    const api = await c.get<HttpApi>(Component.Api);
+    this.#port = await api.listen(config.port, config.host);
     const model = this.model;
     this.log.info(`MDE runtime for ${config.project} at http://${config.host}:${this.#port} (model: ${model.source}, ${model.entities.size} entities; persistence: ${config.persistence}; auth: ${auth.settings.mode}${auth.settings.bypass ? " with bypass" : ""}; log level ${config.logLevel})`);
     console.log(`MDE runtime for ${config.project} at http://${config.host}:${this.#port} (model: ${model.source}, ${model.entities.size} entities; persistence: ${config.persistence}; auth: ${auth.settings.mode}; log: ${config.folders.logFile}, level ${config.logLevel})`);
     await this.onStart();
     return this;
+    } catch (error) {
+      try { await this.stop(); }
+      catch (cleanupError) { console.error("MDE startup cleanup failed:", cleanupError); }
+      throw error;
+    }
   }
 
   /** `onStop()`, then stops serving and closes the store: only what was made (a start that failed half-way stops cleanly). */
@@ -141,10 +171,16 @@ export class Application implements TransactionObserver {
     if (!this.#started) return;
     this.#started = false;
     const made = new Set(this.container.madeNames);
-    await this.onStop();
-    if (made.has(Component.Events)) this.events.stop();
-    if (made.has(Component.Api)) await this.api.close().catch(() => undefined);
-    if (made.has(Component.Store)) await (this.store as { close?: () => Promise<void> }).close?.();
+    const errors: unknown[] = [];
+    const cleanup = async (fn: () => void | Promise<void>) => {
+      try { await fn(); } catch (error) { errors.push(error); }
+    };
+    await cleanup(() => this.onStop());
+    if (made.has(Component.Events)) await cleanup(() => this.events.stop());
+    if (made.has(Component.Api)) await cleanup(() => this.api.close());
+    if (made.has(Component.Store)) await cleanup(() => (this.store as { close?: () => Promise<void> }).close?.());
+    await cleanup(() => this.container.dispose([Component.Events, Component.Api, Component.Store]));
+    if (errors.length) throw new AggregateError(errors, "MDE application shutdown encountered errors");
   }
 
   /** The runtime's components, each from those it needs. */
@@ -154,9 +190,7 @@ export class Application implements TransactionObserver {
     c.provide(Component.Config, () => new Config(project, this.options));
     c.provide(Component.Log, async (c) => {
       const config = await c.get<Config>(Component.Config);
-      setLogLevel(config.logLevel);
-      configureLogFile(config.folders.logFile);
-      return new Logger("app");
+      return new Logger("app", undefined, createLogSink(config.folders.logFile, config.logLevel));
     });
     c.provide(Component.Model, async (c) => {
       const config = await c.get<Config>(Component.Config);
@@ -167,6 +201,7 @@ export class Application implements TransactionObserver {
     });
     c.provide(Component.Store, async (c) => {
       const [config, model] = [await c.get<Config>(Component.Config), await c.get<LoadedApplication>(Component.Model)];
+      // Registered application providers replace this default without any runtime changes.
       return createStore({ entities: model.entities }, config.environment, config.folders.dataFile);
     });
     c.provide(Component.Users, async (c) => new RuntimeUserStore(await c.get<Store>(Component.Store)));
@@ -175,17 +210,26 @@ export class Application implements TransactionObserver {
       const settings = AuthSettings.fromEnvironment(config.environment, { usersMapped: UserAccountMappings.all(model.entities).length > 0 });
       return new Auth({ settings, users: await c.get<RuntimeUserStore>(Component.Users), knownRoles: () => [...model.roles.keys()] });
     });
-    c.provide(Component.Features, () => featureRegistry);
+    c.provide(Component.Features, () => new FeatureRegistry());
+    c.provide(Component.EntityFactory, () => new DefaultEntityClassFactory());
     c.provide(Component.Authorizer, async (c) => new GrantAuthorizer((await c.get<LoadedApplication>(Component.Model)).entities));
+    // Replace either capability in configure(c), without replacing the event framework itself.
+    c.provide(Component.EventOutbox, async (c) => new StoreEventOutbox(await c.get<Store>(Component.Store)));
+    c.provide(Component.EventConsumers, async (c) => {
+      const config = await c.get<Config>(Component.Config);
+      return [new HandlerConsumer(this), new WebhookConsumer({ setting: (key) => config.get(key) })] as Consumer[];
+    });
     c.provide(Component.Events, async (c) => {
       const [config, model] = [await c.get<Config>(Component.Config), await c.get<LoadedApplication>(Component.Model)];
-      const log = new Logger("events");
+      const log = (await c.get<Logger>(Component.Log)).for("events");
       return new BusinessEvents({
         events: model.events, subscriptions: model.subscriptions, entities: model.entities, useCases: model.useCases,
-        store: await c.get<Store>(Component.Store), source: path.basename(config.project),
+        store: await c.get<Store>(Component.Store),
+        outbox: await c.get<EventOutbox>(Component.EventOutbox),
+        consumers: await c.get<Consumer[]>(Component.EventConsumers),
+        source: path.basename(config.project),
         // A label is read when the occurrence is recorded, by the engine (made by then).
         labelOf: async (entity, id, record) => this.engine.businessLabel(entity, record ?? await this.store.get(entity, id)),
-        handlers: this, setting: (name) => config.get(name),
         dispatch: {
           // One sender per process: a lease names it, so two instances never deliver the same occurrence.
           sender: config.get("EVENT_SENDER_ID") || `${os.hostname()}:${process.pid}`,
@@ -201,6 +245,7 @@ export class Application implements TransactionObserver {
       return new Engine({
         entities: model.entities, useCases: model.useCases, store: await c.get<Store>(Component.Store),
         features: await c.get<FeatureRegistry>(Component.Features), authorizer: await c.get<Authorizer>(Component.Authorizer),
+        log: (await c.get<Logger>(Component.Log)).for("engine"), entityFactory: await c.get<EntityClassFactory>(Component.EntityFactory),
         users: auth.settings.local ? auth.provisioner : undefined, observer: this, events: events.catalog.empty ? undefined : events,
         // Linking a record to a user who already exists gives that user the record's roles: the
         // system (the seed, the reconciler) and the user administrator only.

@@ -1,6 +1,6 @@
 // The storage interface the engine uses: the JSON store (JsonStore.ts) and the PostgreSQL store
 // (PostgresStore.ts) implement it, and the records they keep.
-import { conflict, RuntimeError } from "../engine/errors.ts";
+import { conflict, RuntimeError } from "../contracts/errors.ts";
 
 export type StoredRecord = Record<string, unknown>;
 export type HistoryEvent = { action: string; at: string; actor: string; record: StoredRecord };

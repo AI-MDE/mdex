@@ -45,6 +45,7 @@ type Ctx = {
   accessLogFile?: string;
   /** The runtime's own log, written whether or not the Workbench's access log is on; its lines go there alone. */
   runtimeLogFile?: string;
+  runtimeLogLevel?: string;
 };
 type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<boolean | void>;
 
@@ -214,6 +215,6 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
       logLine("http", `→ ${req.method} ${requestPath}${role ? ` role=${role}` : ""}`);
       res.on("finish", () => logLine("http", `← ${req.method} ${requestPath} ${res.statusCode} ${(Number(process.hrtime.bigint() - start) / 1e6).toFixed(1)}ms`));
       return handleRequest(req, res);
-    }, ctx.runtimeLogFile || ctx.accessLogFile);
+    }, ctx.runtimeLogFile || ctx.accessLogFile, ctx.runtimeLogLevel);
   };
 }

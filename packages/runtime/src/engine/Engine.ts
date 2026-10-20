@@ -11,7 +11,7 @@
 // fault: a defect, or a model the engine cannot run (a use case naming an input it does not declare).
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { EntityDefinition, EntityMap } from "../meta/model-types.ts";
-import { FeatureRegistry, featureRegistry as defaultFeatures } from "../features/FeatureRegistry.ts";
+import { FeatureRegistry } from "../features/FeatureRegistry.ts";
 import { invalid, notFound, forbidden } from "./errors.ts";
 import type { Authorizer } from "./Authorizer.ts";
 import { GrantAuthorizer } from "./GrantAuthorizer.ts";
@@ -26,7 +26,7 @@ import { Transaction } from "../entity/Transaction.ts";
 import { TransactionOperation } from "../entity/TransactionOperation.ts";
 import type { Principal, OperationAction } from "../entity/types.ts";
 import { EntityClass } from "../entity/EntityClass.ts";
-import { FunctionModuleEntityClass } from "../entity/FunctionModuleEntityClass.ts";
+import { DefaultEntityClassFactory, type EntityClassFactory } from "../entity/EntityClassFactory.ts";
 import { ContributedClasses } from "../work/ContributedClasses.ts";
 import type { EntityHost } from "../entity/EntityHost.ts";
 import type { UserProvisioner } from "@ai-mde/auth";
@@ -43,6 +43,14 @@ const MAX_LABEL_DEPTH = 3;
 const MAX_ATTEMPTS = 3;
 const blank = (value: unknown) => value == null || value === "";
 const keyOf = (e: EntityDefinition) => e.key || "id";
+const sameRoles = (left: string[], right: string[]) => {
+  if (left.length !== right.length) return false;
+  const expected = [...right].sort();
+  return [...left].sort().every((role, index) => role === expected[index]);
+};
+const sameRecords = (left: Principal["records"], right: Principal["records"]) =>
+  JSON.stringify((left ?? []).map((r) => `${r.entity}:${r.id}`).sort()) ===
+  JSON.stringify((right ?? []).map((r) => `${r.entity}:${r.id}`).sort());
 
 export class Engine implements EntityHost {
   readonly entities: EntityMap;
@@ -57,21 +65,22 @@ export class Engine implements EntityHost {
   readonly observer?: TransactionObserver;
   /** Records each transaction's business events as it commits; none: the design declares none. */
   readonly events?: BusinessEventSink;
-  readonly log = new Logger("engine");
+  readonly log: Logger;
   readonly #rules: RuleBook;
-  readonly #classes = new Map<string, EntityClass>();
+  readonly #classes: Map<string, EntityClass>;
   readonly #open = new AsyncLocalStorage<Transaction>();
 
   /** Whether a principal may link a record to a user who already exists (the user-account Feature). */
   readonly linksUsers: (principal: Principal) => boolean;
 
-  constructor({ entities, useCases = new Map(), store, features = defaultFeatures, users, authorizer, observer, events, linksUsers }: {
+  constructor({ entities, useCases = new Map(), store, features = new FeatureRegistry(), users, authorizer, observer, events, linksUsers, log = new Logger("engine"), entityFactory = new DefaultEntityClassFactory() }: {
     entities: EntityMap; useCases?: Map<string, UseCase>; store: Store; features?: FeatureRegistry; users?: UserProvisioner;
-    authorizer?: Authorizer; observer?: TransactionObserver; events?: BusinessEventSink;
+    authorizer?: Authorizer; observer?: TransactionObserver; events?: BusinessEventSink; log?: Logger; entityFactory?: EntityClassFactory;
     /** Who may link a record that is a person to a user who already exists (and so give that user the record's roles): the system, and the user administrator. */
     linksUsers?: (principal: Principal) => boolean;
   }) {
     this.entities = entities;
+    this.log = log;
     this.useCases = useCases;
     this.store = store;
     this.features = features;
@@ -81,27 +90,11 @@ export class Engine implements EntityHost {
     this.events = events;
     this.linksUsers = linksUsers ?? ((principal) => principal.id === SYSTEM.principal!.id);
     this.#rules = new RuleBook({ entities, readAll: (n) => this.readAll(n), find: (n, w) => this.readWhere(n, w), callRule: (n, m, r, c) => this.callRule(n, m, r, c) });
-    this.#loadEntityClasses();
-  }
-
-  // ---- the entity loader ----
-
-  /** One Entity Class per entity (the application's for it, else the base), given its Features' handlers. */
-  #loadEntityClasses() {
-    const supplied = (this.entities as EntityMap & { entityClasses?: Map<string, unknown> }).entityClasses ?? new Map();
-    for (const definition of this.entities.values()) {
-      const given = supplied.get(definition.name);
-      // A concept a Feature contributes (a work item) is the runtime's class for it, or the application's extending it.
-      const provided = ContributedClasses.classFor(definition);
-      const entityClass = EntityClass.isEntityClass(given) ? new given(this, definition)
-        : given && typeof given === "object" ? new FunctionModuleEntityClass(this, definition, given as Record<string, unknown>)
-        : provided ? new provided(this, definition)
-        : new EntityClass(this, definition);
-      this.features.install(entityClass);
-      this.#classes.set(definition.name, entityClass);
-    }
+    this.#classes = entityFactory.create(this, entities, features);
     ContributedClasses.install(this);
   }
+
+  // ---- entity implementations, assembled by the injected factory ----
 
   entityClass(name: string): EntityClass {
     const entityClass = this.#classes.get(name);
@@ -215,6 +208,14 @@ export class Engine implements EntityHost {
   async transaction<T>(caller: Caller, work: (tx: Transaction) => Promise<T>, operation = ""): Promise<T> {
     const open = this.#open.getStore();
     if (open) {
+      // A nested operation may join a transaction only as its original principal.
+      // A caller cannot silently borrow another caller’s transaction privileges.
+      if (principalOf(caller).id !== open.principal.id ||
+          (!sameRoles(principalOf(caller).roles, open.principal.roles) ||
+           !sameRecords(principalOf(caller).records, open.principal.records)) ||
+          !!caller.bypass !== open.bypass) {
+        throw forbidden("A nested transaction cannot change its caller or privileges");
+      }
       const [mark, raisedMark] = [open.operations.length, open.raised.length];
       try { return await this.store.transaction(() => work(open)); }
       catch (error) { open.operations.length = mark; open.raised.length = raisedMark; throw error; }   // its savepoint undid them

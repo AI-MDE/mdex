@@ -19,7 +19,7 @@
 // `entity`) and its handler lists, all set at load. Everything about a call comes in `ctx`.
 import { randomUUID } from "node:crypto";
 import type { EntityDefinition, ModelField } from "../meta/model-types.ts";
-import { invalid, notFound, conflict, RuntimeError } from "../engine/errors.ts";
+import { invalid, notFound, conflict, RuntimeError } from "../contracts/errors.ts";
 import type { Context } from "./Context.ts";
 import type { Rec, Handler, TransactionData } from "./types.ts";
 import type { EntityHost } from "./EntityHost.ts";
@@ -29,6 +29,21 @@ import { LifecycleHandlers } from "./LifecycleHandlers.ts";
 import { Target } from "../work/Target.ts";
 
 const blank = (value: unknown) => value == null || value === "";
+// Only the framework's base lifecycle records completion. A subclass may customize
+// an operation but must invoke the base implementation; otherwise the factory guard
+// rejects it inside the caller's transaction, so checks cannot be skipped silently.
+const completed = new WeakMap<Context, Set<string>>();
+function completedBase(ctx: Context, operation: string) {
+  const values = completed.get(ctx) ?? new Set<string>();
+  values.add(operation);
+  completed.set(ctx, values);
+}
+export function assertBaseLifecycle(ctx: Context, operation: string, entity: string) {
+  if (!completed.get(ctx)?.delete(operation)) {
+    throw new Error(`${entity}.${operation} bypassed the mandatory EntityClass lifecycle; call super.${operation}(…) or use lifecycle hooks`);
+  }
+}
+
 
 
 export class EntityClass {
@@ -88,6 +103,7 @@ export class EntityClass {
     await this.write(record, ctx, "create");
     await this.afterCreate(record, ctx);
     this.#handled(LifecyclePoint.AfterCreate, ctx);
+    completedBase(ctx, "create");
     return record;
   }
 
@@ -102,6 +118,7 @@ export class EntityClass {
     await this.write(record, ctx, "update");
     await this.afterUpdate(record, ctx);
     this.#handled(LifecyclePoint.AfterUpdate, ctx);
+    completedBase(ctx, "update");
     return record;
   }
 
@@ -121,6 +138,7 @@ export class EntityClass {
     await this.write(record, ctx, "transition");
     await this.afterTransition(record, ctx);
     this.#handled(LifecyclePoint.AfterTransition, ctx);
+    completedBase(ctx, "transition");
     return record;
   }
 
@@ -135,12 +153,14 @@ export class EntityClass {
       await this.write(record, ctx, "delete");
       await this.afterDelete(record, ctx);
       this.#handled(LifecyclePoint.AfterDelete, ctx);
+      completedBase(ctx, "delete");
       return true;
     }
     await this.assertUnreferenced(String(current[this.key]));
     await this.engine.removeRecord(this.entity, current, ctx);
     await this.afterDelete(current, ctx);
     this.#handled(LifecyclePoint.AfterDelete, ctx);
+    completedBase(ctx, "delete");
     return true;
   }
 

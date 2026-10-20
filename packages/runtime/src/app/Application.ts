@@ -41,11 +41,14 @@ import { UserAccountMappings } from "../auth/UserAccountMappings.ts";
 import { UserAccountReconciler } from "../auth/UserAccountReconciler.ts";
 import { HttpApi } from "../http/HttpApi.ts";
 import { BusinessEvents } from "../events/BusinessEvents.ts";
+import { StoreEventOutbox } from "../events/StoreEventOutbox.ts";
+import type { EventOutbox } from "../events/EventOutbox.ts";
+import type { Consumer } from "../events/Consumer.ts";
 
 /** The names the runtime's components are provided under. */
 export const Component = {
   Config: "config", Log: "log", Model: "model", Store: "store", Users: "users", Auth: "auth",
-  Features: "features", Authorizer: "authorizer", Events: "events", Engine: "engine", Authenticator: "authenticator", Api: "api",
+  Features: "features", Authorizer: "authorizer", Events: "events", EventOutbox: "eventOutbox", EventConsumers: "eventConsumers", Engine: "engine", Authenticator: "authenticator", Api: "api",
 } as const;
 
 export type ApplicationOptions = { project?: string; port?: number; host?: string; methodDir?: string; env?: Record<string, string | undefined> };
@@ -177,12 +180,18 @@ export class Application implements TransactionObserver {
     });
     c.provide(Component.Features, () => new FeatureRegistry());
     c.provide(Component.Authorizer, async (c) => new GrantAuthorizer((await c.get<LoadedApplication>(Component.Model)).entities));
+    // Replace either capability in configure(c), without replacing the event framework itself.
+    c.provide(Component.EventOutbox, async (c) => new StoreEventOutbox(await c.get<Store>(Component.Store)));
+    c.provide(Component.EventConsumers, () => [] as Consumer[]);
     c.provide(Component.Events, async (c) => {
       const [config, model] = [await c.get<Config>(Component.Config), await c.get<LoadedApplication>(Component.Model)];
       const log = new Logger("events");
       return new BusinessEvents({
         events: model.events, subscriptions: model.subscriptions, entities: model.entities, useCases: model.useCases,
-        store: await c.get<Store>(Component.Store), source: path.basename(config.project),
+        store: await c.get<Store>(Component.Store),
+        outbox: await c.get<EventOutbox>(Component.EventOutbox),
+        consumers: await c.get<Consumer[]>(Component.EventConsumers),
+        source: path.basename(config.project),
         // A label is read when the occurrence is recorded, by the engine (made by then).
         labelOf: async (entity, id, record) => this.engine.businessLabel(entity, record ?? await this.store.get(entity, id)),
         handlers: this, setting: (name) => config.get(name),

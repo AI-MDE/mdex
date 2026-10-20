@@ -48,6 +48,9 @@ const sameRoles = (left: string[], right: string[]) => {
   const expected = [...right].sort();
   return [...left].sort().every((role, index) => role === expected[index]);
 };
+const sameRecords = (left: Principal["records"], right: Principal["records"]) =>
+  JSON.stringify((left ?? []).map((r) => `${r.entity}:${r.id}`).sort()) ===
+  JSON.stringify((right ?? []).map((r) => `${r.entity}:${r.id}`).sort());
 
 export class Engine implements EntityHost {
   readonly entities: EntityMap;
@@ -208,7 +211,8 @@ export class Engine implements EntityHost {
       // A nested operation may join a transaction only as its original principal.
       // A caller cannot silently borrow another caller’s transaction privileges.
       if (principalOf(caller).id !== open.principal.id ||
-          !sameRoles(principalOf(caller).roles, open.principal.roles) ||
+          (!sameRoles(principalOf(caller).roles, open.principal.roles) ||
+           !sameRecords(principalOf(caller).records, open.principal.records)) ||
           !!caller.bypass !== open.bypass) {
         throw forbidden("A nested transaction cannot change its caller or privileges");
       }

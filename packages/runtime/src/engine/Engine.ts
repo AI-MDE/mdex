@@ -43,6 +43,8 @@ const MAX_LABEL_DEPTH = 3;
 const MAX_ATTEMPTS = 3;
 const blank = (value: unknown) => value == null || value === "";
 const keyOf = (e: EntityDefinition) => e.key || "id";
+const sameRoles = (left: string[], right: string[]) =>
+  left.length === right.length && [...left].sort().every((role, index) => role === [...right].sort()[index]);
 
 export class Engine implements EntityHost {
   readonly entities: EntityMap;
@@ -215,6 +217,13 @@ export class Engine implements EntityHost {
   async transaction<T>(caller: Caller, work: (tx: Transaction) => Promise<T>, operation = ""): Promise<T> {
     const open = this.#open.getStore();
     if (open) {
+      // A nested operation may join a transaction only as its original principal.
+      // A caller cannot silently borrow another caller’s transaction privileges.
+      if (principalOf(caller).id !== open.principal.id ||
+          !sameRoles(principalOf(caller).roles, open.principal.roles) ||
+          !!caller.bypass !== !!open.caller.bypass) {
+        throw forbidden("A nested transaction cannot change its caller or privileges");
+      }
       const [mark, raisedMark] = [open.operations.length, open.raised.length];
       try { return await this.store.transaction(() => work(open)); }
       catch (error) { open.operations.length = mark; open.raised.length = raisedMark; throw error; }   // its savepoint undid them

@@ -221,7 +221,7 @@ export class Engine implements EntityHost {
       // A caller cannot silently borrow another caller’s transaction privileges.
       if (principalOf(caller).id !== open.principal.id ||
           !sameRoles(principalOf(caller).roles, open.principal.roles) ||
-          !!caller.bypass !== !!open.caller.bypass) {
+          !!caller.bypass !== open.bypass) {
         throw forbidden("A nested transaction cannot change its caller or privileges");
       }
       const [mark, raisedMark] = [open.operations.length, open.raised.length];

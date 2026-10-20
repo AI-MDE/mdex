@@ -44,3 +44,20 @@ test("persistence port imports neutral contracts, not the engine", async () => {
   assert.ok(src.includes("../contracts/errors.ts"));
   assert.ok(!src.includes("../engine/"));
 });
+
+test("concurrent independent DI resolutions do not look like circular dependencies", async () => {
+  const { Container } = await import("../src/app/Container.ts");
+  const c = new Container();
+  c.provide("a", async () => { await new Promise((resolve) => setTimeout(resolve, 2)); return "A"; });
+  c.provide("b", async () => { await new Promise((resolve) => setTimeout(resolve, 2)); return "B"; });
+  assert.deepEqual(await Promise.all([c.get("a"), c.get("b")]), ["A", "B"]);
+  assert.equal(await c.get("a"), "A");
+});
+
+test("DI rejects a real circular dependency", async () => {
+  const { Container } = await import("../src/app/Container.ts");
+  const c = new Container();
+  c.provide("a", (x) => x.get("b"));
+  c.provide("b", (x) => x.get("a"));
+  await assert.rejects(c.get("a"), /circle: a → b → a/);
+});

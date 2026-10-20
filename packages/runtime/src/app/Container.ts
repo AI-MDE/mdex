@@ -79,6 +79,22 @@ export class Container {
     return this.#values.get(name) as T;
   }
 
+
+  /** Dispose resolved plugin/provider instances, in reverse creation order. */
+  async dispose(excluded: readonly string[] = []): Promise<void> {
+    const skip = new Set(excluded);
+    const errors: unknown[] = [];
+    for (const [name, value] of [...this.#values.entries()].reverse()) {
+      if (skip.has(name)) continue;
+      try {
+        const component = value as { stop?: () => unknown; close?: () => unknown } | null;
+        if (typeof component?.stop === "function") await component.stop();
+        else if (typeof component?.close === "function") await component.close();
+      } catch (error) { errors.push(error); }
+    }
+    if (errors.length) throw new AggregateError(errors, "Adapter shutdown failed");
+  }
+
   /** The names of the components made so far, in the order they were made. */
   get madeNames() { return [...this.#values.keys()]; }
 }

@@ -61,3 +61,13 @@ test("DI rejects a real circular dependency", async () => {
   c.provide("b", (x) => x.get("a"));
   await assert.rejects(c.get("a"), /circle: a → b → a/);
 });
+
+test("adapter plugins resolve by capability without concrete framework imports", async () => {
+  const { Container } = await import("../src/app/Container.ts");
+  const c = new Container();
+  c.registerPlugin({ id: "demo.mail", capability: "mail", apiVersion: 1, create: () => ({ send: async () => "ok" }) });
+  const mail = await c.get("mail");
+  assert.equal(await mail.send(), "ok");
+  assert.throws(() => c.registerPlugin({ id: "demo.mail", capability: "mail", apiVersion: 1, create: () => null }), /Duplicate/);
+  assert.throws(() => c.provide("mail", () => ({ send: async () => "override" })), /already made/);
+});

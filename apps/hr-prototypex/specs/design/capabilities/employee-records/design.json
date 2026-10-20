@@ -81,7 +81,8 @@
               "status": 404,
               "code": "not-found"
             }
-          ]
+          ],
+          "description": "List or view employees."
         },
         "create": {
           "inputs": [
@@ -108,7 +109,8 @@
               "status": 400,
               "code": "invalid-input"
             }
-          ]
+          ],
+          "description": "Establish a new employee record from HR-supplied employment information."
         },
         "update": {
           "inputs": [
@@ -154,7 +156,14 @@
               "code": "not-found"
             }
           ],
-          "why": "The employee is locked and its assignments re-read, so a change of employment dates cannot invalidate an assignment made at the same time; no assignment is changed by it."
+          "why": "The employee is locked and its assignments re-read, so a change of employment dates cannot invalidate an assignment made at the same time; no assignment is changed by it.",
+          "description": "Correct identity or employment information, preserving existing commitments."
+        }
+      },
+      "extra": {
+        "version": {
+          "type": "integer",
+          "feature": "optimistic-concurrency"
         }
       }
     }

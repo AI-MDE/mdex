@@ -67,6 +67,9 @@ Browser tests outside the end-to-end scenarios (a Playwright suite); tagged with
 - ✅ Shared case work: create, link, edit, assign employee/contact, reclassify, comment, complete and filter (no use-case tag)
 - ✅ Role dashboards expose measures, filtered records and the selected corrective action (no use-case tag)
 - ✅ Dashboard loading errors never masquerade as empty or successful measures and retry recovers (no use-case tag)
+- ✅ @feature:online-help/page-section-shown @feature:online-help/follows-the-page Every page has its help beside it, from its section of the user guide (@feature:online-help/page-section-shown, @feature:online-help/follows-the-page)
+- ✅ @feature:online-help/only-what-you-may @feature:online-help/design-facts-match The help shows what this role may do, as the design has it (@feature:online-help/only-what-you-may, @feature:online-help/design-facts-match)
+- ✅ The help panel can be closed, and stays closed (no use-case tag)
 - ✅ Every page opens and all five workflows are usable (no use-case tag)
 - ✅ Refusal preserves input, role routes deny access, and mobile navigation fits (no use-case tag)
 

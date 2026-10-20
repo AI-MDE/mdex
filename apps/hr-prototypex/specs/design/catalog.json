@@ -15,6 +15,15 @@
     },
     "standard-errors": {
       "realization": "Shared NestJS exception mapping with fixed status, code and rule identifier; no database or stack details"
+    },
+    "online-help": {
+      "realization": "mde-help: @ai-mde/help, served by the MDE runtime (/help/route?path=); the pages' HelpPanel beside <main>, loading through frontend/src/data.ts"
+    },
+    "work-items": {
+      "realization": "mde-runtime: the runtime's work-item Entity Classes (src/work/), bound by each contributed entity's provider"
+    },
+    "comments": {
+      "realization": "mde-runtime: the runtime's Comment Entity Class (src/work/CommentClass.ts)"
     }
   },
   "defaults": {

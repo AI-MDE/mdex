@@ -145,7 +145,7 @@ export const steps = [
         for (const ref of u.operations) {
           const [e, op] = ref.split('.');
           if (op === 'read' || op === 'list') continue;
-          if (!facts.requirements.entities.get(e)?.operations.includes(op)) p(`invokes \`${ref}\`, which \`${e}\` does not declare`);
+          if (!(facts.requirements.entities.get(e) || facts.requirements.concepts?.get(e))?.operations.includes(op)) p(`invokes \`${ref}\`, which \`${e}\` does not declare`);
         }
       }
       return out.length ? problems(out) : { detail: `${ucs.length} use cases reference real roles and operations` };
@@ -185,7 +185,9 @@ export const steps = [
       const out = [];
       const entityDocs = facts.specs.entityFiles.map((f) => doc(facts, f)).filter(Boolean);
       const ruleDocs = reqDocs(facts).filter((d) => ['rules', 'business-rules'].includes(dirOf(d.file).split('/').pop()) && d.name.toLowerCase() !== 'readme.md');
-      for (const r of ruleDocs) if (!entityDocs.some((e) => sectionLinks(e, 'Rules').some((l) => l.target.toLowerCase() === r.file.toLowerCase()))) out.push({ where: r.file, problem: "linked from no entity's `## Rules`: the entities it governs link it" });
+      // A rule on a concept a Feature contributes is linked from the capability's `### Extends <Concept>`, as it has no entity spec.
+      const extended = new Set((facts.features.extensions || []).flatMap((x) => x.rules || []).map((f) => f.toLowerCase()));
+      for (const r of ruleDocs) if (!extended.has(r.file.toLowerCase()) && !entityDocs.some((e) => sectionLinks(e, 'Rules').some((l) => l.target.toLowerCase() === r.file.toLowerCase()))) out.push({ where: r.file, problem: "linked from no entity's `## Rules` (nor a capability's `### Extends <Concept>`): the entities it governs link it" });
       const ids = new Map();
       for (const r of ruleDocs) ids.set(base(r.file), [...(ids.get(base(r.file)) || []), r.file]);
       for (const e of entityDocs) for (const m of (section(e.text, 'Rules') || '').matchAll(/^\s*[-*]\s+\*\*(.+?)\*\*/gm)) { const id = facts.ruleId(m[1]); ids.set(id, [...(ids.get(id) || []), `${e.file} (${m[1].trim()})`]); }
@@ -344,6 +346,18 @@ export const steps = [
       const old = doc(facts, `${facts.specs.root}/architecture/ui.md`);
       if (old && /page set/i.test(old.text)) return [{ short: true, text: 'recorded in specs/architecture/ui.md; it belongs in specs/design/page-set.md' }];
       return { missing: 'not recorded: no specs/design/page-set.md' };
+    },
+  },
+  {
+    // Online help shows each page's section beside the page (optional-features/behavior/online-help.md).
+    pattern: 'every designed `page` must have its section in the user guide',
+    run: (facts) => {
+      const pages = facts.design.capabilities.flatMap((d) => Object.keys(d.json?.pages || {}));
+      if (!pages.length) return { missing: 'no pages designed yet' };
+      const guide = facts.app.userGuide;
+      if (!guide) return { missing: 'no user guide yet (app/docs/user-guide.md)' };
+      const have = pages.filter((p) => guide.anchors.includes(p));
+      return { failures: pages.filter((p) => !guide.anchors.includes(p)).map((p) => ({ short: true, text: `${guide.file} has no section for the page ${p} (\`<a id="${p}"></a>\` before its heading)` })), count: { have: have.length, want: pages.length, unit: 'pages' }, report: guide.file };
     },
   },
   {

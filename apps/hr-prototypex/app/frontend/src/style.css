@@ -21,3 +21,14 @@
 .activity-comment {background:#f5f8fa;border-left:3px solid #0f62fe;padding:.75rem 1rem;margin:1rem 0;}
 .activity-description,.comment-text {white-space:pre-wrap;}
 @media(max-width:600px){.activity-card,.case-card{padding:1rem}.activity-card .section-heading{align-items:start;gap:.5rem}.case-link-form > div,.activity-filters > div{min-width:0;flex-basis:100%;max-width:100%}.case-actions .cds--btn{max-width:100%}}
+
+/* Online help (@ai-mde/help's HelpPanel): beside the page on a wide screen, below it on a narrow one. */
+.with-help{display:flex;align-items:flex-start}.with-help>main{flex:1;min-width:0;margin:0}
+.mde-help{width:340px;flex-shrink:0;align-self:stretch;border-left:1px solid #dfe3dc;background:#fbfcfa;padding:28px 24px;font-size:13px;line-height:1.65;color:#3b4a40;position:sticky;top:0;max-height:100vh;overflow:auto}
+.mde-help--closed{width:auto;padding:18px 10px;background:transparent;border-left:0}
+.mde-help__header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:16px}.mde-help__header h2{font-size:17px;font-weight:500}
+.mde-help__toggle{font:inherit;font-size:11px;background:none;border:1px solid #cdd6c9;color:#2a644c;padding:5px 10px;cursor:pointer;white-space:nowrap}.mde-help__toggle:hover{background:#edf2eb}
+.mde-help h3{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:600;color:#5d7766;margin:22px 0 8px}
+.mde-help__guide p,.mde-help__guide ul,.mde-help__guide ol{margin:0 0 10px}.mde-help__guide img{max-width:100%;border:1px solid #dfe3dc;margin:6px 0}.mde-help__guide h3,.mde-help__guide h4{text-transform:none;letter-spacing:0;font-size:14px;color:#2f4636}
+.mde-help ul{padding-left:18px;margin:0}.mde-help li{margin-bottom:6px}.mde-help__values,.mde-help__message{color:#6c756f}.mde-help__none,.mde-help__loading{color:#7c887e}
+@media(max-width:1000px){.with-help{display:block}.mde-help{width:auto;position:static;max-height:none;border-left:0;border-top:1px solid #dfe3dc;margin:0 26px 30px}.mde-help--closed{margin:0 26px 20px;padding:0}}

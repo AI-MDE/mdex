@@ -48,7 +48,8 @@
               "status": 404,
               "code": "not-found"
             }
-          ]
+          ],
+          "description": "List or view clients."
         },
         "create": {
           "inputs": [
@@ -62,7 +63,8 @@
               "status": 400,
               "code": "invalid-input"
             }
-          ]
+          ],
+          "description": "Register a client when preparing its first project."
         }
       }
     },
@@ -147,7 +149,8 @@
               "status": 404,
               "code": "not-found"
             }
-          ]
+          ],
+          "description": "List or view projects and their assignments."
         },
         "create": {
           "inputs": [
@@ -180,7 +183,8 @@
               "code": "not-found"
             }
           ],
-          "why": "A client registered earlier in the same flow is its own committed record, so cancelling the project leaves the client available."
+          "why": "A client registered earlier in the same flow is its own committed record, so cancelling the project leaves the client available.",
+          "description": "Establish a client project and its planned period."
         }
       }
     },
@@ -273,7 +277,8 @@
       "operations": {
         "read": {
           "inputs": [],
-          "outputs": "list"
+          "outputs": "list",
+          "description": "List or view client contacts."
         },
         "create": {
           "inputs": [
@@ -301,7 +306,8 @@
                 "code": "business-rule"
               }
             }
-          ]
+          ],
+          "description": "Add a contact to a client project."
         },
         "update": {
           "inputs": [
@@ -329,7 +335,14 @@
                 "code": "business-rule"
               }
             }
-          ]
+          ],
+          "description": "Correct contact details or change the project role."
+        }
+      },
+      "extra": {
+        "version": {
+          "type": "integer",
+          "feature": "optimistic-concurrency"
         }
       }
     },
@@ -422,7 +435,8 @@
               "status": 404,
               "code": "not-found"
             }
-          ]
+          ],
+          "description": "List or view assignments."
         },
         "create": {
           "inputs": [
@@ -469,7 +483,8 @@
               "code": "not-found"
             }
           ],
-          "why": "The employee is locked while its dated commitments are totalled, so two concurrent assignments cannot both pass the 100% limit; a refused request creates nothing and is never reduced to fit."
+          "why": "The employee is locked while its dated commitments are totalled, so two concurrent assignments cannot both pass the 100% limit; a refused request creates nothing and is never reduced to fit.",
+          "description": "Commit one employee to a project for the stated period and allocation."
         }
       }
     },
@@ -722,7 +737,8 @@
         "read": {
           "inputs": [],
           "outputs": "list",
-          "failures": []
+          "failures": [],
+          "description": "View a request and its history; approvers see their own requests, and clients see only requests that have reached their stage."
         },
         "create": {
           "inputs": [
@@ -755,7 +771,8 @@
               }
             }
           ],
-          "failures": []
+          "failures": [],
+          "description": "Coordinator submits fixed terms; opens employee and manager decisions together."
         },
         "update": {
           "inputs": [
@@ -788,7 +805,8 @@
               }
             }
           ],
-          "failures": []
+          "failures": [],
+          "description": "Record an assigned person's approval or rejection, or the coordinator's cancellation, with the version read. Only named decisions are accepted."
         }
       }
     }

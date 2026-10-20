@@ -12,7 +12,7 @@ export async function approveAssignment(page:Page,employeeId:string,managerId:st
  await expect(panel.getByText('Internal approval',{exact:true}).first()).toBeVisible();
  for(const [role,id]of [['peopleManager',managerId],['employee',employeeId],['clientApprover',contactId]]){
   await page.getByLabel('Demo role').selectOption(role);
-  if(role==='peopleManager')await page.getByRole('link',{name:'Assignment requests',exact:true}).click();
+  if(role==='peopleManager')await page.locator('main, nav, .welcome').getByRole('link',{name:'Assignment requests',exact:true}).click();
   await page.getByLabel('Acting as (local demo)').selectOption(id);
   const status = role==='clientApprover'?'Client approval':'Internal approval';
   await page.getByRole('listitem').filter({hasText:responsibility}).filter({hasText:status}).getByRole('button').click();

@@ -7,7 +7,7 @@
       "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
       "provider": {
         "feature": "work-items",
-        "version": "0.3.148",
+        "version": "0.3.152",
         "options": {
           "about": {
             "records": [
@@ -43,7 +43,7 @@
           }
         }
       },
-      "title": " work item",
+      "title": "Work item",
       "description": "Anything that can be acted on, tracked or reclassified, in a hierarchy: here a case, or a task under one.",
       "storage": {
         "table": "wi_work_item"
@@ -238,11 +238,15 @@
                 "code": "business-rule"
               }
             }
-          ]
+          ],
+          "title": "Add a work item",
+          "description": "A case, or a task under a case: open, of an active type."
         },
         "update": {
           "inputs": [],
-          "outputs": "record"
+          "outputs": "record",
+          "title": "Edit the work item",
+          "description": "Its title and description; its type, place and status change by their own actions."
         },
         "reclassify": {
           "inputs": [],
@@ -256,7 +260,9 @@
                 "code": "business-rule"
               }
             }
-          ]
+          ],
+          "title": "Change its type",
+          "description": "The same work item, with its history, now of another type and checked by its rules."
         },
         "move": {
           "inputs": [],
@@ -274,7 +280,9 @@
         },
         "complete": {
           "inputs": [],
-          "outputs": "record"
+          "outputs": "record",
+          "title": "Complete it",
+          "description": "Marks the work item completed, with its completion date."
         },
         "cancel": {
           "inputs": [],
@@ -286,7 +294,9 @@
         },
         "link": {
           "inputs": [],
-          "outputs": "record"
+          "outputs": "record",
+          "title": "Link a record",
+          "description": "Say what the work item is about: a business record, linked once."
         },
         "unlink": {
           "inputs": [],
@@ -294,7 +304,9 @@
         },
         "tree": {
           "inputs": [],
-          "outputs": "record"
+          "outputs": "record",
+          "title": "Show its tasks",
+          "description": "The work item with everything under it, at any depth, as far as you may see."
         },
         "history": {
           "inputs": [],
@@ -306,7 +318,7 @@
       "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
       "provider": {
         "feature": "work-items",
-        "version": "0.3.148",
+        "version": "0.3.152",
         "options": {
           "about": {
             "records": [
@@ -342,7 +354,7 @@
           }
         }
       },
-      "title": " work item type",
+      "title": "Work item type",
       "description": "What a work item is called: an entry of the list the capability seeds.",
       "storage": {
         "table": "wi_work_item_type"
@@ -414,7 +426,7 @@
       "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
       "provider": {
         "feature": "work-items",
-        "version": "0.3.148",
+        "version": "0.3.152",
         "options": {
           "about": {
             "records": [
@@ -450,7 +462,7 @@
           }
         }
       },
-      "title": " assignment type",
+      "title": "Assignment type",
       "description": "How an assignee is involved: an entry of the list the capability seeds.",
       "storage": {
         "table": "wi_assignment_type"
@@ -515,7 +527,7 @@
       "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
       "provider": {
         "feature": "work-items",
-        "version": "0.3.148",
+        "version": "0.3.152",
         "options": {
           "about": {
             "records": [
@@ -551,7 +563,7 @@
           }
         }
       },
-      "title": " assignment",
+      "title": "Assignment",
       "description": "One assignee involved in a work item.",
       "storage": {
         "table": "wi_assignment"
@@ -640,11 +652,15 @@
                 "code": "business-rule"
               }
             }
-          ]
+          ],
+          "title": "Assign someone",
+          "description": "Make an Employee or a ClientContact responsible for the work item."
         },
         "unassign": {
           "inputs": [],
-          "outputs": "record"
+          "outputs": "record",
+          "title": "End an assignment",
+          "description": "The assignment ends and is kept, with when it ended."
         }
       }
     },
@@ -652,7 +668,7 @@
       "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
       "provider": {
         "feature": "work-items",
-        "version": "0.3.148",
+        "version": "0.3.152",
         "options": {
           "about": {
             "records": [
@@ -688,7 +704,7 @@
           }
         }
       },
-      "title": " link",
+      "title": "Link",
       "description": "One thing a work item is about.",
       "storage": {
         "table": "wi_link"
@@ -750,7 +766,7 @@
       "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
       "provider": {
         "feature": "comments",
-        "version": "0.3.148",
+        "version": "0.3.152",
         "options": {
           "about": {
             "records": [
@@ -786,7 +802,7 @@
           }
         }
       },
-      "title": " comment",
+      "title": "Comment",
       "description": "A remark about a work item, never changed.",
       "storage": {
         "table": "wi_comment"
@@ -841,7 +857,9 @@
         },
         "add": {
           "inputs": [],
-          "outputs": "record"
+          "outputs": "record",
+          "title": "Add a comment",
+          "description": "A dated remark by you; comments are never changed."
         },
         "promote": {
           "inputs": [],

@@ -12,7 +12,7 @@ type: finding
 | F-007 | Configured ports serve another workspace; local startup and browser provenance are blocked | blocking | Open |
 | F-008 | Installed Method predates the application's runtime layout and source selection | non-blocking | Open |
 | F-009 | Case requirements diagrams and operation references are incomplete | blocking | Open |
-| F-010 | MDE tools do not read requirements on a Feature's contributed concepts | blocking | Open |
+| F-010 | MDE tools do not read requirements on a Feature's contributed concepts | blocking | Resolved 2026-10-20 |
 
 ## F-008
 
@@ -109,7 +109,9 @@ The Method (0.3.146-0.3.147: [Feature](../../method/metamodel/feature.md#a-featu
 
 Resolve in the MDE tools (read contributed concepts and `### Extends` rules as requirement entities and rules), then rerun `mde verify --current`. No check was relaxed or satisfied by shape.
 
+**Resolved 2026-10-20** (Method 0.3.149, MDE tools 0.3.217 and 0.3.220). The tools read the concepts a capability's Features contribute as its requirement entities: `rule-ids` accepts a rule linked from `### Extends <Concept>`; `mde authorization` and `design-use-cases` read a concept named by its Feature's file in `## Invoked Entity Operations`; `design-pages` knows the concepts; the catalog records a Feature applied to a capability (`work-items`, `comments` are back in `specs/design/catalog.json`); `database-matches-mapping` reads a target's six columns and a list reference's text key. *Coordinate case work* now lists its operations in `## Invoked Entity Operations`; `mde authorization` derives the grants (the same as `app/scripts/design-activities.mjs` did; operations no use case invokes are unlisted rather than `[]`, refused alike), and that script is retired. The six contributed entities' titles no longer begin with a space; they were recompiled at Method 0.3.151.
+
 ### F-009 update - work-items alignment
 
-The ad-hoc capability's own Case, CaseObject, Activity and ActivityComment entities are replaced by the `work-items` Feature's concepts, so their missing operation references (ActivityComment.create invoked by no use case) are gone: Operations used is 10 of 10. Requirements diagrams are 13 of 14. Use-case grants for the contributed concepts remain compiled by the app's script (F-010).
+The ad-hoc capability's own Case, CaseObject, Activity and ActivityComment entities are replaced by the `work-items` Feature's concepts, so their missing operation references (ActivityComment.create invoked by no use case) are gone: Operations used is 10 of 10. Requirements diagrams are 13 of 14. Use-case grants for the contributed concepts are derived by `mde authorization` since F-010 was resolved.
 

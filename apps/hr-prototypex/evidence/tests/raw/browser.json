@@ -117,16 +117,16 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5015,
+                  "duration": 4672,
                   "errors": [],
                   "stdout": [
                     {
-                      "text": "MDE runtime for C:\\Users\\ralph\\AppData\\Local\\Temp\\hr-case-KNdXh4 at http://127.0.0.1:59453 (model: design, 13 entities; persistence: json; auth: none; log: C:\\Users\\ralph\\AppData\\Local\\Temp\\hr-case-KNdXh4\\app\\logs\\runtime.log, level error)\n"
+                      "text": "MDE runtime for C:\\Users\\ralph\\AppData\\Local\\Temp\\hr-case-tCAlnP at http://127.0.0.1:52697 (model: design, 13 entities; persistence: json; auth: none; log: C:\\Users\\ralph\\AppData\\Local\\Temp\\hr-case-tCAlnP\\app\\logs\\runtime.log, level error)\n"
                     }
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-20T03:53:16.683Z",
+                  "startTime": "2026-10-20T18:42:27.831Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -163,12 +163,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2795,
+                  "duration": 2462,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-20T03:53:23.467Z",
+                  "startTime": "2026-10-20T18:42:33.807Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -197,12 +197,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 970,
+                  "duration": 881,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-20T03:53:26.280Z",
+                  "startTime": "2026-10-20T18:42:36.294Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -213,6 +213,122 @@
           "id": "86a5e4e303644cf814e4-349de0c4a67a3995410e",
           "file": "dashboards.spec.ts",
           "line": 32,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "user-guide.spec.ts",
+      "file": "user-guide.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "@feature:online-help/page-section-shown @feature:online-help/follows-the-page Every page has its help beside it, from its section of the user guide",
+          "ok": true,
+          "tags": [
+            "feature:online-help/page-section-shown",
+            "feature:online-help/follows-the-page"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11681,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-20T18:42:37.216Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "45009a5e8057c5370f48-f5ab894473defd8382b6",
+          "file": "user-guide.spec.ts",
+          "line": 48,
+          "column": 1
+        },
+        {
+          "title": "@feature:online-help/only-what-you-may @feature:online-help/design-facts-match The help shows what this role may do, as the design has it",
+          "ok": true,
+          "tags": [
+            "feature:online-help/only-what-you-may",
+            "feature:online-help/design-facts-match"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1239,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-20T18:42:48.912Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "45009a5e8057c5370f48-45e14a9ac6e1cec32623",
+          "file": "user-guide.spec.ts",
+          "line": 61,
+          "column": 1
+        },
+        {
+          "title": "The help panel can be closed, and stays closed",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1413,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-20T18:42:50.164Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "45009a5e8057c5370f48-2b7cbe24d2a93b932f46",
+          "file": "user-guide.spec.ts",
+          "line": 71,
           "column": 1
         }
       ]
@@ -239,12 +355,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 18026,
+                  "duration": 8457,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-20T03:53:27.342Z",
+                  "startTime": "2026-10-20T18:42:51.665Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -273,12 +389,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3807,
+                  "duration": 2179,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-10-20T03:53:45.402Z",
+                  "startTime": "2026-10-20T18:43:00.139Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -296,9 +412,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-20T03:53:15.048Z",
-    "duration": 34976.331999999995,
-    "expected": 5,
+    "startTime": "2026-10-20T18:42:26.641Z",
+    "duration": 37051.572,
+    "expected": 8,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0

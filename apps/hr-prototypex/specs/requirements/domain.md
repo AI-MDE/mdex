@@ -43,3 +43,7 @@ The [Professional Services pattern](https://github.com/AI-MDE/Industry-Patterns/
 ## Ad-hoc follow-up
 
 Shared cases group tasks and links to any number of existing business records, as work items of the [work-items](../../method/optional-features/collaboration/work-items.md) Feature. A task may have an Employee or ClientContact as Responsible, is completed with a completion date, and is discussed through immutable comments. Its type is Task or Follow-up, from a list. Cases do not execute a predefined process or close automatically. The selected demonstration role is recorded as the commenting user; assigning work sends no notification and does not confer login access. Related business data is opened only under its existing role permission.
+
+## Features
+
+- online-help: { "open": "wide" } — the user guide (app/docs/user-guide.md) beside each page, with what the design says of the page for the role reading it.

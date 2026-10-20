@@ -2,6 +2,30 @@
 
 Changes to the Method (`method/`), newest first. The version is in [VERSION.md](VERSION.md). An application's own copy of the Method carries this file, so after `mde update-app` it shows what changed since the application's previous version.
 
+2026-10-20 — 0.3.152 — Two more checks read a Feature's concepts and columns (HR-Prototypex).
+
+- `use-case-references` and `design-use-cases` (`verification/`): an operation a use case invokes on a concept a capability's Features contribute is declared by the Feature (as `mde authorization` reads it since 0.3.149).
+- `database-matches-mapping`: a column a Feature adds (the design's `extra`) is checked for its type, not for whether it may be empty, which the design does not say and the Feature's realization decides.
+- An attribute a Feature adds (optimistic-concurrency's `version`) is not declared again in the entity's requirements or designed as an attribute: the runtime refuses a model where both give it. Its column is in the design's `extra`.
+
+2026-10-20 — 0.3.151 — Online help: the user guide beside each page.
+
+- **New optional Feature [`online-help`](optional-features/behavior/online-help.md):** on the right of every page, the user guide's section for that page and, below it, what the design says of the page for the user reading it (the actions their roles allow, the fields, the rules that may refuse them with their messages, where to go next). One user documentation, read two ways; the design's part is never out of date. Promises `page-section-shown`, `follows-the-page`, `only-what-you-may`, `design-facts-match`. Realized by `@ai-mde/help` on both stacks: the MDE runtime serves it; a NestJS application imports `HelpModule`.
+- **[User guide](features/documentation/user-guide.md):** a section per designed page, anchored by its page-set id (`<a id="cases"></a>` before its heading), linking the walkthroughs that pass through it, not repeating the design's facts. New check `guide-page-sections`.
+- **Stacks:** `mde-runtime` and `nest-carbon` name `help: mde-help` and list `online-help`.
+- **For an application:** `mde update`, with MDE tools 0.3.219 (the check reads the guide's anchors). An application with a user interface gives each page its section in `app/docs/user-guide.md`; one that applies `online-help` adds the panel to its layout.
+
+2026-10-20 — 0.3.150 — The runtime is where the project's .env says, for the Workbench too.
+
+- [Prototype](features/prototype/prototype.md): the Workbench's Start runs `mde:start` with the project's `.env` and sets only `MDE_PROJECT`. Where the runtime is, is the `.env`'s alone, for the application's scripts, its pages and the Workbench: `MDE_RUNTIME_URL`, else `MDE_RUNTIME_PORT`, else 3092. It is never the Workbench's own address. The Workbench used to set `MDE_RUNTIME_URL` to itself, so an `mde:start` that starts its runtime (HR-Prototypex's) bound `127.0.0.1:<the Workbench's port>` and took the Workbench's requests.
+- **For an application:** `mde update`, with MDE tools 0.3.218. A project's `.env` names its runtime's port (`MDE_RUNTIME_PORT`), apart from the Workbench's (`MDE_WORKBENCH_PORT`).
+
+2026-10-20 — 0.3.149 — The checks read the requirements on a Feature's concepts (HR-Prototypex F-010).
+
+- **A contributed concept in the requirements** ([Feature](metamodel/feature.md#a-feature-that-contributes-concepts), [Use Case](metamodel/requirements/use-case.md)): a use case invokes its operations by linking the Feature's file with the concept's name (`- [WorkItem](…/optional-features/collaboration/work-items.md) — Create, Complete`); a rule on it is linked from the capability's `### Extends <Concept>`; a page may be for it.
+- **The checks** (`verification/`): `rule-ids` accepts a rule linked from an `### Extends <Concept>`; `design-pages` knows the contributed concepts, their attributes and operations; the design catalog may record a Feature that applies to a `capability`; `database-matches-mapping` reads a `target` as its six columns, a reference as the type of the key it refers to (a list entry's text `code`), and PostgreSQL's type names as the design's short ones (`timestamp with time zone` is `timestamptz`).
+- **For an application:** `mde update`, with MDE tools 0.3.217 (`mde authorization` derives the grants for a contributed concept). A use case that names its concepts only in its Flow adds them to `## Invoked Entity Operations`, then runs `mde authorization`.
+
 2026-10-19 — 0.3.148 — Work items realized by the runtime.
 
 - **The runtime realizes `work-items` and `comments`** (@ai-mde/runtime 0.7.0, `src/work/`): its Entity Classes for the contributed concepts, bound to the design's entities by `provider` (an application's own class for one extends the runtime's: `class WorkItem extends WorkItemClass`, calling `super` in each hook); the target type (six columns on PostgreSQL); the fixed rules (no cycle, the depth counting the moved subtree, grants on both parents of a move, active list entries, nothing deleted, a linked record restricted while its work item is open, comments deleted with their record, a child read by its own grants); "my work" (`GET /work`); history always kept.

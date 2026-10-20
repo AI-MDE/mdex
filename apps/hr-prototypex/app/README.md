@@ -52,4 +52,8 @@ Open **Cases** as HR Administrator, People Manager or Project Coordinator. Creat
 
 Cases and tasks are work items of the Method's `work-items` Feature (method/optional-features/collaboration/work-items.md), realized by the MDE runtime's classes; `backend/WorkItems.ts` adds this capability's rules (case structure, one Responsible). A task's type is Task or Follow-up, from a seeded list. No sequencing, notification delivery or case closure is implied. The runtime stamps authors and timestamps and keeps every work item's history. PostgreSQL databases apply migration 007 (the `wi_` tables and the initial lists) through normal startup; it refuses to run while the old case tables hold records.
 
-`node scripts/design-activities.mjs` compiles this capability's design from its requirements and the Feature's concepts in the Method's catalog and re-derives grants from compiled use cases. `node --test tests/case-activities.test.mjs` runs its HTTP/runtime regression against an isolated persistent JSON store.
+The grants are derived by `mde authorization` from the use cases, the Feature's concepts included (by their Feature's file, in each use case's Invoked Entity Operations). `node --test tests/case-activities.test.mjs` runs its HTTP/runtime regression against an isolated persistent JSON store.
+
+## Online help
+
+Every page has the user guide ([docs/user-guide.md](docs/user-guide.md)) beside it: the page's section, and what the design says of the page for the role (the actions it may take, the fields, the rules that may refuse it). The runtime serves it (`@ai-mde/help`, `/help/route?path=`); `frontend/src/main.tsx` puts `<HelpPanel>` beside `<main>`, loading through `frontend/src/data.ts` (`helpFor`). The guide's screenshots, `docs/screenshots/<page>.png`, are taken by `tests/browser/user-guide.spec.ts` on every run.

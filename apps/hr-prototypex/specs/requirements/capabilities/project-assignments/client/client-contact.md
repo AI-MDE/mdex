@@ -14,7 +14,6 @@ A person who represents a client on a specific project.
 | Attribute | Type | Required | Description |
 |---|---|---|---|
 | id | uuid | Yes | Contact identity. |
-| version | integer | Yes | Optimistic concurrency version. |
 | clientId | Client | Yes | Client represented by the contact. |
 | projectId | Project | Yes | Project where the contact has this role. |
 | name | string | Yes | Contact's name. |

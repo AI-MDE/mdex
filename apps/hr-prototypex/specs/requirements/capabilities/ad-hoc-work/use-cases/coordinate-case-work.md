@@ -67,6 +67,21 @@ The user has selected an application role; referenced records exist. Opening a r
 - **Deferred** — Existing work remains available without the cancelled change.
 - **Partially resolved** — Completed tasks coexist with tasks that are still open.
 
+## Invoked Entity Operations
+
+- [WorkItem](../../../../../method/optional-features/collaboration/work-items.md) — Read, Create, Update, Tree, Link, Reclassify, Complete
+- [WorkItemType](../../../../../method/optional-features/collaboration/work-items.md) — Read
+- [Link](../../../../../method/optional-features/collaboration/work-items.md) — Read
+- [AssignmentType](../../../../../method/optional-features/collaboration/work-items.md) — Read
+- [Assignment](../../../../../method/optional-features/collaboration/work-items.md) — Read, Assign, Unassign
+- [Comment](../../../../../method/optional-features/collaboration/comments.md) — Read, Add
+- [Employee](../../employee-records/employee/employee.md) — Read
+- [ClientContact](../../project-assignments/client/client-contact.md) — Read
+
+## Behavior
+
+[Behavior diagram](../../../diagrams/use-cases/coordinate-case-work.md)
+
 ## Acceptance conditions
 
 - A case can link a project, an assignment and a review together without copying their business data.

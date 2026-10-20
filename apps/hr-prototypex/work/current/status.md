@@ -300,3 +300,14 @@ Verification:
 - On PostgreSQL, the restarted app applied migration 007, and an end-to-end HTTP smoke test passed. Its records were then removed from the demo database.
 - `mde verify --current`: build passed; 22 of 22 API tests, 5 of 5 browser tests and 22 of 22 scenarios passed. Operations used is now 10 of 10.
 - The business-requirements `rule-ids` check fails because the tools do not read rules on contributed concepts. Recorded as F-010, with the other tool gaps (`mde authorization`, `design-use-cases`, `design-pages`, `designs-use-catalog`). F-002 and F-009 remain. No Target was stamped completed or verified.
+
+## Method 0.3.152, online help, F-010 — 2026-10-20
+
+Done by the MDE framework session at the user's request (no app agent running).
+
+- **Method 0.3.148 → 0.3.152** (`mde update-app`, no conflicts): contributed concepts read by the tools (0.3.149), the runtime's address from `.env` (0.3.150), online help and the user guide's page sections (0.3.151), two more checks for contributed concepts and Feature columns (0.3.152).
+- **F-010 resolved:** *Coordinate case work* lists its operations in `## Invoked Entity Operations` (and links its behavior diagram, now drawn); `mde authorization` derives the grants; `app/scripts/design-activities.mjs` is retired. `work-items` and `comments` are recorded in `specs/design/catalog.json` again.
+- **Design:** the six contributed entities' titles no longer begin with a space and are compiled at 0.3.152; every operation carries its requirement's description, and the work-item operations the pages offer their titles. `version` on Employee and ClientContact is the optimistic-concurrency Feature's (the design's `extra`), no longer declared in their specs: declaring it too stopped the runtime loading the model.
+- **Online help** (`online-help`, applied in the Domain): `app/docs/user-guide.md` (roles, sign-in, navigation, a section per page for all 17 pages, six walkthroughs); `<HelpPanel>` beside `<main>`, loading through `data.ts` (`helpFor`), its links through the router; `tests/browser/user-guide.spec.ts` takes `app/docs/screenshots/<page>.png` and proves the Feature's four promises. The older browser specs look for links and headings in the page, the menu or the welcome page, not in the help beside it.
+- **A fix found on the way:** the employee wizards read `store.Employee` before it loaded when opened directly; they wait for it now.
+- **Verification:** `mde verify --current`: build passed; 22 of 22 API tests, 8 of 8 browser tests, 22 of 22 scenarios. Requirements diagrams 14 of 14. Partial only for named Checks `--current` does not run and scopes not yet completed. F-006 (client contacts in *Prepare client project*) stays open; the admin guide is not written yet.

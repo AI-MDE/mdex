@@ -1,6 +1,6 @@
 # Diagrams — required, delivered, current
 
-**16 of 18 required diagrams delivered (89%); to do: 1 use-case behavior, 1 physical data model.** The Method requires a conceptual data model, a logical data model per ABE, the use-case diagram, a behavior diagram per use case, a state diagram per entity with business states, and, once there is a design, the physical data model.
+**17 of 18 required diagrams delivered (94%); to do: 1 physical data model.** The Method requires a conceptual data model, a logical data model per ABE, the use-case diagram, a behavior diagram per use case, a state diagram per entity with business states, and, once there is a design, the physical data model.
 
 | Diagram | Of | File | Delivered |
 |---|---|---|---|
@@ -11,7 +11,7 @@
 | Logical data model | performance-review | `specs/requirements/diagrams/erd-performance-review.md` | ✅ |
 | Logical data model | project | `specs/requirements/diagrams/erd-project.md` | ✅ |
 | Use-case diagram | all use cases | `specs/requirements/diagrams/use-cases.md` | ✅ |
-| Use-case behavior | coordinate-case-work | `specs/requirements/diagrams/use-cases/coordinate-case-work.md` | ❌ missing |
+| Use-case behavior | coordinate-case-work | `specs/requirements/diagrams/use-cases/coordinate-case-work.md` | ✅ |
 | Use-case behavior | correct-employee-details | `specs/requirements/diagrams/use-cases/correct-employee-details.md` | ✅ |
 | Use-case behavior | establish-employee-record | `specs/requirements/diagrams/use-cases/establish-employee-record.md` | ✅ |
 | Use-case behavior | record-performance-discussion | `specs/requirements/diagrams/use-cases/record-performance-discussion.md` | ✅ |
@@ -28,6 +28,7 @@
 | SVG | Status |
 |---|---|
 | `specs/requirements/diagrams/use-cases/assign-employee-to-project.svg` | ✅ current |
+| `specs/requirements/diagrams/use-cases/coordinate-case-work.svg` | ✅ current |
 | `specs/requirements/diagrams/use-cases/correct-employee-details.svg` | ✅ current |
 | `specs/requirements/diagrams/use-cases/establish-employee-record.svg` | ✅ current |
 | `specs/requirements/diagrams/use-cases/prepare-client-project.svg` | ✅ current |

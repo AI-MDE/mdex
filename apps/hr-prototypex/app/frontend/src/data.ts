@@ -1,4 +1,5 @@
 import {roles} from '../../shared/model';
+import type {PageHelp} from '@ai-mde/help';
 // HR-Prototype's one data-access module (method/features/prototyping/data-source-switch.md): every
 // page reads and writes through it, and it alone knows the MDE runtime, which holds the records. Where
 // the runtime is comes from `config.json`, which the pages' server builds from the project-root .env.
@@ -65,6 +66,20 @@ export async function chooseRole(role: string): Promise<Session> {
   const c = await config();
   sessionStorage.setItem(ROLE, role);
   return { role, grants: await runtimeGrants(c) };
+}
+
+/**
+ * The online help of the page at `path` (@ai-mde/help, served by the runtime): the user guide's
+ * section for it and what the design says of it for this role; null when there is none. The guide's
+ * images are the runtime's (`/help/files/…`), so they are given its address.
+ */
+export async function helpFor(path: string): Promise<PageHelp | null> {
+  const c = await config();
+  try {
+    const help: PageHelp = await runtime(c, '/help/route?path=' + encodeURIComponent(path));
+    const files = c.runtime.replace(/\/$/, '') + '/help/files/';
+    return help.guide ? { ...help, guide: { ...help.guide, html: help.guide.html.replace(/(src|href)="\/help\/files\//g, `$1="${files}`) } } : help;
+  } catch { return null; }
 }
 
 /** An entity's records the role may read. */

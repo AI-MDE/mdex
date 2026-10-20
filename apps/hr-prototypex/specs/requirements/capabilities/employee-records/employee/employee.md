@@ -14,7 +14,6 @@ A person employed by the organization; the primary entity of employee records.
 | Attribute | Type | Required | Description |
 |---|---|---|---|
 | id | uuid | Yes | Record identity. |
-| version | integer | Yes | Optimistic concurrency version. |
 | fullName | string | Yes | Name used at work. |
 | email | string | Yes | Work contact address. |
 | jobTitle | string | Yes | Current job title, as free text. |

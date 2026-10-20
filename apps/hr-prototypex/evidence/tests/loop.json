@@ -1,16 +1,13 @@
 {
   "failed": {
-    "business-requirements": [
-      "business-rules",
-      "business-requirements-business-rule/rule-ids"
-    ],
+    "business-requirements": [],
     "run-app": [],
     "ui-design": [],
     "application-design": [],
     "prototype": []
   },
   "build": {
-    "fingerprint": "141b697f87a7ed1b2535315defca7c68e1fe5541",
-    "at": "2026-10-20T03:50:33.473Z"
+    "fingerprint": "34524a39c27abbda17cfe554df1d38b63f74a0c6",
+    "at": "2026-10-20T18:42:01.282Z"
   }
 }

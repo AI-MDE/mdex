@@ -107,7 +107,8 @@
               "status": 404,
               "code": "not-found"
             }
-          ]
+          ],
+          "description": "List or view reviews."
         },
         "create": {
           "inputs": [
@@ -143,7 +144,8 @@
               "code": "not-found"
             }
           ],
-          "why": "The reviewer is chosen from Employee records as the business participant, not taken from the demo-session role."
+          "why": "The reviewer is chosen from Employee records as the business participant, not taken from the demo-session role.",
+          "description": "Record a completed performance discussion for an employee, identifying its reviewer."
         }
       }
     }

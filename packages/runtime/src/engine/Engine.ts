@@ -12,10 +12,13 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { EntityDefinition, EntityMap } from "../meta/model-types.ts";
 import { FeatureRegistry, featureRegistry as defaultFeatures } from "../features/FeatureRegistry.ts";
-import { assertAuthorized } from "./authorization.ts";
-import { invalid, notFound } from "./errors.ts";
+import { invalid, notFound, forbidden } from "./errors.ts";
+import type { Authorizer } from "./Authorizer.ts";
+import { GrantAuthorizer } from "./GrantAuthorizer.ts";
+import type { TransactionObserver } from "./TransactionObserver.ts";
+import type { BusinessEventSink } from "./BusinessEventSink.ts";
 import type { Store, StoredRecord } from "../store/Store.ts";
-import { logLine } from "../services/logging.js";
+import { logLine, currentCorrelationId } from "../services/logging.js";
 import { Logger } from "../services/Logger.ts";
 import { RuleBook } from "./RuleBook.ts";
 import { Context } from "../entity/Context.ts";
@@ -24,6 +27,7 @@ import { TransactionOperation } from "../entity/TransactionOperation.ts";
 import type { Principal, OperationAction } from "../entity/types.ts";
 import { EntityClass } from "../entity/EntityClass.ts";
 import { FunctionModuleEntityClass } from "../entity/FunctionModuleEntityClass.ts";
+import { ContributedClasses } from "../work/ContributedClasses.ts";
 import type { EntityHost } from "../entity/EntityHost.ts";
 import type { UserProvisioner } from "@ai-mde/auth";
 import { LifecyclePoint } from "../entity/LifecyclePoint.ts";
@@ -35,6 +39,8 @@ type UseCase = { name: string; steps?: { title?: string; invoke?: { entity: stri
 
 // How far a label may follow references (an Assignment shows its Employee, which shows its name).
 const MAX_LABEL_DEPTH = 3;
+// How many times a transaction that met a concurrent change is run before the conflict is refused.
+const MAX_ATTEMPTS = 3;
 const blank = (value: unknown) => value == null || value === "";
 const keyOf = (e: EntityDefinition) => e.key || "id";
 
@@ -45,20 +51,36 @@ export class Engine implements EntityHost {
   readonly features: FeatureRegistry;
   /** Keeps the users in step with the records that are people (the user-account Feature); none: no users are kept. */
   readonly users?: UserProvisioner;
+  /** May the caller do this, and which records may it read; the grants and own-records-only by default. */
+  readonly authorizer: Authorizer;
+  /** The application-wide transaction hooks (the Application), run before each Entity Class's. */
+  readonly observer?: TransactionObserver;
+  /** Records each transaction's business events as it commits; none: the design declares none. */
+  readonly events?: BusinessEventSink;
   readonly log = new Logger("engine");
   readonly #rules: RuleBook;
   readonly #classes = new Map<string, EntityClass>();
   readonly #open = new AsyncLocalStorage<Transaction>();
 
-  constructor({ entities, useCases = new Map(), store, features = defaultFeatures, users }: {
+  /** Whether a principal may link a record to a user who already exists (the user-account Feature). */
+  readonly linksUsers: (principal: Principal) => boolean;
+
+  constructor({ entities, useCases = new Map(), store, features = defaultFeatures, users, authorizer, observer, events, linksUsers }: {
     entities: EntityMap; useCases?: Map<string, UseCase>; store: Store; features?: FeatureRegistry; users?: UserProvisioner;
+    authorizer?: Authorizer; observer?: TransactionObserver; events?: BusinessEventSink;
+    /** Who may link a record that is a person to a user who already exists (and so give that user the record's roles): the system, and the user administrator. */
+    linksUsers?: (principal: Principal) => boolean;
   }) {
     this.entities = entities;
     this.useCases = useCases;
     this.store = store;
     this.features = features;
     this.users = users;
-    this.#rules = new RuleBook({ entities, readAll: (n) => this.readAll(n), callRule: (n, m, r, c) => this.callRule(n, m, r, c) });
+    this.authorizer = authorizer ?? new GrantAuthorizer(entities);
+    this.observer = observer;
+    this.events = events;
+    this.linksUsers = linksUsers ?? ((principal) => principal.id === SYSTEM.principal!.id);
+    this.#rules = new RuleBook({ entities, readAll: (n) => this.readAll(n), find: (n, w) => this.readWhere(n, w), callRule: (n, m, r, c) => this.callRule(n, m, r, c) });
     this.#loadEntityClasses();
   }
 
@@ -69,12 +91,16 @@ export class Engine implements EntityHost {
     const supplied = (this.entities as EntityMap & { entityClasses?: Map<string, unknown> }).entityClasses ?? new Map();
     for (const definition of this.entities.values()) {
       const given = supplied.get(definition.name);
+      // A concept a Feature contributes (a work item) is the runtime's class for it, or the application's extending it.
+      const provided = ContributedClasses.classFor(definition);
       const entityClass = EntityClass.isEntityClass(given) ? new given(this, definition)
         : given && typeof given === "object" ? new FunctionModuleEntityClass(this, definition, given as Record<string, unknown>)
+        : provided ? new provided(this, definition)
         : new EntityClass(this, definition);
       this.features.install(entityClass);
       this.#classes.set(definition.name, entityClass);
     }
+    ContributedClasses.install(this);
   }
 
   entityClass(name: string): EntityClass {
@@ -93,7 +119,14 @@ export class Engine implements EntityHost {
 
   async readAll(entity: string): Promise<Rec[]> { return this.store.all(entity); }
   async readOne(entity: string, id: string): Promise<Rec | undefined> { return this.store.get(entity, id); }
+  /** The records whose attributes have these values: the store narrows the read (no full scan on PostgreSQL). */
+  async readWhere(entity: string, where: Rec): Promise<Rec[]> { return Object.keys(where).length ? this.store.find(entity, where) : this.store.all(entity); }
   runAs(caller: unknown, entity: string, operation: string, args: Rec) { return this.run(entity, operation, args, caller as Caller); }
+  allowsAs(caller: unknown, entity: string, operation: string, record?: Rec): boolean {
+    const c = caller as Caller;
+    return !!c.bypass || this.authorizer.authorize(principalOf(c), this.#entity(entity), operation, record).allowed;
+  }
+  historyAs(caller: unknown, entity: string, id: string) { return this.history(entity, id, caller as Caller); }
   checkRules(e: EntityDefinition, record: Rec, ids: string[] | undefined, ctx: Context) { return this.#rules.check(e, record, ids, ctx); }
   checkConstraints(e: EntityDefinition, record: Rec, ctx: Context) { return this.#rules.checkConstraints(e, record, ctx); }
 
@@ -123,7 +156,8 @@ export class Engine implements EntityHost {
 
   async #recordHistory(e: EntityDefinition, id: string, action: string, record: Rec, ctx: Context) {
     const audit = e.features?.["audit-trail"] as { enabled?: boolean; history?: string } | undefined;
-    const mode = audit?.enabled !== false ? audit?.history : undefined;
+    // A concept a Feature contributes keeps its history whatever the audit settings (work items).
+    const mode = e.provider ? "full" : audit?.enabled !== false ? audit?.history : undefined;
     if (!mode || mode === "none") return;
     await this.store.appendHistory(e.name, id, { action, at: new Date().toISOString(), actor: ctx.principal.id, record });
   }
@@ -131,18 +165,46 @@ export class Engine implements EntityHost {
   // ---- the frame ----
 
   #authorize(e: EntityDefinition, operation: string, caller: Caller, record?: Rec) {
-    if (!caller.bypass) assertAuthorized(e, operation, principalOf(caller).roles, record);
+    if (caller.bypass) return;
+    const decision = this.authorizer.authorize(principalOf(caller), e, operation, record);
+    if (!decision.allowed) {
+      this.log.warn(`refused ${e.name}.${operation} for ${principalOf(caller).id}: ${decision.reason}`);
+      throw forbidden(decision.reason);
+    }
+  }
+
+  /**
+   * A change is allowed on the record as it is stored, and on the record as it will be: a grant that
+   * holds only while a record is in some state (a Draft), or only for one's own records, cannot be
+   * met by the patch itself (sending `status: "Draft"`, or making oneself the owner).
+   */
+  #authorizeChange(e: EntityDefinition, operation: string, caller: Caller, current: Rec, patch: Rec) {
+    this.#authorize(e, operation, caller, current);
+    this.#authorize(e, operation, caller, { ...current, ...patch });
+  }
+
+  /**
+   * The caller's read restriction, on a read whose records go back to it (a list, a record by id).
+   * The reads rules and hooks make are not restricted: a business rule judges every record, whoever
+   * is asking (a capacity rule counts every assignment).
+   */
+  #restricted(ctx: Context, caller: Caller, e: EntityDefinition): Context {
+    if (!caller.bypass) ctx.restriction = this.authorizer.restrict(principalOf(caller), e) ?? undefined;
+    return ctx;
   }
 
   #context(tx: Transaction, entity: string, operation: string, input?: Rec, current?: Rec) {
     return new Context({ principal: tx.principal, tx, log: this.log.for(`entity:${entity}`, tx.principal), entity, operation, input, current });
   }
 
-  /** A context for a read outside any transaction. */
+  /** A context for a read outside any transaction, restricted to what the caller may read. */
   #readContext(caller: Caller, entity: string, operation: string) {
     const tx = this.#open.getStore() ?? new Transaction(this, principalOf(caller), caller, `${entity}.${operation}`);
-    return this.#context(tx, entity, operation);
+    return this.#restricted(this.#context(tx, entity, operation), caller, this.#entity(entity));
   }
+
+  /** A context for the application's own work in a transaction (`app.transaction`): the principal, the transaction, the log. */
+  context(tx: Transaction, operation = tx.operation): Context { return this.#context(tx, "", operation); }
 
   /**
    * Runs `work` in one transaction, as the caller: all of it is stored, or none of it. A transaction
@@ -153,26 +215,39 @@ export class Engine implements EntityHost {
   async transaction<T>(caller: Caller, work: (tx: Transaction) => Promise<T>, operation = ""): Promise<T> {
     const open = this.#open.getStore();
     if (open) {
-      const mark = open.operations.length;
+      const [mark, raisedMark] = [open.operations.length, open.raised.length];
       try { return await this.store.transaction(() => work(open)); }
-      catch (error) { open.operations.length = mark; throw error; }   // its savepoint undid them
+      catch (error) { open.operations.length = mark; open.raised.length = raisedMark; throw error; }   // its savepoint undid them
     }
-    const tx = new Transaction(this, principalOf(caller), caller, operation);
-    let result: T;
-    try {
-      result = await this.#open.run(tx, () => this.store.transaction(async () => {
-        const value = await work(tx);
-        await this.#transactionHook(tx, LifecyclePoint.BeforeCommit);
-        return value;
-      }));
-    } catch (error) {
-      await this.#afterHook(tx, LifecyclePoint.AfterRollback, error);
-      await this.#afterHook(tx, LifecyclePoint.AfterTransaction, "rolledBack");
-      throw error;
+    // A transaction that lost a race with another (the store says so: `retryable`) is run again from
+    // the start, a few times, before its conflict is the caller's: nothing of it was stored.
+    for (let attempt = 1; ; attempt++) {
+      const tx = new Transaction(this, principalOf(caller), caller, operation);
+      // Before anything has changed: the application may refuse, and nothing is to undo.
+      await this.observer?.beforeTransaction?.(this.context(tx));
+      let result: T;
+      try {
+        result = await this.#open.run(tx, () => this.store.transaction(async () => {
+          const value = await work(tx);
+          await this.#transactionHook(tx, LifecyclePoint.BeforeCommit);
+          // Each attempt is a new Transaction, so what an attempt that is run again recorded was undone with it.
+          await this.events?.record(tx.data(), tx.raised, { correlationId: currentCorrelationId() });
+          return value;
+        }));
+      } catch (error) {
+        await this.#afterHook(tx, LifecyclePoint.AfterRollback, error);
+        await this.#afterHook(tx, LifecyclePoint.AfterTransaction, "rolledBack");
+        if ((error as { retryable?: boolean })?.retryable && attempt < MAX_ATTEMPTS) {
+          this.log.warn(`transaction ${tx.id} (${operation}) met a concurrent change; running it again (attempt ${attempt + 1})`);
+          continue;
+        }
+        throw error;
+      }
+      this.events?.afterCommit();
+      await this.#afterHook(tx, LifecyclePoint.AfterCommit);
+      await this.#afterHook(tx, LifecyclePoint.AfterTransaction, "committed");
+      return result;
     }
-    await this.#afterHook(tx, LifecyclePoint.AfterCommit);
-    await this.#afterHook(tx, LifecyclePoint.AfterTransaction, "committed");
-    return result;
   }
 
   /**
@@ -181,6 +256,7 @@ export class Engine implements EntityHost {
    * its own), then its context, then what the point adds (the error, the outcome).
    */
   async #transactionHook(tx: Transaction, point: LifecyclePoint, ...args: unknown[]) {
+    await this.#observe(tx, point, args[0]);
     for (const entity of tx.changedEntities()) {
       await this.entityClass(entity).transactionHook(point, tx.data(), this.#context(tx, entity, tx.operation), args[0]);
     }
@@ -188,9 +264,24 @@ export class Engine implements EntityHost {
 
   /** After the transaction: a failure is logged, and the transaction stays as it ended. */
   async #afterHook(tx: Transaction, point: LifecyclePoint, ...args: unknown[]) {
+    try { await this.#observe(tx, point, args[0]); }
+    catch (error) { this.log.error(`the application's ${point} failed after the transaction ${tx.id}: ${(error as Error).message}`); }
     for (const entity of tx.changedEntities()) {
       try { await this.entityClass(entity).transactionHook(point, tx.data(), this.#context(tx, entity, tx.operation), args[0]); }
       catch (error) { this.log.error(`${entity}.${point} failed after the transaction ${tx.id}: ${(error as Error).message}`); }
+    }
+  }
+
+  /** The application's hook at a commit-time point, first, for every transaction. */
+  async #observe(tx: Transaction, point: LifecyclePoint, extra: unknown) {
+    const observer = this.observer;
+    if (!observer) return;
+    const ctx = this.context(tx);
+    switch (point) {
+      case LifecyclePoint.BeforeCommit: await observer.beforeCommit?.(tx.data(), ctx); break;
+      case LifecyclePoint.AfterCommit: await observer.afterCommit?.(tx.data(), ctx); break;
+      case LifecyclePoint.AfterRollback: await observer.afterRollback?.(tx.data(), ctx, extra); break;
+      case LifecyclePoint.AfterTransaction: await observer.afterTransaction?.(tx.data(), ctx, extra as "committed" | "rolledBack"); break;
     }
   }
 
@@ -226,7 +317,7 @@ export class Engine implements EntityHost {
     const e = this.#entity(name);
     return this.transaction(caller, async (tx) => {
       const current = await this.#existing(e, id);
-      this.#authorize(e, "update", caller, { ...current, ...patch });
+      this.#authorizeChange(e, "update", caller, current, patch);
       return this.entityClass(name).update(current, patch, this.#context(tx, name, "update", patch, current));
     }, `${name}.update`);
   }
@@ -253,14 +344,19 @@ export class Engine implements EntityHost {
       const ctx = (current?: Rec, operationLabel = operationName, input: Rec = data) => this.#context(tx, name, operationLabel, input, current);
       switch (operation.action) {
         case "create": this.#authorize(e, operationName, caller, data); return entityClass.create(data, ctx());
-        case "list": this.#authorize(e, operationName, caller); return entityClass.list(undefined, ctx());
+        case "list": {
+          this.#authorize(e, operationName, caller);
+          // Its filters: the arguments naming one of the entity's attributes, as on GET /api/<Entity>.
+          const filters = Object.fromEntries(Object.entries(data).filter(([attribute]) => Object.hasOwn(e.attributes ?? {}, attribute)));
+          return entityClass.list(Object.keys(filters).length ? filters : undefined, this.#restricted(ctx(), caller, e));
+        }
         case "get": {
-          const record = await entityClass.find(String(args.id ?? ""), ctx());
+          const record = await entityClass.find(String(args.id ?? ""), this.#restricted(ctx(), caller, e));
           this.#authorize(e, operationName, caller, record);
           if (!record) throw notFound(`${name} ${blank(args.id) ? "(no id)" : args.id} not found`);
           return record;
         }
-        case "update": { const current = await this.#existing(e, args.id); this.#authorize(e, operationName, caller, { ...current, ...data }); return entityClass.update(current, data, ctx(current)); }
+        case "update": { const current = await this.#existing(e, args.id); this.#authorizeChange(e, operationName, caller, current, data); return entityClass.update(current, data, ctx(current)); }
         case "delete": { const current = await this.#existing(e, args.id); this.#authorize(e, operationName, caller, current); return entityClass.delete(current, ctx(current, operationName, {})); }
         // A transition's refusals are designed under its own name.
         case "transition": { const current = await this.#existing(e, args.id); this.#authorize(e, operationName, caller, current); return entityClass.transition(operation.transition, current, ctx(current, operation.transition, {})); }
@@ -334,15 +430,34 @@ export class Engine implements EntityHost {
       .slice(0, 2).map(([attr]) => String(record[attr])).join(" · ");
   }
 
-  /** Each reference on the record, by its target's business label ("Unknown" when it is gone). */
-  async labels(name: string, record: Rec) {
+  /**
+   * Each reference on the record, by its target's business label ("Unknown" when it is gone). With a
+   * caller, only the references whose target it may read (a record by id, and within its read
+   * restriction): a label is part of the target, so a caller who may not read it does not get it.
+   * `seen` keeps the labels already found for one answer, so a list reads each target once.
+   */
+  async labels(name: string, record: Rec, caller?: Caller, seen = new Map<string, string | null>()) {
     const e = this.#entity(name), out: Record<string, string> = {};
     for (const [attr, spec] of Object.entries(e.attributes || {})) {
       if (spec.type !== "reference" || blank(record[attr])) continue;
-      const target = await this.store.get(spec.entity, String(record[attr]));
-      out[attr] = target ? await this.businessLabel(spec.entity, target) : "Unknown";
+      const key = `${spec.entity}\u0000${record[attr]}`;
+      if (!seen.has(key)) seen.set(key, await this.#labelFor(spec.entity, String(record[attr]), caller));
+      const label = seen.get(key);
+      if (label != null) out[attr] = label;
     }
     return out;
+  }
+
+  async #labelFor(entity: string, id: string, caller?: Caller): Promise<string | null> {
+    const target = await this.store.get(entity, id);
+    if (!target) return "Unknown";
+    if (caller && !caller.bypass) {
+      const principal = principalOf(caller), e = this.#entity(entity);
+      if (!this.authorizer.authorize(principal, e, "get", target).allowed) return null;
+      const restriction = this.authorizer.restrict(principal, e);
+      if (restriction && !restriction(target)) return null;
+    }
+    return this.businessLabel(entity, target);
   }
 }
 

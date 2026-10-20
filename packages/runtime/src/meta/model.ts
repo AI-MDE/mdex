@@ -32,6 +32,8 @@ const FEATURE_CATALOG = path.join("method", "optional-features", "catalog.json")
 const RUNTIME_TYPE: Record<string, string> = {
   uuid: "uuid", string: "string", text: "string", number: "number", integer: "number", decimal: "number",
   boolean: "boolean", date: "date", datetime: "datetime", enum: "enum",
+  // A JSON value (a process task's form data); what a contributed concept is about (src/work/Target.ts).
+  object: "object", target: "target",
 };
 // The operations the engine carries out from the model alone; any other is the application's code.
 const CRUD = new Set(["create", "read", "update", "delete"]);
@@ -145,22 +147,46 @@ export function loadModel(specsDir: string, { schemaFile, methodDir }: { schemaF
   for (const d of designs) for (const [id, p] of Object.entries<any>(d.json.pages || {})) {
     if (once("page", pages, id, d)) pages.set(id, { id, capability: d.capability, ...p });
   }
+  // An event or a subscription is unique in the application: its id is its contract, and its delivery state.
+  const events = new Map<string, any>(), subscriptions = new Map<string, any>();
+  for (const d of designs) for (const [id, e] of Object.entries<any>(d.json.events || {})) {
+    if (once("event", events, id, d)) events.set(id, { ...e, capability: d.capability });
+  }
+  for (const d of designs) for (const [id, s] of Object.entries<any>(d.json.subscriptions || {})) {
+    if (once("subscription", subscriptions, id, d)) subscriptions.set(id, { ...s, capability: d.capability });
+  }
   // What the design refers to must be in it: a rule's entity, a relationship's, an enforced rule.
   for (const r of rules.values()) if (!entities.has(r.entity)) problems.push(`the rule ${r.id} is evaluated on ${r.entity}, which is not designed`);
   for (const r of rules.values()) for (const a of r.attributes || []) if (entities.has(r.entity) && !entities.get(r.entity)!.attributes?.[a]) problems.push(`the rule ${r.id} is unique on ${r.entity}.${a}, which is not designed`);
+  // A code rule is its Entity Class's method: one with no method would be enforced by nothing.
+  for (const r of rules.values()) if (r.kind === "code" && !r.method) problems.push(`the rule ${r.id} is a code rule with no method: name the Entity Class method that decides it (${r.entity}'s), or state it as a condition`);
   for (const d of designs) for (const [name, e] of Object.entries<any>(d.json.entities || {})) {
     for (const [rel, x] of Object.entries<any>(e.relationships || {})) if (!entities.has(x.references)) problems.push(`${d.file}: ${name}.${rel} references ${x.references}, which is not designed`);
-    for (const [op, o] of Object.entries<any>(e.operations || {})) for (const en of o.enforces || []) if (!rules.has(en.rule)) problems.push(`${d.file}: ${name}.${op} enforces ${en.rule}, which is not a designed rule`);
+    for (const [op, o] of Object.entries<any>(e.operations || {})) for (const en of o.enforces || []) {
+      const rule = rules.get(en.rule);
+      if (!rule) { problems.push(`${d.file}: ${name}.${op} enforces ${en.rule}, which is not a designed rule`); continue; }
+      // A condition is about the record of the entity it is designed on; on another entity's record
+      // it would test attributes that record does not have. Only a code rule's method can look from
+      // another entity's record to the records the rule is about.
+      if (rule.entity !== name && rule.kind !== "code") problems.push(`${d.file}: ${name}.${op} enforces ${en.rule}, a ${rule.kind} rule of ${rule.entity}: a condition holds on its own entity's records, so another entity's operation can enforce only a code rule (or design a rule on ${name})`);
+    }
   }
   if (problems.length) throw new ModelError(problems);
 
   deriveRelationships(entities);
   const authorization = path.join(modelFolder(specsDir), "authorization.json");
-  applyAuthorizationFile(entities, authorization);
+  // Once the application has its Authorization, it covers every entity: one it leaves out would be
+  // open to every role, so the design does not load.
+  const covered = new Set(applyAuthorizationFile(entities, authorization));
+  if (fs.existsSync(authorization)) {
+    const uncovered = [...entities.keys()].filter((name) => !covered.has(name));
+    if (uncovered.length) throw new ModelError(uncovered.map((name) => `${authorization}: names no grants for ${name}, which would be open to every role; regenerate the Authorization (an operation no role may run is listed with no roles)`));
+  }
   const roles = rolesFrom(authorization);
   return {
     entities, useCases, rules, pages, roles, capabilities: designs.map((d) => d.capability),
     features: defaults.application, realization: realizationOf(defaults.application),
+    events: Object.fromEntries(events), subscriptions: Object.fromEntries(subscriptions),
     files: [...files, ...(fs.existsSync(authorization) ? [authorization] : [])],
   };
 }
@@ -233,6 +259,7 @@ function entityFrom(name: string, e: any, capability: string, rules: Map<string,
     // The design as written, for clients that show it (the Workbench, /meta).
     design: e,
   };
+  if (e.provider) def.provider = e.provider;
   if (e.label?.length) def.display = e.label.length > 1 ? e.label : e.label[0];
   if (e.states) { def.states = { initial: e.states.initial, values: e.states.values }; def.stateAttribute = e.states.attribute; }
   // The Features it applies (the catalog's entity defaults, and its design's), and which the runtime realizes.

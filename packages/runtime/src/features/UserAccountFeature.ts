@@ -3,6 +3,7 @@ import { Feature } from "./Feature.ts";
 import type { EntityClass } from "../entity/EntityClass.ts";
 import { LifecyclePoint } from "../entity/LifecyclePoint.ts";
 import type { Rec } from "../entity/types.ts";
+import type { Context } from "../entity/Context.ts";
 import { RuntimeError } from "../engine/errors.ts";
 import { UserAccountMappings, USER_ACCOUNT } from "../auth/UserAccountMappings.ts";
 
@@ -19,7 +20,9 @@ export class UserAccountFeature extends Feature {
   initHooks(entity: EntityClass, config: any = {}) {
     if (config.enabled === false) return;
     const mapping = UserAccountMappings.of(entity.entity, config);
-    const saved = (record: Rec) => this.#provision(entity, (users) => users.recordSaved(mapping, record));
+    // Linking to a user who already exists (and so giving them this record's roles) is for the
+    // system and the user administrator only; anyone else gives the record a new user, or none.
+    const saved = (record: Rec, ctx: Context) => this.#provision(entity, (users) => users.recordSaved(mapping, record, { mayLinkExisting: entity.engine.linksUsers(ctx.principal) }));
     entity.addHandler(LifecyclePoint.AfterCreate, saved);
     entity.addHandler(LifecyclePoint.AfterUpdate, saved);
     entity.addHandler(LifecyclePoint.AfterTransition, saved);

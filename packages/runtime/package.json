@@ -1,6 +1,6 @@
 {
   "name": "@ai-mde/runtime",
-  "version": "0.4.0",
+  "version": "0.7.0",
   "description": "The MDE runtime: runs an application from its design (model, engine, store, HTTP API), with no generated code.",
   "type": "module",
   "license": "MIT",
@@ -42,6 +42,18 @@
       "types": "./dist/auth/index.d.ts",
       "default": "./dist/auth/index.js"
     },
+    "./events": {
+      "types": "./dist/events/index.d.ts",
+      "default": "./dist/events/index.js"
+    },
+    "./work": {
+      "types": "./dist/work/index.d.ts",
+      "default": "./dist/work/index.js"
+    },
+    "./app": {
+      "types": "./dist/app/index.d.ts",
+      "default": "./dist/app/index.js"
+    },
     "./server": {
       "types": "./dist/http/server.d.ts",
       "default": "./dist/http/server.js"
@@ -64,11 +76,10 @@
     "watch": "tsc -p tsconfig.build.json --watch",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --test test/*.test.js",
-    "prepare": "npm run build"
+    "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@ai-mde/auth": "file:../auth",
-    "mdex": "file:../..",
+    "@ai-mde/auth": "^0.2.0",
     "pg": "^8.23.0"
   },
   "devDependencies": {

@@ -288,7 +288,7 @@ function withPromote(json, enforces = []) {
   json.entities.Person.operations.promote = { title: "Promote", inputs: ["name"], outputs: "record", enforces };
   return json;
 }
-const PERSON_CLASS = (body) => `
+const personClassWith = (body) => `
 import { EntityClass } from "${BASE}";
 export default class Person extends EntityClass {
 ${body}
@@ -296,7 +296,7 @@ ${body}
 
 test("custom operations: the Entity Class's method of the same name, its changes through ctx.tx.run in one transaction", async () => {
   const specs = app(withPromote(design()));
-  fs.writeFileSync(path.join(path.dirname(specs), "app", "classes", "Person.mjs"), PERSON_CLASS(`
+  fs.writeFileSync(path.join(path.dirname(specs), "app", "classes", "Person.mjs"), personClassWith(`
   async promote(record, ctx) {
     await ctx.tx.run("Person", "update", { id: record.id, data: { name: ctx.input.name } });
     return ctx.tx.run("Assignment", "create", { data: { assigns: record.id, share: 101 } });   // over capacity: refused
@@ -311,7 +311,7 @@ test("custom operations: the Entity Class's method of the same name, its changes
 
 test("custom operations: a missing method stops the model from loading, naming the operation", async () => {
   const specs = app(withPromote(design()));
-  fs.writeFileSync(path.join(path.dirname(specs), "app", "classes", "Person.mjs"), PERSON_CLASS(""));
+  fs.writeFileSync(path.join(path.dirname(specs), "app", "classes", "Person.mjs"), personClassWith(""));
   await assert.rejects(loadApplication(specs), (e) => e instanceof ModelError && /Person\.promote is neither CRUD nor a transition, so it is Person's Entity Class's method promote\(record, ctx\), which it does not have/.test(e.message));
   const none = app(withPromote(design()));
   await assert.rejects(loadApplication(none), (e) => e instanceof ModelError && /Person\.promote .* has no Entity Class/.test(e.message));

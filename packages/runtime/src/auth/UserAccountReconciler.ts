@@ -10,11 +10,14 @@ export class UserAccountReconciler {
   readonly #store: Store;
   readonly #provisioner: UserProvisioner;
   readonly #mappings: UserAccountMapping[];
+  readonly #transaction: <T>(work: () => Promise<T>) => Promise<T>;
 
-  constructor({ store, provisioner, mappings }: { store: Store; provisioner: UserProvisioner; mappings: UserAccountMapping[] }) {
+  /** `transaction`: how to run it as one unit (the engine's, as the system, in an application); the store's by default. */
+  constructor({ store, provisioner, mappings, transaction }: { store: Store; provisioner: UserProvisioner; mappings: UserAccountMapping[]; transaction?: <T>(work: () => Promise<T>) => Promise<T> }) {
     this.#store = store;
     this.#provisioner = provisioner;
     this.#mappings = mappings;
+    this.#transaction = transaction ?? ((work) => store.transaction(work));
   }
 
   /**
@@ -23,7 +26,7 @@ export class UserAccountReconciler {
    * the application from starting.
    */
   async reconcile(): Promise<{ seen: number; refused: string[] }> {
-    return this.#store.transaction(async () => {
+    return this.#transaction(async () => {
       let seen = 0;
       const refused: string[] = [];
       for (const mapping of this.#mappings) {

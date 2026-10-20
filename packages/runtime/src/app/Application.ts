@@ -1,0 +1,300 @@
+// The application: the one object that builds the components, holds them, and starts and stops them
+// (docs/runtime-application-architecture.md §24). An application extends it and adds only what is its
+// own; one with no class of its own runs as a plain Application.
+//
+//   // app/backend/app.ts
+//   import { Application } from "@ai-mde/runtime";
+//   export class HRPrototype extends Application {
+//     entityClasses = { ProjectAssignment, Employee };
+//     configure(c) { c.provide("authorizer", (c) => new OwnAuthorizer(c)); }
+//     async onStart() { this.log.info("ready"); }
+//   }
+//   if (import.meta.main) Application.main(HRPrototype);
+//
+// `mde runtime` (and a Workbench that starts the runtime) loads the same module and runs its
+// Application subclass, or a plain Application with the module's `entityClasses`.
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { randomBytes } from "node:crypto";
+import os from "node:os";
+import { Auth, AuthSettings } from "@ai-mde/auth";
+import { Container } from "./Container.ts";
+import { Config } from "./Config.ts";
+import { Logger } from "../services/Logger.ts";
+import { setLogLevel, configureLogFile } from "../services/logging.js";
+import { loadApplication, appModuleFile, type LoadedApplication } from "../meta/load.ts";
+import { createStore } from "../store/index.ts";
+import type { Store } from "../store/Store.ts";
+import { Engine } from "../engine/Engine.ts";
+import { loadSeed } from "../engine/seed.js";
+import { SYSTEM, SYSTEM_PRINCIPAL } from "../engine/Caller.ts";
+import type { Authorizer } from "../engine/Authorizer.ts";
+import { GrantAuthorizer } from "../engine/GrantAuthorizer.ts";
+import type { TransactionObserver } from "../engine/TransactionObserver.ts";
+import { FeatureRegistry, featureRegistry } from "../features/FeatureRegistry.ts";
+import type { Context } from "../entity/Context.ts";
+import type { Principal, TransactionData } from "../entity/types.ts";
+import { RuntimeAuth } from "../auth/RuntimeAuth.ts";
+import { RuntimeUserStore } from "../auth/RuntimeUserStore.ts";
+import { UserAccountMappings } from "../auth/UserAccountMappings.ts";
+import { UserAccountReconciler } from "../auth/UserAccountReconciler.ts";
+import { HttpApi } from "../http/HttpApi.ts";
+import { BusinessEvents } from "../events/BusinessEvents.ts";
+
+/** The names the runtime's components are provided under. */
+export const Component = {
+  Config: "config", Log: "log", Model: "model", Store: "store", Users: "users", Auth: "auth",
+  Features: "features", Authorizer: "authorizer", Events: "events", Engine: "engine", Authenticator: "authenticator", Api: "api",
+} as const;
+
+export type ApplicationOptions = { project?: string; port?: number; host?: string; methodDir?: string; env?: Record<string, string | undefined> };
+
+/** An Entity Class given by its class (named after the entity, or with a static `entity`), or by entity name. */
+type EntityClasses = Record<string, unknown> | (Function & { entity?: string })[];
+
+export class Application implements TransactionObserver {
+  readonly container = new Container();
+  readonly options: ApplicationOptions;
+  /** The application's Entity Classes; none: the runtime's base for every entity. */
+  entityClasses?: EntityClasses;
+  #started = false;
+  #port?: number;
+
+  constructor(options: ApplicationOptions = {}) {
+    this.options = options;
+  }
+
+  /** Replaces or adds components (`c.provide(name, provider)`); nothing by default. */
+  configure(_c: Container): void {}
+
+  /** After the application has started, before it serves its first request; nothing by default. */
+  async onStart(): Promise<void> {}
+  /** Before it stops; nothing by default. */
+  async onStop(): Promise<void> {}
+
+  // The application-wide transaction hooks, for every transaction, before each changed entity's
+  // Entity Class (§9). Only the Application gets beforeTransaction. Nothing by default.
+  async beforeTransaction(_ctx: Context): Promise<void> {}
+  async beforeCommit(_data: TransactionData, _ctx: Context): Promise<void> {}
+  async afterCommit(_data: TransactionData, _ctx: Context): Promise<void> {}
+  async afterRollback(_data: TransactionData, _ctx: Context, _error: unknown): Promise<void> {}
+  async afterTransaction(_data: TransactionData, _ctx: Context, _outcome: "committed" | "rolledBack"): Promise<void> {}
+
+  // ---- the components, once started ----
+
+  get config(): Config { return this.container.resolved(Component.Config); }
+  get log(): Logger { return this.container.resolved(Component.Log); }
+  get model(): LoadedApplication { return this.container.resolved(Component.Model); }
+  get store(): Store { return this.container.resolved(Component.Store); }
+  get auth(): Auth { return this.container.resolved(Component.Auth); }
+  get authorizer(): Authorizer { return this.container.resolved(Component.Authorizer); }
+  get features(): FeatureRegistry { return this.container.resolved(Component.Features); }
+  get engine(): Engine { return this.container.resolved(Component.Engine); }
+  /** The business events: the outbox, the subscriptions, their delivery (docs/business-events.md). */
+  get events(): BusinessEvents { return this.container.resolved(Component.Events); }
+  get authenticator(): RuntimeAuth { return this.container.resolved(Component.Authenticator); }
+  get api(): HttpApi { return this.container.resolved(Component.Api); }
+  /** The port it serves on, once started. */
+  get port(): number | undefined { return this.#port; }
+
+  /** Any component, including one the application added (`app.get("mailer")`). */
+  get<T = unknown>(name: string): Promise<T> { return this.container.get<T>(name); }
+
+  /** Runs `fn(ctx)` in one transaction, as `principal`: all of it is stored, or none. */
+  transaction<T>(principal: Principal, fn: (ctx: Context) => Promise<T>, operation = "application"): Promise<T> {
+    return this.engine.transaction({ principal }, (tx) => fn(this.engine.context(tx, operation)), operation);
+  }
+
+  // ---- starting and stopping ----
+
+  /** Builds the components (the runtime's, then the application's `configure`), loads the data and the users, serves HTTP, then `onStart()`. */
+  async start(): Promise<this> {
+    if (this.#started) throw new Error("The application has already started");
+    this.#started = true;
+    this.#provideDefaults();
+    this.configure(this.container);
+    const c = this.container;
+    const config = await c.get<Config>(Component.Config);
+    await c.get(Component.Log);
+    const engine = await c.get<Engine>(Component.Engine);
+    const store = await c.get<Store>(Component.Store);
+    const auth = await c.get<Auth>(Component.Auth);
+    fs.mkdirSync(path.dirname(config.folders.logFile), { recursive: true });
+    // In the engine's transactions, as the system, so the commit-time hooks run once, after the
+    // store has really committed (never for a seed record that is undone with the rest).
+    if (!store.load() && fs.existsSync(config.folders.seedFile)) await engine.transaction(SYSTEM, () => loadSeed(engine, config.folders.seedFile), "seed");
+    if (auth.settings.local) await this.#prepareUsers(auth, engine, config.folders.seedFile);
+    const api = await c.get<HttpApi>(Component.Api);
+    this.#port = await api.listen(config.port, config.host);
+    const events = await c.get<BusinessEvents>(Component.Events);
+    await events.start({ intervalSeconds: config.number("EVENT_DISPATCH_INTERVAL_SECONDS", 30), warn: (m) => this.log.warn(m) });
+    const model = this.model;
+    this.log.info(`MDE runtime for ${config.project} at http://${config.host}:${this.#port} (model: ${model.source}, ${model.entities.size} entities; persistence: ${config.persistence}; auth: ${auth.settings.mode}${auth.settings.bypass ? " with bypass" : ""}; log level ${config.logLevel})`);
+    console.log(`MDE runtime for ${config.project} at http://${config.host}:${this.#port} (model: ${model.source}, ${model.entities.size} entities; persistence: ${config.persistence}; auth: ${auth.settings.mode}; log: ${config.folders.logFile}, level ${config.logLevel})`);
+    await this.onStart();
+    return this;
+  }
+
+  /** `onStop()`, then stops serving and closes the store: only what was made (a start that failed half-way stops cleanly). */
+  async stop(): Promise<void> {
+    if (!this.#started) return;
+    this.#started = false;
+    const made = new Set(this.container.madeNames);
+    await this.onStop();
+    if (made.has(Component.Events)) this.events.stop();
+    if (made.has(Component.Api)) await this.api.close().catch(() => undefined);
+    if (made.has(Component.Store)) await (this.store as { close?: () => Promise<void> }).close?.();
+  }
+
+  /** The runtime's components, each from those it needs. */
+  #provideDefaults() {
+    const c = this.container;
+    const project = this.options.project ?? process.cwd();
+    c.provide(Component.Config, () => new Config(project, this.options));
+    c.provide(Component.Log, async (c) => {
+      const config = await c.get<Config>(Component.Config);
+      setLogLevel(config.logLevel);
+      configureLogFile(config.folders.logFile);
+      return new Logger("app");
+    });
+    c.provide(Component.Model, async (c) => {
+      const config = await c.get<Config>(Component.Config);
+      return loadApplication(config.folders.specs, {
+        entityDirs: config.folders.entityDirs, useCaseDirs: config.folders.useCaseDirs, methodDir: config.methodDir,
+        entityClasses: this.entityClasses ? Application.#byEntity(this.entityClasses) : undefined,
+      });
+    });
+    c.provide(Component.Store, async (c) => {
+      const [config, model] = [await c.get<Config>(Component.Config), await c.get<LoadedApplication>(Component.Model)];
+      return createStore({ entities: model.entities }, config.environment, config.folders.dataFile);
+    });
+    c.provide(Component.Users, async (c) => new RuntimeUserStore(await c.get<Store>(Component.Store)));
+    c.provide(Component.Auth, async (c) => {
+      const [config, model] = [await c.get<Config>(Component.Config), await c.get<LoadedApplication>(Component.Model)];
+      const settings = AuthSettings.fromEnvironment(config.environment, { usersMapped: UserAccountMappings.all(model.entities).length > 0 });
+      return new Auth({ settings, users: await c.get<RuntimeUserStore>(Component.Users), knownRoles: () => [...model.roles.keys()] });
+    });
+    c.provide(Component.Features, () => featureRegistry);
+    c.provide(Component.Authorizer, async (c) => new GrantAuthorizer((await c.get<LoadedApplication>(Component.Model)).entities));
+    c.provide(Component.Events, async (c) => {
+      const [config, model] = [await c.get<Config>(Component.Config), await c.get<LoadedApplication>(Component.Model)];
+      const log = new Logger("events");
+      return new BusinessEvents({
+        events: model.events, subscriptions: model.subscriptions, entities: model.entities, useCases: model.useCases,
+        store: await c.get<Store>(Component.Store), source: path.basename(config.project),
+        // A label is read when the occurrence is recorded, by the engine (made by then).
+        labelOf: async (entity, id, record) => this.engine.businessLabel(entity, record ?? await this.store.get(entity, id)),
+        handlers: this, setting: (name) => config.get(name),
+        dispatch: {
+          // One sender per process: a lease names it, so two instances never deliver the same occurrence.
+          sender: config.get("EVENT_SENDER_ID") || `${os.hostname()}:${process.pid}`,
+          leaseSeconds: config.number("EVENT_LEASE_SECONDS", 60), maxAttempts: config.number("EVENT_MAX_ATTEMPTS", 8),
+          log: { warn: (m) => log.warn(m), error: (m) => log.error(m) },
+        },
+      });
+    });
+    c.provide(Component.Engine, async (c) => {
+      const model = await c.get<LoadedApplication>(Component.Model);
+      const auth = await c.get<Auth>(Component.Auth);
+      const events = await c.get<BusinessEvents>(Component.Events);
+      return new Engine({
+        entities: model.entities, useCases: model.useCases, store: await c.get<Store>(Component.Store),
+        features: await c.get<FeatureRegistry>(Component.Features), authorizer: await c.get<Authorizer>(Component.Authorizer),
+        users: auth.settings.local ? auth.provisioner : undefined, observer: this, events: events.catalog.empty ? undefined : events,
+        // Linking a record to a user who already exists gives that user the record's roles: the
+        // system (the seed, the reconciler) and the user administrator only.
+        linksUsers: (principal: Principal) => principal.id === SYSTEM_PRINCIPAL.id
+          || (!!auth.settings.adminRole && principal.roles.some((r) => r.toLowerCase() === auth.settings.adminRole!.toLowerCase())),
+      });
+    });
+    c.provide(Component.Authenticator, async (c) => {
+      const config = await c.get<Config>(Component.Config);
+      return new RuntimeAuth({ auth: await c.get<Auth>(Component.Auth), workbenchToken: Application.#writeWorkbenchToken(config.folders.logFile) });
+    });
+    c.provide(Component.Api, async (c) => new HttpApi({
+      config: await c.get<Config>(Component.Config), model: await c.get<LoadedApplication>(Component.Model),
+      engine: await c.get<Engine>(Component.Engine), auth: await c.get<RuntimeAuth>(Component.Authenticator),
+      authMode: (await c.get<Auth>(Component.Auth)).settings.mode,
+      events: await c.get<BusinessEvents>(Component.Events).then((e) => (e.catalog.empty ? undefined : e)),
+    }));
+  }
+
+  /**
+   * The users, up to date before the first request: the seed's `$users` (people who are no record, an
+   * administrator), created once; and a user for every record of an entity that applies user-account.
+   */
+  async #prepareUsers(auth: Auth, engine: Engine, seedFile: string) {
+    const seed = fs.existsSync(seedFile) ? JSON.parse(fs.readFileSync(seedFile, "utf8")) : {};
+    if (Array.isArray(seed.$users)) await engine.transaction(SYSTEM, () => auth.seed.load(seed.$users), "seed users");
+    const mappings = UserAccountMappings.all(this.model.entities);
+    const transaction = <T>(work: () => Promise<T>) => engine.transaction(SYSTEM, work, "reconcile users");
+    const { refused } = await new UserAccountReconciler({ store: engine.store, provisioner: auth.provisioner, mappings, transaction }).reconcile();
+    if (refused.length) this.log.warn(`${refused.length} record(s) have no user: ${refused.slice(0, 20).join("; ")}`);
+  }
+
+  /** A new token each start, beside the log, readable by this user alone: the Workbench sends it to bypass Authorization. */
+  static #writeWorkbenchToken(logFile: string) {
+    const token = randomBytes(32).toString("base64url");
+    fs.mkdirSync(path.dirname(logFile), { recursive: true });
+    fs.writeFileSync(path.join(path.dirname(logFile), ".runtime-token"), token, { mode: 0o600 });
+    return token;
+  }
+
+  static #byEntity(given: EntityClasses): Record<string, unknown> {
+    if (!Array.isArray(given)) return given;
+    return Object.fromEntries(given.map((cls) => [cls.entity ?? cls.name, cls]));
+  }
+
+  // ---- the ways an application starts ----
+
+  /**
+   * The application of a project: the Application subclass its app/backend/app.ts exports (default,
+   * or by any name), or a plain Application with the module's `entityClasses`.
+   */
+  static async forProject(project: string, options: Omit<ApplicationOptions, "project"> = {}): Promise<Application> {
+    const config = new Config(project, options);
+    const file = appModuleFile(config.folders.specs);
+    if (!file) return new Application({ ...options, project });
+    const module = await import(pathToFileURL(file).href);
+    const AppClass = [module.default, ...Object.values(module)].find((v) => Application.#isApplicationClass(v)) as (typeof Application) | undefined;
+    if (AppClass) return new AppClass({ ...options, project });
+    const app = new Application({ ...options, project });
+    app.entityClasses = (module.entityClasses ?? module.default?.entityClasses ?? {}) as EntityClasses;
+    return app;
+  }
+
+  /**
+   * Runs the application when its module is run directly (`node app/backend/app.ts`):
+   * `if (import.meta.main) Application.main(MyApp)`. The project is the folder with the mde.json
+   * above the current directory; it stops on SIGINT and SIGTERM.
+   */
+  static async main(AppClass: typeof Application = Application, options: ApplicationOptions = {}): Promise<Application> {
+    const app = new AppClass({ ...options, project: options.project ?? Application.#projectFrom(process.cwd()) });
+    try { await app.start(); }
+    catch (error) { console.error(`The application did not start: ${(error as Error).message}`); process.exitCode = 1; await app.stop().catch(() => undefined); return app; }
+    const stop = () => { void app.stop().then(() => process.exit(0)); };
+    process.once("SIGINT", stop);
+    process.once("SIGTERM", stop);
+    return app;
+  }
+
+  /**
+   * A class extending Application: this one, or the same class from another copy of the runtime
+   * package (the application's own node_modules), which `instanceof` would not recognize.
+   */
+  static #isApplicationClass(value: unknown): boolean {
+    if (typeof value !== "function" || value === Application) return false;
+    for (let p = Object.getPrototypeOf(value); p && p !== Function.prototype; p = Object.getPrototypeOf(p)) {
+      if (p === Application || (p.name === "Application" && typeof p.forProject === "function" && typeof p.main === "function")) return true;
+    }
+    return false;
+  }
+
+  static #projectFrom(dir: string): string {
+    for (let at = path.resolve(dir); ; at = path.dirname(at)) {
+      if (fs.existsSync(path.join(at, "mde.json"))) return at;
+      if (path.dirname(at) === at) return path.resolve(dir);
+    }
+  }
+}

@@ -4,7 +4,7 @@
 // a fault (a defect, or a broken model): the HTTP layer answers it with 500 and a generic message,
 // and logs the details.
 
-const CODES: Record<number, string> = { 400: "invalid-input", 401: "unauthenticated", 403: "forbidden", 404: "not-found", 409: "conflict", 413: "invalid-input", 422: "business-rule" };
+const CODES: Record<number, string> = { 400: "invalid-input", 401: "unauthenticated", 403: "forbidden", 404: "not-found", 409: "conflict", 413: "invalid-input", 415: "invalid-input", 422: "business-rule" };
 
 export class RuntimeError extends Error {
   status: number;

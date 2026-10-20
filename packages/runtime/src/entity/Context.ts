@@ -4,6 +4,7 @@
 import type { Logger } from "../services/Logger.ts";
 import type { Rec, Principal, Expect } from "./types.ts";
 import type { Transaction } from "./Transaction.ts";
+import { EventRaiser } from "./EventRaiser.ts";
 
 export type ContextInit = {
   principal: Principal; tx: Transaction; log: Logger; entity: string; operation: string;
@@ -26,6 +27,8 @@ export class Context {
   kept?: Rec;
   /** Set by a `beforeUpdate`/`beforeTransition` handler: the write is made only if this still holds. */
   expected?: Expect;
+  /** On a read whose records go back to the caller: the records the caller may read (the Authorizer's restriction). */
+  restriction?: (record: Rec) => boolean;
 
   constructor({ principal, tx, log, entity, operation, input = {}, current }: ContextInit) {
     this.principal = principal;
@@ -36,6 +39,9 @@ export class Context {
     this.input = input;
     this.current = current;
   }
+
+  /** Raises a business event by name, in this operation (`raisedBy: code` in the design). */
+  get events(): EventRaiser { return new EventRaiser(this.tx, this.entity, this.operation); }
 
   keep(patch: Rec) { this.kept = { ...this.kept, ...patch }; }
   expect(attribute: string, value: unknown) { this.expected = { attribute, value }; }

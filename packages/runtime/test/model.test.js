@@ -59,7 +59,7 @@ const design = () => ({
   rules: {
     "budget-set": { realizes: `${req}/project/project.md`, title: "Budget set", text: "A project starts with a budget.", entity: "Project", kind: "precondition", when: { budget: { condition: "present" } }, message: "Give the project a budget." },
     "closed-on": { realizes: `${req}/project/project.md`, title: "Closed on", text: "A closed project has its closing date.", entity: "Project", kind: "constraint", when: { status: "Closed" }, forbid: { closedOn: "absent" }, message: "A closed project needs its closing date." },
-    capacity: { realizes: "specs/requirements/rules/capacity.md", title: "Capacity", text: "No one works on more than three projects.", entity: "Assignment", kind: "code", message: "Already on three projects." },
+    capacity: { realizes: "specs/requirements/rules/capacity.md", title: "Capacity", text: "No one works on more than three projects.", entity: "Assignment", kind: "code", method: "withinCapacity", message: "Already on three projects." },
   },
   useCases: {
     "staff-project": {
@@ -85,6 +85,9 @@ function app(designs, authorization) {
     fs.writeFileSync(path.join(root, "specs", "design", "capabilities", capability, "design.json"), JSON.stringify(json));
   }
   if (authorization) fs.writeFileSync(path.join(root, "specs", "design", "authorization.json"), JSON.stringify(authorization));
+  // The application's code: the method its code rule names.
+  fs.mkdirSync(path.join(root, "app", "backend"), { recursive: true });
+  fs.writeFileSync(path.join(root, "app", "backend", "app.mjs"), "export const entityClasses = { Assignment: { withinCapacity: () => true } };\n");
   return path.join(root, "specs");
 }
 
@@ -113,7 +116,7 @@ test("loadModel: entities as the engine runs them, from the design alone", () =>
   assert.deepEqual(assignment.attributes.onProject, { type: "reference", entity: "Project", label: "Project", column: "project_id", required: true });
   assert.equal(project.relationships.assignments.foreignKey, "onProject");
   assert.equal(assignment.rules.capacity.kind, "code");
-  assert.equal(assignment.operations.create.rules, undefined);   // a code rule is not the engine's to evaluate
+  assert.deepEqual(assignment.operations.create.rules, ["capacity"]);   // its Entity Class's method decides it
   // Where each came from: its requirement, for clients that open it.
   assert.match(model.entities.sourceFiles.get("Project"), /project[\\/]project\.md$/);
 });
@@ -202,7 +205,7 @@ test("loadApplication: the design when there is one; the requirements for an app
 
 test("loadSeed: a field written as the column the design stores it in is the attribute stored there", async () => {
   const specs = app({ projects: design() });
-  const { entities } = loadModel(specs);
+  const { entities } = await loadApplication(specs);   // with its Entity Classes: the capacity rule's method
   const store = new JsonStore({ entities }), engine = createEngine({ entities, store });
   const seed = path.join(path.dirname(specs), "seed.json");
   fs.writeFileSync(seed, JSON.stringify({
@@ -211,4 +214,17 @@ test("loadSeed: a field written as the column the design stores it in is the att
   }));
   assert.equal(await loadSeed(engine, seed), 3);
   assert.deepEqual((await store.all("Assignment")).map((a) => a.onProject), ["p1", "p1"]);
+});
+
+test("loadModel: a code rule with no method, or a condition enforced by another entity, does not load", () => {
+  const noMethod = design();
+  delete noMethod.rules.capacity.method;
+  assert.throws(() => loadModel(app({ projects: noMethod })), /capacity is a code rule with no method/);
+  const elsewhere = design();
+  elsewhere.entities.Assignment.operations.create.enforces.push({ rule: "budget-set", where: "service", refusal: { status: 422, code: "business-rule" } });
+  assert.throws(() => loadModel(app({ projects: elsewhere })), /enforces budget-set, a precondition rule of Project/);
+});
+
+test("loadModel: an Authorization that leaves out an entity does not load", () => {
+  assert.throws(() => loadModel(app({ projects: design() }, { Project: { read: ["manager"] } })), /names no grants for Assignment/);
 });

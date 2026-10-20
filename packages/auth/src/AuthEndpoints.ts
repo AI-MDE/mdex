@@ -3,7 +3,7 @@
 // The node:http adapter and the NestJS one both answer through this, so the routes are the same.
 //
 //   GET   /auth/settings              the mode and whether the bypass is on (for the login page)
-//   POST  /auth/login                 { email, password } → the session (cookie, and `token` for a bearer client)
+//   POST  /auth/login                 { email, password, token? } → the session: its cookie, and the bearer `token` when asked (`token: true`)
 //   POST  /auth/login-as              { userId }: the development bypass
 //   POST  /auth/logout                { everywhere? }: ends this session (or all of the user's)
 //   GET   /auth/me                    the principal, or 401
@@ -62,13 +62,13 @@ export class AuthEndpoints {
     const login = this.#login;
 
     switch (route) {
-      case "POST login": return this.#loggedIn(await login.login(body.email, body.password));
-      case "POST login-as": return this.#loggedIn(await login.loginAs(body.userId));
+      case "POST login": return this.#loggedIn(await login.login(body.email, body.password), body.token === true);
+      case "POST login-as": return this.#loggedIn(await login.loginAs(body.userId), body.token === true);
       case "POST logout":
         if (principal && body.everywhere === true) await login.endSessions(principal.id);
         return { status: 204, setCookie: this.#cookie.clear() };
       case "POST password":
-        return this.#loggedIn(await login.changePassword(this.#signedIn(principal).id, body.current, body.password));
+        return this.#loggedIn(await login.changePassword(this.#signedIn(principal).id, body.current, body.password), body.token === true);
       case "GET users": return { status: 200, body: await this.#userList(principal) };
       case "GET users/:id": this.#admin(principal); return { status: 200, body: (await this.#user(userId)).toProfile() };
       case "PATCH users/:id": return { status: 200, body: await this.#changeUser(this.#admin(principal), userId, body) };
@@ -79,8 +79,13 @@ export class AuthEndpoints {
     return { status: 404, body: { code: "not-found", message: "Not found" } };
   }
 
-  #loggedIn({ user, session }: LoggedIn): EndpointResult {
-    return { status: 200, setCookie: this.#cookie.set(session), body: { principal: Principal.ofUser(user), token: session.token, expiresAt: session.expiresAt.toISOString() } };
+  /**
+   * The session, as its HttpOnly cookie. The token itself is in the answer only for a client that
+   * asks for it (`token: true`: a bearer client, a script): a page never needs it, and a token in
+   * a page's script is one an injected script could read.
+   */
+  #loggedIn({ user, session }: LoggedIn, withToken = false): EndpointResult {
+    return { status: 200, setCookie: this.#cookie.set(session), body: { principal: Principal.ofUser(user), ...(withToken ? { token: session.token } : {}), expiresAt: session.expiresAt.toISOString() } };
   }
 
   /** The administrator sees every profile; with the bypass on, anyone sees who may be picked. */

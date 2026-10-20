@@ -21,4 +21,5 @@ export class AuthError extends Error {
   static forbidden(message: string) { return new AuthError(403, "forbidden", message); }
   static notFound(message: string) { return new AuthError(404, "not-found", message); }
   static conflict(message: string) { return new AuthError(409, "conflict", message); }
+  static tooMany(message: string) { return new AuthError(429, "too-many-attempts", message); }
 }

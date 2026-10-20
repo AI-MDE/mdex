@@ -12,15 +12,17 @@ The MDE runtime and the applications that run on it, in one repository.
 - [The runtime and the application](docs/runtime-application-architecture.md): the proposal, with the Application as the seed object, components, the base EntityClass, the context, transactions, and how it realizes the lifecycle contract.
 - [Portable application lifecycle contract](docs/portable-application-lifecycle.md): what must happen at each lifecycle point, in what order, on any stack (MDEX, NestJS, …).
 - [Case work, ad-hoc and process](docs/case-work.md): cases, linked business records, assigned activities and comments as a runtime component an application enables; ad-hoc and BPMN modes; users.
+- [Business events](docs/business-events.md): declared in the design, recorded in the transaction that produced them, delivered to notifications, the process engine, case work and other systems after commit.
+- [Authentication and users](docs/authentication.md): `@ai-mde/auth`, users linked to the records that are people, sessions, the NestJS adapter.
 
-Only `packages/runtime` is published (`npm run publish:runtime`). The root package and the applications are private.
+The packages are published, `@ai-mde/auth` first (`npm run publish:auth`, then `npm run publish:runtime`). The root package and the applications are private.
 
 ## Work in it
 
 ```sh
-npm run install:all     # the runtime's and the app's dependencies
-npm run build           # compile the runtime (packages/runtime/dist), which the app and the MDE tools import
-npm test                # the runtime's tests
+npm run install:all     # the packages' dependencies (npm workspaces, which also builds them) and the app's
+npm run build           # compile @ai-mde/auth, then the runtime (packages/*/dist), which the app and the MDE tools import
+npm test                # the packages' tests (auth, then the runtime)
 npm run scenarios       # the app's business-rule scenarios, on JSON (and PostgreSQL when its .env names a database)
 ```
 

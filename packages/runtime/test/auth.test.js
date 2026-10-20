@@ -46,7 +46,7 @@ function project() {
     Person: [{ id: "00000000-0000-4000-8000-000000000001", name: "Ada", email: "Ada@example.com" }],
     $users: [{ email: "admin@example.com", name: "Admin", roles: ["admin"], password: "admin-password" }],
   }));
-  fs.writeFileSync(path.join(root, ".env"), ["AUTH_SECRET=" + "t".repeat(40), "AUTH_BYPASS=1", "AUTH_ADMIN_ROLE=admin", "MDE_LOG_LEVEL=error"].join("\n"));
+  fs.writeFileSync(path.join(root, ".env"), ["AUTH_SECRET=" + "t".repeat(40), "AUTH_BYPASS=1", "NODE_ENV=development", "AUTH_ADMIN_ROLE=admin", "MDE_LOG_LEVEL=error"].join("\n"));
   return root;
 }
 
@@ -94,13 +94,14 @@ test("auth on the runtime: records that are people log in, with their roles", as
 
   // The administrator gives Ada the clerk role: her session now holds it.
   const adaId = users.find((u) => u.name === "Ada").id;
-  assert.deepEqual((await call("PATCH", `/auth/users/${adaId}`, { cookie: admin, body: { roles: ["clerk"] } })).body.roles.sort(), ["clerk", "person"]);
+  assert.deepEqual((await call("PATCH", `/auth/users/${adaId}`, { cookie: admin, body: { roles: ["clerk"] } })).body.roles, ["clerk"], "her own roles");
+  assert.deepEqual((await call("GET", "/auth/me", { cookie: ada })).body.roles.sort(), ["clerk", "person"], "her session holds her own and her record's");
   assert.equal((await call("POST", "/api/Person", { cookie: ada, body: { name: "Eve", email: "eve@example.com" } })).status, 201, "any one role granting is enough");
   assert.equal((await call("PATCH", `/auth/users/${adaId}`, { cookie: ada, body: { roles: [] } })).status, 403, "only the administrator manages users");
 
   // The users are kept with the records.
   const data = JSON.parse(fs.readFileSync(path.join(root, "app", "data", "data.json"), "utf8"));
-  assert.equal(Object.keys(data.documents.users).length, 4);
+  assert.equal(Object.keys(data.documents.users).length, 5, "Ada, the administrator, Grace by her old and her new email, Eve");
   assert.equal(JSON.stringify(data.documents.users).includes("admin-password"), false, "never the password itself");
 });
 

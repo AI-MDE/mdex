@@ -32,8 +32,11 @@ type Decision = { allowed: boolean; reason: string };
  * when none does, the reason is the first role's.
  */
 export function authorizationDecision(entity: Entity, operationName: string, roles: string | string[], record?: Record<string, unknown>): Decision {
-  const byRole = entity.authorization?.[operationName];
-  if (!byRole) return { allowed: true, reason: "No authorization policy is declared." };
+  // An entity with no Authorization at all (a prototype before its Authorization is generated) is
+  // open; once it has one, an operation the table does not list is refused, never open by omission.
+  if (!entity.authorization) return { allowed: true, reason: "No authorization policy is declared." };
+  const byRole = entity.authorization[operationName];
+  if (!byRole) return { allowed: false, reason: `No role is granted ${entity.name}.${operationName}.` };
   const held = (Array.isArray(roles) ? roles : [roles]).map((r) => String(r ?? "").trim()).filter(Boolean);
   if (!held.length) return { allowed: false, reason: `A role is required for ${entity.name}.${operationName}.` };
   const decisions = held.map((role) => roleDecision(entity, operationName, byRole, role, record));

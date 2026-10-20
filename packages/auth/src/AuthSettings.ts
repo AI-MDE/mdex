@@ -4,8 +4,8 @@
 //   AUTH_MODE           none | local (default: local when an entity applies user-account, else none)
 //   AUTH_SECRET         the key sessions are signed with; required in local, at least 32 characters
 //   AUTH_SESSION_HOURS  how long a session lasts (default 12)
-//   AUTH_BYPASS         1: log in as any user without a password (development only)
-//   AUTH_DEV_PASSWORD   the password of every user who has none yet (development only)
+//   AUTH_BYPASS         1: log in as any user without a password (development only: NODE_ENV=development or test)
+//   AUTH_DEV_PASSWORD   the password of every user who has none yet (development only: NODE_ENV=development or test)
 //   AUTH_ADMIN_ROLE     the role that manages users (roles, status, passwords)
 //   AUTH_COOKIE_SECURE  1: the session cookie only travels over HTTPS (default: 1 in production)
 import { AuthMode, type AuthModeValue } from "./AuthMode.ts";
@@ -22,9 +22,11 @@ export class AuthSettings {
   readonly devPassword?: string;
   readonly adminRole?: string;
   readonly production: boolean;
+  /** Whether this is a development (or test) run, said so explicitly: the only one the bypass and the development password are for. */
+  readonly development: boolean;
   readonly secureCookie: boolean;
 
-  constructor(settings: { mode: AuthModeValue; secret?: string; sessionHours?: number; bypass?: boolean; devPassword?: string; adminRole?: string; production?: boolean; secureCookie?: boolean }) {
+  constructor(settings: { mode: AuthModeValue; secret?: string; sessionHours?: number; bypass?: boolean; devPassword?: string; adminRole?: string; production?: boolean; development?: boolean; secureCookie?: boolean }) {
     this.mode = settings.mode;
     this.secret = settings.secret ?? "";
     this.sessionHours = settings.sessionHours ?? 12;
@@ -32,6 +34,7 @@ export class AuthSettings {
     this.devPassword = settings.devPassword || undefined;
     this.adminRole = settings.adminRole || undefined;
     this.production = settings.production ?? false;
+    this.development = settings.development ?? !this.production;
     this.secureCookie = settings.secureCookie ?? this.production;
     this.#validate();
   }
@@ -49,6 +52,8 @@ export class AuthSettings {
       devPassword: env.AUTH_DEV_PASSWORD,
       adminRole: env.AUTH_ADMIN_ROLE,
       production: env.NODE_ENV === "production",
+      // Fail closed: a server whose NODE_ENV is not set is not taken for a developer's machine.
+      development: ["development", "test"].includes(String(env.NODE_ENV ?? "").trim().toLowerCase()),
       secureCookie: env.AUTH_COOKIE_SECURE === undefined ? undefined : on(env.AUTH_COOKIE_SECURE),
     });
   }
@@ -62,5 +67,8 @@ export class AuthSettings {
     if (this.secret.length < AuthSettings.MIN_SECRET_LENGTH) throw new Error(`AUTH_SECRET is required for AUTH_MODE=local, at least ${AuthSettings.MIN_SECRET_LENGTH} characters`);
     if (this.production && this.bypass) throw new Error("AUTH_BYPASS is refused when NODE_ENV=production");
     if (this.production && this.devPassword) throw new Error("AUTH_DEV_PASSWORD is refused when NODE_ENV=production");
+    // Logging in as anyone, or with one password for everyone, only where someone said it is development.
+    if (this.bypass && !this.development) throw new Error("AUTH_BYPASS needs NODE_ENV=development (or test): it lets anyone log in as any user");
+    if (this.devPassword && !this.development) throw new Error("AUTH_DEV_PASSWORD needs NODE_ENV=development (or test): it is every new user's password");
   }
 }

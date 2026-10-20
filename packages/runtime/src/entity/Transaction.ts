@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import type { Rec, Principal, TransactionData } from "./types.ts";
 import type { TransactionHost } from "./TransactionHost.ts";
 import type { TransactionOperation } from "./TransactionOperation.ts";
+import type { Raised } from "../events/types.ts";
+import { forbidden } from "../engine/errors.ts";
 
 /**
  * The transaction a call is part of. Reads through it see what the transaction has written so far;
@@ -11,6 +13,8 @@ export class Transaction {
   readonly id: string;
   /** What it has carried out so far, in order. */
   readonly operations: TransactionOperation[] = [];
+  /** The business events its code raised by name (`ctx.events.record`), recorded when it commits. */
+  readonly raised: Raised[] = [];
   readonly principal: Principal;
   /** What it carries out: a use case, or an entity's operation. */
   operation: string;
@@ -27,7 +31,17 @@ export class Transaction {
 
   records(entity: string): Promise<Rec[]> { return this.#host.readAll(entity); }
   get(entity: string, id: string): Promise<Rec | undefined> { return this.#host.readOne(entity, id); }
+  /** The records whose attributes have these values (compared as text), found by the store. */
+  where(entity: string, values: Rec): Promise<Rec[]> { return this.#host.readWhere(entity, values); }
   run(entity: string, operation: string, args: Rec = {}): Promise<unknown> { return this.#host.runAs(this.#caller, entity, operation, args); }
+  /** Whether its caller may run `operation` on the record, as a request would be authorized. */
+  allows(entity: string, operation: string, record?: Rec): boolean { return this.#host.allowsAs(this.#caller, entity, operation, record); }
+  /** Refused (403) unless its caller may run `operation` on the record. */
+  authorize(entity: string, operation: string, record?: Rec): void {
+    if (!this.allows(entity, operation, record)) throw forbidden(`Not allowed: ${entity}.${operation}`);
+  }
+  /** A record's history, as its caller may read it. */
+  history(entity: string, id: string): Promise<unknown[]> { return this.#host.historyAs(this.#caller, entity, id); }
 
   /** The entities it changed, in the order each first changed. */
   changedEntities(): string[] { return [...new Set(this.operations.map((o) => o.entity))]; }

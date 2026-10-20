@@ -18,6 +18,11 @@ const sameText = (a: string, b: string) => {
 
 export type LoggedIn = { user: User; session: Session };
 
+// Wrong passwords for one email, in a row: after MAX_FAILURES, its logins are refused for LOCK_MS,
+// so a password cannot be guessed at the speed of the network. Kept in this process.
+const MAX_FAILURES = 5;
+const LOCK_MS = 15 * 60_000;
+
 export class LoginService {
   readonly #users: UserStore;
   readonly #hasher: PasswordHasher;
@@ -25,6 +30,8 @@ export class LoginService {
   readonly #settings: AuthSettings;
   /** Verified against when there is no such user, so a wrong email takes as long as a wrong password. */
   #decoy?: Promise<string>;
+  /** Wrong passwords by email: how many in a row, and until when its logins are refused (0: not locked). */
+  readonly #failures = new Map<string, { count: number; until: number }>();
 
   constructor({ users, hasher, codec, settings }: { users: UserStore; hasher: PasswordHasher; codec: SessionCodec; settings: AuthSettings }) {
     this.#users = users;
@@ -35,8 +42,17 @@ export class LoginService {
 
   async login(email: unknown, password: unknown): Promise<LoggedIn> {
     if (typeof password !== "string" || !password) throw AuthError.invalid("Give the email and the password.");
-    const user = await this.#users.findByEmail(normalizeEmail(email));
-    if (!user || !(await this.#passwordHolds(user, password))) throw AuthError.unauthenticated(WRONG);
+    const login = normalizeEmail(email);
+    const failed = this.#failures.get(login);
+    if (failed && failed.until > Date.now()) throw AuthError.tooMany(`Too many wrong passwords: try again in ${Math.ceil((failed.until - Date.now()) / 60_000)} minutes.`);
+    const user = await this.#users.findByEmail(login);
+    if (!user || !(await this.#passwordHolds(user, password))) {
+      // A lock that has run out starts the count again.
+      const count = (failed && failed.until === 0 ? failed.count : 0) + 1;
+      this.#failures.set(login, count >= MAX_FAILURES ? { count: 0, until: Date.now() + LOCK_MS } : { count, until: 0 });
+      throw AuthError.unauthenticated(WRONG);
+    }
+    this.#failures.delete(login);
     return this.#issue(user);
   }
 

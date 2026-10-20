@@ -6,10 +6,11 @@ function entityWith(authorization, rules) {
   return { name: "Employee", authorization, rules };
 }
 
-test("no authorization policy declared for an operation allows everyone", () => {
-  const entity = entityWith({});
-  const decision = authorizationDecision(entity, "list", "", undefined);
-  assert.equal(decision.allowed, true);
+test("an entity with no Authorization allows everyone; once it has one, an operation it does not list is refused", () => {
+  assert.equal(authorizationDecision(entityWith(undefined), "list", "", undefined).allowed, true);
+  const decision = authorizationDecision(entityWith({}), "list", ["manager"], undefined);
+  assert.equal(decision.allowed, false);
+  assert.match(decision.reason, /No role is granted Employee.list/);
 });
 
 test("a declared policy requires a role", () => {

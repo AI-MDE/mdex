@@ -49,6 +49,13 @@ export class NodeAuthRoutes {
   #body(req: IncomingMessage): Promise<Body> {
     const parsed = (req as IncomingMessage & { body?: unknown }).body;
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return Promise.resolve(parsed as Body);
+    // JSON only: another site's form (or a text/plain fetch) can post without a CORS preflight, so
+    // a body that is not declared JSON is not read.
+    const hasBody = Number(req.headers["content-length"] ?? 0) > 0 || req.headers["transfer-encoding"] !== undefined;
+    if (hasBody && !/^application\/([\w.+-]*\+)?json\b/i.test(String(req.headers["content-type"] ?? ""))) {
+      req.resume();
+      return Promise.reject(new AuthError(415, "invalid-input", "Send the request body as JSON (Content-Type: application/json)."));
+    }
     return new Promise((resolve, reject) => {
       const chunks: Buffer[] = [];
       let size = 0, failed = false;

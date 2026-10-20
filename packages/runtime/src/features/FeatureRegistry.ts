@@ -17,7 +17,7 @@ import { UniqueFeature } from "./UniqueFeature.ts";
 import { UserAccountFeature } from "./UserAccountFeature.ts";
 
 export const REALIZED_BY_ENGINE = new Set([
-  "state-machine", "aggregate-transaction", "role-based-access", "standard-errors", "partial-update",
+  "state-machine", "aggregate-transaction", "role-based-access", "own-records-only", "standard-errors", "partial-update",
   "restricted-delete", "last-write-wins", "storage-naming", "foreign-key-indexes",
   // design words the engine reads from the model itself
   "index", "label", "display.label",

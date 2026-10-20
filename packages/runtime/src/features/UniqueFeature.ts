@@ -23,8 +23,9 @@ export class UniqueFeature extends Feature {
     for (const columns of config.columns || []) {
       const attributes = [].concat(columns).map(byColumn);
       if (attributes.some((a) => blank(record[a]))) continue;
-      const others = (await ctx.tx.records(entity.name)).filter((r: any) => String(r[key]) !== String(record[key]));
-      if (others.some((r: any) => attributes.every((a) => String(r[a]) === String(record[a])))) {
+      // The records with the same values, found by the store (not by reading every record).
+      const same = await ctx.tx.where(entity.name, Object.fromEntries(attributes.map((a: string) => [a, record[a]])));
+      if (same.some((r: any) => String(r[key]) !== String(record[key]))) {
         throw duplicate(`Another ${entity.title || entity.name} already has this ${attributes.map((a) => entity.attributes[a]?.label || a).join(" and ")}.`);
       }
     }

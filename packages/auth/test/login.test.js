@@ -20,7 +20,7 @@ const cookieOf = (setCookie) => setCookie.split(";")[0];
 
 test("a login with the right password gives a session the Authenticator accepts, by cookie or bearer", async () => {
   const { auth } = await setup();
-  const result = await auth.endpoints.handle("POST", "/auth/login", null, { email: "MAYA@example.com", password: "maya-password" });
+  const result = await auth.endpoints.handle("POST", "/auth/login", null, { email: "MAYA@example.com", password: "maya-password", token: true });
   assert.equal(result.status, 200);
   assert.equal(result.body.principal.name, "Maya");
   assert.deepEqual((await auth.authenticate({ headers: { cookie: cookieOf(result.setCookie) } })).roles, ["employee"]);
@@ -59,7 +59,7 @@ test("a changed password ends the sessions issued before it", async () => {
   const { auth } = await setup();
   const first = await auth.login.login("maya@example.com", "maya-password");
   const principal = await auth.authenticate({ headers: { authorization: `Bearer ${first.session.token}` } });
-  const changed = await auth.endpoints.handle("POST", "/auth/password", principal, { current: "maya-password", password: "new-password" });
+  const changed = await auth.endpoints.handle("POST", "/auth/password", principal, { current: "maya-password", password: "new-password", token: true });
   assert.equal(await auth.authenticate({ headers: { authorization: `Bearer ${first.session.token}` } }), null);
   assert.equal((await auth.authenticate({ headers: { authorization: `Bearer ${changed.body.token}` } })).name, "Maya");
   await assert.rejects(auth.login.login("maya@example.com", "maya-password"), (e) => e.status === 401);
@@ -110,4 +110,20 @@ test("/auth/me answers the principal, or 401", async () => {
   const { session } = await auth.login.login("maya@example.com", "maya-password");
   const principal = await auth.authenticate({ headers: { authorization: `Bearer ${session.token}` } });
   assert.equal((await auth.endpoints.handle("GET", "/auth/me", principal)).body.email, "maya@example.com");
+});
+
+test("wrong passwords in a row lock that email's logins for a while; the right one clears the count", async () => {
+  const { auth } = await setup();
+  for (let i = 0; i < 4; i++) await assert.rejects(auth.login.login("maya@example.com", "wrong-password"), (e) => e.status === 401);
+  await auth.login.login("maya@example.com", "maya-password");   // the count starts again
+  for (let i = 0; i < 5; i++) await assert.rejects(auth.login.login("maya@example.com", "wrong-password"), (e) => e.status === 401);
+  await assert.rejects(auth.login.login("maya@example.com", "maya-password"), (e) => e.status === 429, "locked, even with the right password");
+  await auth.login.login("admin@example.com", "admin-password");   // another email is not locked
+});
+
+test("the session token is in the answer only when the client asks for it", async () => {
+  const { auth } = await setup();
+  const page = await auth.endpoints.handle("POST", "/auth/login", null, { email: "maya@example.com", password: "maya-password" });
+  assert.equal(page.body.token, undefined);
+  assert.match(page.setCookie, /HttpOnly/);
 });

@@ -6,7 +6,13 @@
 //   - removed, or no longer active: the link is kept, inactive, so history still names the user.
 // One person is one user: two records with the same email (an Employee and a Client Contact) link
 // to the same user, which holds both records' roles.
+//
+// Linking a record to a user who already exists gives that user the record's roles, so it is not
+// for whoever may write the record: the host says whether the one making the change may
+// (`mayLinkExisting`: the system, the user administrator). Anyone else may only give a record a new
+// user, which has no password until it is given one, or keep the user it has.
 import { User } from "./User.ts";
+import { AuthError } from "./AuthError.ts";
 import type { UserStore } from "./UserStore.ts";
 import type { UserAccountMapping } from "./UserAccountMapping.ts";
 
@@ -19,8 +25,11 @@ export class UserProvisioner {
     this.#store = store;
   }
 
-  /** After a record is created or changed. Returns its user, or undefined when it has no email. */
-  async recordSaved(mapping: UserAccountMapping, record: RecordData): Promise<User | undefined> {
+  /**
+   * After a record is created or changed. Returns its user, or undefined when it has no email.
+   * `mayLinkExisting` false: linking the record to another user who already exists is refused.
+   */
+  async recordSaved(mapping: UserAccountMapping, record: RecordData, { mayLinkExisting = true }: { mayLinkExisting?: boolean } = {}): Promise<User | undefined> {
     const id = mapping.recordId(record);
     const email = mapping.emailOf(record);
     const current = await this.#store.findByRecord(mapping.entity, id);
@@ -33,6 +42,9 @@ export class UserProvisioner {
 
     const name = mapping.nameOf(record);
     let user = current?.email === email ? current : await this.#store.findByEmail(email);
+    if (user && user.id !== current?.id && !mayLinkExisting) {
+      throw AuthError.forbidden(`${email} is the login of an existing user: only the user administrator links a record to an existing user, which gives it the record's roles.`);
+    }
     if (current && current.id !== user?.id) {
       current.unlink(mapping.entity, id);
       await this.#store.save(current);

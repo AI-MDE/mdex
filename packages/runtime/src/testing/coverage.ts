@@ -67,8 +67,7 @@ export function measureCoverage(model: ApplicationModel, scenarios: ScenarioOutc
     return { id: u.id, title: u.title, proven: tagged.length > 0 && missing.length === 0, scenarios: tagged.length, missing };
   });
 
-  // Rules: refused by the rule, and held, in passing scenarios tagged with it. A code rule with no
-  // method is the application's own code: still to be proven, the same way.
+  // Rules: refused by the rule, and held, in passing scenarios tagged with it.
   const rules = [...model.rules.values()].map((r) => {
     const tagged = passing.filter((s) => s.tags.includes(`@rule:${r.id}`));
     const refused = tagged.some((s) => s.performed.some((p) => p.rule === r.id && p.status >= 400));

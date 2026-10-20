@@ -5,7 +5,7 @@
 //   constraint    on every change: when its `when` holds (always, without one), none of its `forbid` may
 //   unique        on every change: no other record has the same values of its `attributes`
 //   code          an Entity Class method (`method`) decides, for the operations that enforce it;
-//                 a `code` rule with no method is the application's own code, not evaluated here
+//                 a `code` rule with no method does not load (meta/load.ts), so none is skipped
 // A broken rule refuses with what the operation's design gives for it (`refusals`), naming the rule.
 import type { EntityDefinition, ModelField } from "../meta/model-types.ts";
 import { whenHolds, conditionHolds } from "../meta/conditions.ts";
@@ -58,12 +58,12 @@ export class RuleBook {
       case "unique": {
         const attributes: string[] = rule.attributes ?? [];
         if (e !== owner || attributes.some((a) => blank(record[a]))) return null;
-        const others = (await this.#host.readAll(owner.name)).filter((r) => String(r[keyOf(owner)]) !== String(record[keyOf(owner)]));
-        return others.some((r) => attributes.every((a) => String(r[a]) === String(record[a]))) ? message : null;
+        const same = await this.#host.find(owner.name, Object.fromEntries(attributes.map((a) => [a, record[a]])));
+        return same.some((r) => String(r[keyOf(owner)]) !== String(record[keyOf(owner)])) ? message : null;
       }
       case "code":
       case "method": {
-        if (!rule.method) return null;
+        if (!rule.method) throw new Error(`Rule ${where(owner, id)} is a code rule with no method`);
         const input = { ...ctx.input, ...(await this.resolveNeeds(e, rule.needs, record)) };
         try {
           const outcome = await this.#host.callRule(owner.name, rule.method, record, ctx.derive({ entity: e.name, input }));
@@ -73,7 +73,9 @@ export class RuleBook {
           return passed ? null : (said || message);
         } catch (error) {
           // `this.refuse(message)` in the method: the rule is broken, with that message.
-          if (error instanceof RuntimeError && !error.rule && error.code === "business-rule") return error.message;
+          // (By its name too: an application's Entity Class may come from another copy of the runtime's module.)
+          const refusal = error instanceof RuntimeError || (error as Error)?.name === "RuntimeError";
+          if (refusal && !(error as RuntimeError).rule && (error as RuntimeError).code === "business-rule") return (error as Error).message;
           throw error;
         }
       }
@@ -108,7 +110,7 @@ export class RuleBook {
     for (const name of needs) {
       const relationship = e.relationships?.[name];
       if (!relationship) throw new Error(`Unknown relationship: ${where(e, name)}`);
-      resolved[name] = (await this.#host.readAll(relationship.entity)).filter((r) => String(r[relationship.foreignKey]) === String(record[keyOf(e)]));
+      resolved[name] = await this.#host.find(relationship.entity, { [relationship.foreignKey]: record[keyOf(e)] });
     }
     return resolved;
   }

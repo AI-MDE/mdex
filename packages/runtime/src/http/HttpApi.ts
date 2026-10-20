@@ -1,0 +1,83 @@
+// The application's HTTP server (docs/runtime-application-architecture.md §12): the routes
+// (routes.ts) behind the browser rules (local origins, or MDE_RUNTIME_ORIGINS, with the session
+// cookie) and the health check. The runtime serves no files.
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import type { AddressInfo } from "node:net";
+import type { Engine } from "../engine/Engine.ts";
+import type { LoadedApplication } from "../meta/load.ts";
+import type { RuntimeAuth } from "../auth/RuntimeAuth.ts";
+import type { Config } from "../app/Config.ts";
+import type { BusinessEvents } from "../events/BusinessEvents.ts";
+import { loadCapabilities } from "../meta/requirements/capability.ts";
+import { createRoutes } from "./routes.ts";
+
+const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+
+export class HttpApi {
+  readonly server: http.Server;
+  readonly #config: Config;
+  readonly #model: LoadedApplication;
+  readonly #authMode: string;
+  readonly #handle: (req: http.IncomingMessage, res: http.ServerResponse) => Promise<unknown>;
+
+  constructor({ config, model, engine, auth, authMode, events }: { config: Config; model: LoadedApplication; engine: Engine; auth: RuntimeAuth; authMode: string; events?: BusinessEvents }) {
+    this.#config = config;
+    this.#model = model;
+    this.#authMode = authMode;
+    const { entities } = model;
+    const requirementsDir = path.join(config.folders.specs, "requirements");
+    this.#handle = createRoutes({
+      engine, auth, events, runtimeLogFile: config.folders.logFile,
+      entityFromPath: (segment: string) => {
+        const wanted = decodeURIComponent(segment || "").toLowerCase();
+        return [...entities.keys()].find((name) => name.toLowerCase() === wanted || `${name.toLowerCase()}s` === wanted);
+      },
+      modelObject: () => Object.fromEntries(entities),
+      capabilities: () => (fs.existsSync(requirementsDir) ? loadCapabilities(requirementsDir, entities.sourceFiles, config.project) : []),
+    } as Parameters<typeof createRoutes>[0]);
+    this.server = http.createServer((req, res) => { void this.#serve(req, res); });
+  }
+
+  /** Listens; the port actually bound (0 asks for any free one). */
+  async listen(port: number, host: string): Promise<number> {
+    await new Promise<void>((resolve, reject) => { this.server.once("error", reject); this.server.listen(port, host, () => resolve()); });
+    return (this.server.address() as AddressInfo).port;
+  }
+
+  close(): Promise<void> { return new Promise((resolve) => this.server.close(() => resolve())); }
+
+  /** A browser origin allowed to call it, with its cookie: the local ones, or those MDE_RUNTIME_ORIGINS names. */
+  allowedOrigin(origin: string | undefined): string | null {
+    if (!origin) return null;
+    const configured = this.#config.origins;
+    if (configured.includes("*")) return origin;
+    return configured.includes(origin) || (!configured.length && LOCAL_ORIGIN.test(origin)) ? origin : null;
+  }
+
+  async #serve(req: http.IncomingMessage, res: http.ServerResponse) {
+    const origin = this.allowedOrigin(req.headers.origin);
+    if (origin) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-role, x-actor");
+      // The session cookie travels with a page's `fetch(…, { credentials: "include" })`.
+      res.setHeader("Access-Control-Allow-Credentials", "true");
+    }
+    if (req.method === "OPTIONS") { res.writeHead(origin ? 204 : 403); res.end(); return; }
+    // The project is this server's own: a client's ?folder= (which the Workbench needs) names nothing here.
+    const url = new URL(req.url || "/", "http://localhost");
+    if (url.searchParams.has("folder")) { url.searchParams.delete("folder"); req.url = url.pathname + url.search; }
+    if (url.pathname === "/health") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({
+        application: path.basename(this.#config.project), project: this.#config.project, status: "healthy",
+        source: this.#model.source, persistence: this.#config.persistence, entities: this.#model.entities.size, auth: this.#authMode,
+      }));
+      return;
+    }
+    await this.#handle(req, res);
+  }
+}

@@ -79,10 +79,12 @@ An application replaces the `Authenticator` (an identity provider through OIDC, 
 | `AUTH_MODE` | `none`: no login; the caller names a role (`x-role`), as today, for an early prototype. `local`: users log in with email and password. Default: `local` when an entity applies `user-account`, else `none` |
 | `AUTH_SECRET` | the key sessions are signed with. Required in `local`; the runtime refuses to start without it |
 | `AUTH_SESSION_HOURS` | how long a session lasts (default 12) |
-| `AUTH_BYPASS` | `1` in development: the login page lists the users and logs in as one without a password. It skips only the password check: it issues the same signed session the login issues, so development goes through the same path as production. Refused when `NODE_ENV=production` |
+| `AUTH_BYPASS` | `1` in development: the login page lists the users and logs in as one without a password. It skips only the password check: it issues the same signed session the login issues, so development goes through the same path as production. Refused unless `NODE_ENV=development` (or `test`), as `AUTH_DEV_PASSWORD` is |
 | `AUTH_DEV_PASSWORD` | in development, the password of every user who has none yet, so a seeded user can log in with a password too |
 
-The session is an `HttpOnly`, `SameSite=Lax` cookie (`mde_session`), `Secure` when served over HTTPS; a client that cannot use cookies sends the same token as a bearer token. A password is never logged, returned or stored except as its hash.
+The session is an `HttpOnly`, `SameSite=Lax` cookie (`mde_session`), `Secure` when served over HTTPS; a client that cannot use cookies asks for the token (`token: true` in the login's body) and sends it as a bearer token. A page never gets the token. A body is read only when it is sent as JSON (`415` otherwise), so another site's form cannot post a login or a change. Five wrong passwords in a row for one email lock its logins for fifteen minutes (`429`), in the process. A password is never logged, returned or stored except as its hash.
+
+**Linking a record to an existing user** (an email that is already some user's login) gives that user the record's roles, so the provisioner refuses it (`403`) unless the host says the one making the change may: the runtime allows the system and the user administrator (`AUTH_ADMIN_ROLE`); a NestJS backend passes `mayLinkExisting` to `recordSaved`. A record with a new email gets a new user, which has no password until it is given one.
 
 ## 5. In the runtime
 

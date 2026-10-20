@@ -14,12 +14,17 @@
 // One API for every client: an application's pages and the Workbench alike.
 //   GET    /history/<Entity>/<id>                    a record's changes
 //   POST   /use-cases/<name>/run                     run a use case's steps, as one transaction
+//   /events/…, GET /history/<Entity>/<id>/events     the business events (./EventRoutes.ts)
+//   GET    /work[?type=&assignmentType=]             the caller's work: active assignments (work-items)
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Engine } from "../engine/Engine.ts";
 import type { Caller } from "../engine/Caller.ts";
 import { RuntimeError } from "../engine/errors.ts";
 import { RuntimeAuth } from "../auth/RuntimeAuth.ts";
 import { withCorrelationId, logLine } from "../services/logging.js";
+import { EventRoutes } from "./EventRoutes.ts";
+import { MyWork } from "../work/MyWork.ts";
+import type { BusinessEvents } from "../events/BusinessEvents.ts";
 
 export const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -29,6 +34,8 @@ type Ctx = {
   entityFromPath(segment: string): string | undefined;
   modelObject(): unknown;
   capabilities?: () => unknown;
+  /** The business events; none: the design declares none, and there are no /events routes. */
+  events?: BusinessEvents;
   /** Who is calling; none: the caller names its role (AUTH_MODE=none), as an embedding Workbench serves it. */
   auth?: RuntimeAuth;
   accessLogFile?: string;
@@ -46,8 +53,19 @@ function send(res: ServerResponse, status: number, value?: unknown) {
   res.end(JSON.stringify(value));
 }
 
+/**
+ * Whether a request with a body says it is JSON. Only then is the body read: a page on another site
+ * can send a form or `text/plain` without asking first (no CORS preflight), but not
+ * `application/json`, so a change cannot be forged from another site's form.
+ */
+export function isJson(req: IncomingMessage) {
+  const hasBody = Number(req.headers["content-length"] ?? 0) > 0 || req.headers["transfer-encoding"] !== undefined;
+  return !hasBody || /^application\/([\w.+-]*\+)?json\b/i.test(String(req.headers["content-type"] ?? ""));
+}
+
 export function readBody(req: IncomingMessage, limit = MAX_BODY_BYTES): Promise<Body> {
   return new Promise((resolve, reject) => {
+    if (!isJson(req)) { req.resume(); reject(new HttpRefusal(415, "Send the request body as JSON (Content-Type: application/json)")); return; }
     if (Number(req.headers["content-length"]) > limit) { req.resume(); reject(new HttpRefusal(413, "Request body is too large")); return; }
     const chunks: Buffer[] = [];
     let size = 0, failed = false;
@@ -70,7 +88,11 @@ export function readBody(req: IncomingMessage, limit = MAX_BODY_BYTES): Promise<
   });
 }
 
-const decode = (segment: string | undefined) => (segment === undefined ? undefined : decodeURIComponent(segment));
+/** A path segment, decoded; a malformed escape (`%E0%A4%A`) is the caller's mistake, 400, not a fault. */
+const decode = (segment: string | undefined) => {
+  if (segment === undefined) return undefined;
+  try { return decodeURIComponent(segment); } catch { throw new HttpRefusal(400, "The path is not correctly encoded"); }
+};
 
 /**
  * The runtime's request handler. `designRoutes`, when given, is tried first: the Workbench's own
@@ -88,6 +110,7 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
 
   const entityOr404 = (segment: string | undefined) => {
     const name = segment ? entityFromPath(segment) : undefined; // entityFromPath decodes it
+    if (segment) decode(segment);
     if (!name) throw new HttpRefusal(404, "Unknown entity");
     return name;
   };
@@ -98,7 +121,11 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
     const filters = Object.fromEntries([...url.searchParams].filter(([key]) => Object.hasOwn(attributes, key)));
     return Object.keys(filters).length ? filters : undefined;
   };
-  const withLabels = async (name: string, record: Body) => ({ ...record, _labels: await engine.labels(name, record) });
+  // Labels only of the references the caller may read; one answer reads each target once.
+  const withLabels = async (name: string, record: Body, caller: Caller, seen?: Map<string, string | null>) => ({ ...record, _labels: await engine.labels(name, record, caller, seen) });
+
+  const myWork = new MyWork(engine);
+  const eventRoutes = ctx.events ? new EventRoutes({ events: ctx.events, engine, send, entityOf: entityOr404 }) : undefined;
 
   // The records' routes: create, read, update, delete, and operations. A read gives each record its
   // references' display labels (`_labels`), for a client that shows them; one that does not ignores them.
@@ -110,10 +137,13 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
       case "GET": {
         if (id === undefined) {
           const rows = await engine.list(name, filtersFor(name, url), caller);
-          return send(res, 200, await Promise.all(rows.map((r) => withLabels(name, r))));
+          const seen = new Map<string, string | null>();
+          const labelled = [];
+          for (const r of rows) labelled.push(await withLabels(name, r, caller, seen));
+          return send(res, 200, labelled);
         }
         const record = await engine.get(name, id, caller);
-        return send(res, 200, await withLabels(name, record));
+        return send(res, 200, await withLabels(name, record, caller));
       }
       case "POST":
         if (id !== undefined) {
@@ -139,14 +169,19 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
     const url = new URL(req.url || "/", "http://localhost");
     const segments = url.pathname.split("/").slice(1);
     const get = req.method === "GET";
-    if (get && url.pathname === "/model") return send(res, 200, modelObject());
-    if (get && url.pathname === "/capabilities") return send(res, 200, capabilities());
-    if (get && url.pathname === "/use-cases") return send(res, 200, Object.fromEntries(engine.useCases));
+    // The model is for whoever may use the application: logged in, when there are logins.
+    if (get && url.pathname === "/model") { await callerOf(req); return send(res, 200, modelObject()); }
+    if (get && url.pathname === "/capabilities") { await callerOf(req); return send(res, 200, capabilities()); }
+    if (get && url.pathname === "/use-cases") { await callerOf(req); return send(res, 200, Object.fromEntries(engine.useCases)); }
     if (req.method === "POST" && segments[0] === "use-cases" && segments.length === 3 && segments[2] === "run") {
-      return send(res, 200, await engine.runUseCase(decodeURIComponent(segments[1]), await readBody(req), await callerOf(req)));
+      return send(res, 200, await engine.runUseCase(decode(segments[1])!, await readBody(req), await callerOf(req)));
     }
+    if (get && url.pathname === "/work" && myWork.available) {
+      return send(res, 200, await myWork.of(await callerOf(req), { type: url.searchParams.get("type") ?? undefined, assignmentType: url.searchParams.get("assignmentType") ?? undefined }));
+    }
+    if (eventRoutes && await eventRoutes.handle(req, res, url, segments, () => callerOf(req))) return;
     if (get && segments[0] === "history" && segments.length === 3) {
-      return send(res, 200, await engine.history(entityOr404(segments[1]), decodeURIComponent(segments[2]), await callerOf(req)));
+      return send(res, 200, await engine.history(entityOr404(segments[1]), decode(segments[2])!, await callerOf(req)));
     }
     if (segments[0] === "api") return crud(req, res, url, segments);
     return send(res, 404, { error: "Not found" });
@@ -162,7 +197,7 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
         return send(res, error.status, { code: error.code, message: error.message, ...(error.rule ? { rule: error.rule } : {}), error: error.message, violations: error.violations });
       }
       logLine("http", `${req.method} ${req.url}: ${(error as Error)?.stack || error}`, "error");
-      return send(res, 500, { code: "unexpected", message: "The runtime could not complete this request; the details are in the Workbench log.", error: "The runtime could not complete this request; the details are in the Workbench log.", violations: [] });
+      return send(res, 500, { code: "unexpected", message: "The runtime could not complete this request; the details are in the runtime log.", error: "The runtime could not complete this request; the details are in the runtime log.", violations: [] });
     }
   }
 

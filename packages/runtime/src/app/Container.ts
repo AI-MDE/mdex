@@ -1,0 +1,56 @@
+// The application's components, by name: a provider each, made once, on first use
+// (docs/runtime-application-architecture.md §24). No scopes, no tokens, no wiring by type, no
+// decorators: a provider asks the container for what it needs, so replacing one component (in the
+// application's `configure(c)`) changes nothing else.
+
+/** Makes a component, from the others it asks the container for. */
+export type Provider<T = unknown> = (c: Container) => T | Promise<T>;
+
+export class Container {
+  readonly #providers = new Map<string, Provider>();
+  readonly #made = new Map<string, Promise<unknown>>();
+  readonly #values = new Map<string, unknown>();
+  readonly #making: string[] = [];
+
+  /** Registers (or replaces) how a component is made. Refused once it has been made. */
+  provide<T>(name: string, provider: Provider<T>): this {
+    if (this.#made.has(name)) throw new Error(`The component "${name}" is already made: provide it before the application starts`);
+    this.#providers.set(name, provider);
+    return this;
+  }
+
+  has(name: string) { return this.#providers.has(name); }
+
+  /** The component, made on first use; a component that needs itself, through others, is an error naming the chain. */
+  async get<T = unknown>(name: string): Promise<T> {
+    // Components are made one at a time (each provider awaits what it needs), so the chain being
+    // made is one list; asking for one already in it is a circle, which would otherwise wait forever.
+    if (this.#making.includes(name)) throw new Error(`Components need each other in a circle: ${[...this.#making, name].join(' → ')}`);
+    const made = this.#made.get(name);
+    if (made) return made as Promise<T>;
+    const provider = this.#providers.get(name);
+    if (!provider) throw new Error(`No component "${name}"${this.#making.length ? ` (needed by ${this.#making.at(-1)})` : ''}`);
+    this.#making.push(name);
+    const making = Promise.resolve().then(() => provider(this));
+    this.#made.set(name, making);
+    try {
+      const value = await making;
+      this.#values.set(name, value);
+      return value as T;
+    } catch (error) {
+      this.#made.delete(name);
+      throw error;
+    } finally {
+      this.#making.splice(this.#making.lastIndexOf(name), 1);
+    }
+  }
+
+  /** A component already made, without waiting; an error when it is not made yet. */
+  resolved<T = unknown>(name: string): T {
+    if (!this.#values.has(name)) throw new Error(`The component "${name}" is not made yet: the application has not started`);
+    return this.#values.get(name) as T;
+  }
+
+  /** The names of the components made so far, in the order they were made. */
+  get madeNames() { return [...this.#values.keys()]; }
+}

@@ -22,6 +22,8 @@ type Spec = { operand: boolean; holds: (value: unknown, operand?: unknown) => bo
 export const RULE_CONDITIONS: Record<string, Spec> = {
   present: { operand: false, holds: (value) => !blank(value) },
   absent: { operand: false, holds: (value) => blank(value) },
+  // Present and not only spaces: a title or a comment's text.
+  filled: { operand: false, holds: (value) => !blank(value) && String(value).trim() !== "" },
   equals: { operand: true, holds: (value, operand) => String(value ?? "") === String(operand ?? "") },
   notEquals: { operand: true, holds: (value, operand) => String(value ?? "") !== String(operand ?? "") },
   in: { operand: true, holds: (value, operand) => list(operand).includes(String(value ?? "")) },

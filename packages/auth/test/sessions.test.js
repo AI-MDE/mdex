@@ -45,11 +45,13 @@ test("the session cookie is HttpOnly and SameSite, Secure when asked, and reads 
 test("settings: the mode defaults from the mapping, local needs a secret, the bypass is refused in production", () => {
   assert.equal(AuthSettings.fromEnvironment({}).mode, AuthMode.None);
   assert.throws(() => AuthSettings.fromEnvironment({}, { usersMapped: true }), /AUTH_SECRET/);
-  const local = AuthSettings.fromEnvironment({ AUTH_SECRET: SECRET, AUTH_BYPASS: "1" }, { usersMapped: true });
+  const local = AuthSettings.fromEnvironment({ AUTH_SECRET: SECRET, AUTH_BYPASS: "1", NODE_ENV: "development" }, { usersMapped: true });
   assert.equal(local.local, true);
   assert.equal(local.bypass, true);
   assert.equal(local.sessionSeconds, 12 * 3600);
   assert.throws(() => AuthSettings.fromEnvironment({ AUTH_MODE: "local", AUTH_SECRET: SECRET, AUTH_BYPASS: "1", NODE_ENV: "production" }), /production/);
+  assert.throws(() => AuthSettings.fromEnvironment({ AUTH_SECRET: SECRET, AUTH_BYPASS: "1" }, { usersMapped: true }), /NODE_ENV=development/, "no NODE_ENV is not development");
+  assert.throws(() => AuthSettings.fromEnvironment({ AUTH_SECRET: SECRET, AUTH_DEV_PASSWORD: "dev-password" }, { usersMapped: true }), /NODE_ENV=development/);
   assert.throws(() => AuthSettings.fromEnvironment({ AUTH_MODE: "oauth" }), /AUTH_MODE/);
   assert.equal(AuthSettings.fromEnvironment({ AUTH_MODE: "none" }, { usersMapped: true }).mode, AuthMode.None, "AUTH_MODE wins");
 });

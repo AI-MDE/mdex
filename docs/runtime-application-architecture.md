@@ -1,7 +1,7 @@
 ---
 type: architecture
 title: The MDE runtime and the application
-status: an overview of what is built (@ai-mde/runtime 0.4.0, @ai-mde/auth 0.2.0) and what is proposed, each marked
+status: an overview of what is built (@ai-mde/runtime 0.5.0, @ai-mde/auth 0.2.0) and what is proposed, each marked
 date: 2026-10-18
 ---
 
@@ -11,7 +11,7 @@ The MDE runtime runs an application from its design, with no generated backend c
 
 This paper is the architectural overview: the components, how the runtime starts, how a request and a transaction flow through it, where the records and the users are kept, how the application's own code is called, how it is tested, and how it is configured. Each part is marked:
 
-- **Built:** in `@ai-mde/runtime` 0.4.0 or `@ai-mde/auth` 0.2.0, tested in their suites.
+- **Built:** in `@ai-mde/runtime` 0.5.0 or `@ai-mde/auth` 0.2.0, tested in their suites.
 - **Partly built:** some of it is; the rest is said.
 - **Proposed:** designed here, not built yet.
 
@@ -101,14 +101,14 @@ flowchart TB
     SC[Scenarios / mdex-scenarios]
   end
   subgraph Inbound["Inbound adapters"]
-    HTTP["HTTP API<br/>createRoutes · startRuntime"]
+    HTTP["HTTP API<br/>HttpApi · createRoutes"]
     AUTHR["/auth routes<br/>NodeAuthRoutes"]
   end
   subgraph Core["Runtime core"]
     RA["RuntimeAuth<br/>(Authenticator port)"]
     ENG["Engine<br/>the frame"]
     RB[RuleBook]
-    AZ["authorization<br/>(Authorizer, proposed)"]
+    AZ["Authorizer<br/>GrantAuthorizer"]
     EC["EntityClass<br/>base + application's"]
     FR["FeatureRegistry<br/>Features"]
     MODEL["Model<br/>loadApplication"]
@@ -234,20 +234,21 @@ Testing   testing/    the scenario runner, its steps, the browser layer, coverag
 | **Store** | the records, the history and the runtime's documents, in transactions | `JsonStore`, `PostgresStore` (§10) | Built |
 | **Authentication** | who is calling: a principal from the request | `RuntimeAuth` over `@ai-mde/auth` (§11) | Built |
 | **Users** | the people who log in, linked to the records that are people | `RuntimeUserStore`, the `user-account` Feature (§11) | Built |
-| **Authorization** | may this principal run this operation on this record; which records may it read | `assertAuthorized` in the engine, for operations (§11) | Partly built: reads are not restricted, and it is not a replaceable component |
-| **HTTP API** | `/api/<entity>`, `/auth`, `/model`, `/use-cases`, `/history`, `/health` | `createRoutes`, `startRuntime` (§12) | Built |
+| **Authorization** | may this principal run this operation on this record; which records may it read | `Authorizer`: `GrantAuthorizer`, the grants and own-records-only (§11) | Built |
+| **HTTP API** | `/api/<entity>`, `/auth`, `/model`, `/use-cases`, `/history`, `/health` | `HttpApi`, `createRoutes` (§12) | Built |
 | **Logging** | one log per application, levels, a correlation id per request | `logLine`, `Logger` (§15) | Built |
-| **Configuration** | the settings, typed and validated once | each component reads `.env` itself (§16) | Proposed: `Config` |
+| **Configuration** | the settings, typed and validated once | `Config` (§16) | Built |
 | **Testing** | the application's scenarios against its runtime, and what they cover | `runScenarios`, `mdex-scenarios` (§17) | Built |
-| **Application** | the seed object: builds and holds the components; the application extends it | `startRuntime` wires the components by hand (§13) | Proposed: `Application`, the container |
-| **Notifications** | when something happens, tell a person | (§24) | Proposed, to design |
+| **Application** | the seed object: builds and holds the components; the application extends it | `Application`, its `Container` (§13) | Built |
+| **Business events** | record each declared event in the transaction that produced it; deliver it to its consumers after commit | ([business-events.md](business-events.md)) | Built: handler and webhook consumers (@ai-mde/runtime 0.6.0) |
+| **Notifications** | when something happens, tell a person: a consumer of business events | (§24) | Proposed |
 
 ```mermaid
 flowchart TB
   ENV[[.env]] --> SRV
   DESIGN[[specs/design]] --> META
   APPTS[[app/backend/app.ts]] --> META
-  subgraph SRV["startRuntime (today) / Application (proposed)"]
+  subgraph SRV["Application (its Container)"]
     direction TB
     API[HTTP API<br/>createRoutes]
     AUTH[RuntimeAuth<br/>@ai-mde/auth]
@@ -325,26 +326,32 @@ Every operation keeps its title, description, enforced rules and their designed 
 
 | Operation | Steps |
 |---|---|
-| `create(input, ctx)` | `prepare` (the design's attributes, defaults, a generated key) → `beforeCreate` → `validate` (required values, types, references; the Features' `validate` handlers) → the key not in use → `checkRules` → `write` → `afterCreate` |
-| `update(current, patch, ctx)` | `merge` (only designed attributes; never a read-only one or the key) → `beforeUpdate` → `validate` → `checkRules` → `write` (conditional when a Feature expects a version) → `afterUpdate` |
+| `create(input, ctx)` | `prepare` (the design's attributes, defaults, the state's initial value, a generated key) → `beforeCreate` → `validate` (required values; each value of its designed type; references; the Features' `validate` handlers) → the key not in use → `checkRules` → `write` → `afterCreate` |
+| `update(current, patch, ctx)` | `merge` (only designed attributes; never a read-only one or the key) → `beforeUpdate` → `validate` (the values that changed) → `checkRules` → the state moved only as a transition named by this operation allows → `write` (conditional when a Feature expects a version) → `afterUpdate` |
 | `transition(name, current, ctx)` | the from-state check → the new state → `beforeTransition` → `validate` → the transition's rules on the record as it is, the constraints as it will be → `write` → `afterTransition` |
 | `delete(current, ctx)` | `beforeDelete` → kept instead (soft delete: changed, not removed) or the referenced-by check and the removal → `afterDelete` |
 | `get(id, ctx)`, `list(filters, ctx)` | `beforeQuery` (a Feature may narrow the read) → the store → `afterQuery` |
-| `custom(name, current, args, ctx)` | an operation the design gives by what it sets (`set`) and creates (`create`), through `update` and `create`. The design schema has no `set`/`create` yet, so no design reaches it today |
+| `custom(name, current, args, ctx)` | an operation the design gives by what it sets (`set`) and creates (`create`), each through `ctx.tx.run`, so each is authorized for the caller as its own operation. The design schema has no `set`/`create` yet, so no design reaches it today |
 
 A hook may change the record before the write; it can never waive a check. `validate` and `checkRules` run on the record as the hooks left it.
+
+**Values and the state.** A value is of its attribute's designed type: a number (a number sent as text, `"60"`, is stored as one), a boolean, a date (`YYYY-MM-DD`), a date and time, one of an enum's values; otherwise `400`. On an update only the values that changed are checked, so a record stored before a check existed can still be edited. The state attribute moves only as the design's transitions say: by a transition's operation, or by an update where the design names the update as the transition (`created` → `completed` by `update`); any other move is `400`.
 
 **Rules** (`engine/RuleBook.ts`). A rule is designed once, on the entity it is evaluated on; an operation of another entity may enforce it too (an employee's new dates must not strand their assignments). By kind:
 - `precondition`: its `when` must hold, for the operations that enforce it;
 - `constraint`: on every change, when its `when` holds (always, without one), none of its `forbid` may;
 - `unique`: on every change, no other record has the same values of its `attributes`;
-- `code`: the Entity Class's method (`method`) decides, for the operations that enforce it, `(record, ctx)`, returning `true` or refusing.
+- `code`: the Entity Class's method (`method`) decides, for the operations that enforce it, `(record, ctx)`, returning `true` or refusing. A `code` rule with no method does not load: nothing would enforce it.
+
+Only a `code` rule may be enforced by another entity's operation: a condition is about the records of the entity it is designed on, and another entity's record does not have its attributes. The method gets the enforcing entity's record, and `ctx.entity` names that entity. A design that has another entity enforce a condition does not load.
 
 Conditions (`meta/conditions.ts`): `present`, `absent`, `equals`, `notEquals`, `in`, `notIn`, `less`, `atMost`, `greater`, `atLeast`, against a value or another attribute.
 
 **Refusals** (`engine/errors.ts`, the standard-errors Feature). A refusal is a `RuntimeError` with its status and fixed code: `400 invalid-input`, `401 unauthenticated`, `403 forbidden`, `404 not-found`, `409 conflict` or `duplicate`, `413` (a body too large), `422 business-rule` naming the rule. A broken rule refuses with what the operation's design gives for it. Anything else thrown is a fault: `500`, a generic message, and the details in the log.
 
 **Custom operations.** An operation that is neither CRUD nor a transition has no default: the application's Entity Class carries it out, as a method of the same name, which the AI generates from the design ([Entity Class](https://github.com/AI-MDE/mde/blob/main/method/metamodel/design/entity-class.md)):
+
+An example (HR-Prototypex's classes are in its `app/backend/`):
 
 ```ts
 // app/backend/Employee.ts
@@ -416,6 +423,7 @@ export class SoftDeleteFeature extends Feature {
 | `immutable-record` | `ImmutableRecordFeature`: no change after creation |
 | `unique` (a design word) | `UniqueFeature` |
 | `user-account` | `UserAccountFeature`: each record that is a person gets its user (§11) |
+| `own-records-only` | `GrantAuthorizer` (§11) |
 | `state-machine`, `aggregate-transaction`, `role-based-access`, `standard-errors`, `partial-update`, `restricted-delete`, `last-write-wins`, `storage-naming`, `foreign-key-indexes` | the engine itself |
 
 Any other Feature an entity applies is **not realized**, and the model says so (`realization.notRealized`), so a client or a check can tell. Not realized today: pagination, search, single-primary, own-records-only, the collaboration Features, and the rest of the data Features.
@@ -449,7 +457,7 @@ class Transaction {
 }
 ```
 
-**A transaction** is one unit: all of it is stored, or none. A request's change is one; a use case's steps are one (`POST /use-cases/<name>/run`); a custom operation's `ctx.tx.run` calls are one with it; `engine.transaction(caller, work)` groups others. A transaction inside another joins it as a savepoint: its own failure undoes only its own changes, and the hooks run once, for the outermost.
+**A transaction** is one unit: all of it is stored, or none. A request's change is one; a use case's steps are one (`POST /use-cases/<name>/run`, for a use case whose steps name the operations they invoke: a designed use case is a walkthrough today, run operation by operation); a custom operation's `ctx.tx.run` calls are one with it; `engine.transaction(caller, work)` groups others, and the seed and the users' reconciliation at start run in it, as the system. A transaction inside another joins it as a savepoint: its own failure undoes only its own changes, and the hooks run once, for the outermost, after the store has committed.
 
 **The hooks:**
 
@@ -460,7 +468,7 @@ class Transaction {
 | `afterCommit(data, ctx)` | after commit | no | no: it is stored | side effects: notify, call another system |
 | `afterRollback(data, ctx, error)` | after rollback | no | no | cleanup, logging |
 | `afterTransaction(data, ctx, outcome)` | last, either way | no | no | observing |
-| `beforeTransaction(ctx)` | before it begins | no | yes | *Proposed*, with `Application` |
+| `beforeTransaction(ctx)` | before it begins | no | yes: nothing has started | the `Application` only |
 
 - Each changed entity's Entity Class gets the commit-time hooks, in the order its entity first changed, with the whole transaction's data.
 - Inside the transaction a hook reads and changes records only through `ctx.tx`, and never calls another system: a rollback cannot undo that.
@@ -474,9 +482,9 @@ class Transaction {
   ] }
 ```
 
-That object is also what an event, a notification or an outbox will carry (§24).
+That object is what the business event recorder reads in `beforeCommit` ([business-events.md](business-events.md)).
 
-**Concurrency.** The JSON store runs transactions one at a time. On PostgreSQL, a transaction is one database transaction on one connection; optimistic concurrency makes a write conditional on the version read (`UPDATE … WHERE id = $1 AND version = $2`); the design's `locks` are not acquired by the runtime yet.
+**Concurrency.** The JSON store runs transactions one at a time, and a read from outside the open transaction sees only what was committed before it began. On PostgreSQL, a transaction is one `SERIALIZABLE` database transaction on one connection, so a rule that reads other records (a capacity, a uniqueness) and the write it allows cannot interleave with another transaction's: when they would, the database refuses one, and the engine runs that transaction again from the start (up to three times) before answering `409`. Optimistic concurrency makes a write conditional on the version read (`UPDATE … WHERE id = $1 AND version = $2`). The design's `locks` are not acquired as such: serializable transactions give what they were for.
 
 ## 10. Storage
 
@@ -485,11 +493,13 @@ That object is also what an event, a notification or an outbox will carry (§24)
 | | `JsonStore` (`json`, the default) | `PostgresStore` (`postgres`) |
 |---|---|---|
 | Records | in memory, persisted to `app/data/data.json` after every committed transaction (written to a temporary file, then renamed) | the application's own database, in the tables and columns the design names (`storage.table`, each attribute's `column`) |
-| Schema | none | **the application's**: its migrations create the tables; the store reads which columns exist and writes only those |
-| Transactions | one at a time; a snapshot restored on failure; a nested one is a savepoint | one database transaction per unit; a nested one is a `SAVEPOINT` |
+| Schema | none | **the application's**: its migrations create the tables; the store reads which columns exist and writes only those, and logs once each attribute it cannot store |
+| Transactions | one at a time; each change noted with how to undo it, undone on failure; a nested one is a savepoint; reads from outside see the committed records | one `SERIALIZABLE` database transaction per unit, run again on a serialization failure; a nested one is a `SAVEPOINT` |
+| Writes | in memory | a stored record by `UPDATE`, a new one by `INSERT`: two records written at once with the same key are a conflict (`409`), never an overwrite; a duplicate or a broken reference in the database is `409`, not a fault |
+| Reads by value | the records compared in memory | `find`: a `WHERE` on the columns (a list's filters, uniqueness, a referenced record before a delete, a rule's related records) |
 | Optimistic write | compared and written in one step | one `UPDATE … WHERE <key> AND <version>` |
 | History | in the same file | `mde_history`, created the first time it is needed |
-| The runtime's documents | in the same file, under `documents` | `mde_documents (collection, id, data jsonb)`, created the first time it is needed |
+| The runtime's documents | in the same file, under `documents` | `mde_documents (collection, id, data jsonb)`, created the first time it is needed, with the users' emails unique |
 | Seeding | the seed is loaded when there is no data file yet | never: the application's own seed fills the database |
 
 **Values** come out in the application's terms: dates as `YYYY-MM-DD`, times as ISO strings, numbers as numbers.
@@ -511,16 +521,23 @@ That object is also what an event, a notification or an outbox will carry (§24)
 **Users** are profiles kept beside the records (`RuntimeUserStore`, the store's `users` documents):
 - An entity whose records are people applies the **`user-account`** Feature (`{ "email": "email", "name": "fullName", "roles": ["employee"] }`). After each change to such a record, in the record's transaction, its user is found by email or created, and linked; a changed email moves the link; a deleted, soft-deleted or no-longer-`active` record keeps its link, inactive, and its roles no longer count.
 - One email is one person: an Employee and a Client Contact with the same email are one user, holding both records' roles.
+- **Linking a record to a user who already exists** gives that user the record's roles, so it is not for whoever may write the record: only the system (the seed, the reconciler) and the user administrator (`AUTH_ADMIN_ROLE`) may. Anyone else may give a record a new user (which has no password until it is given one), or keep the one it has; otherwise `403`.
 - At start, the seed's `$users` (an administrator who is no record) are created once, by email, and every record of a mapped entity is provisioned (`UserAccountReconciler`), so records written by the application's own migrations or before the Feature was applied get their users.
 - The administrator (`AUTH_ADMIN_ROLE`) manages users' own roles, status and passwords through `/auth/users`.
 
 **The development bypass:**
-- `AUTH_BYPASS=1` lets the login page list the users and log in as one without a password: the same signed session a login gives. It is refused in production.
+- `AUTH_BYPASS=1` lets the login page list the users and log in as one without a password: the same signed session a login gives. It needs `NODE_ENV=development` (or `test`): a server whose `NODE_ENV` is not set is not taken for a developer's machine. The same holds for `AUTH_DEV_PASSWORD`.
 - The Workbench's bypass of Authorization (`x-mde-bypass-authorization`) is honoured in `local` only with the token the runtime writes at start (`.runtime-token`, beside its log), which the Workbench forwards; in `none`, `1` as before.
 
-**Authorization** (`engine/authorization.ts`), the generated `authorization.json`: for every operation, the engine checks the principal's roles against the entity's table (operation × role → Yes / No / Conditional by a rule); one role granting is enough; roles match whatever their case; no policy declared means everyone may. A refusal is `403`, logged at `warn`.
+**Authorization** (`engine/authorization.ts`), the generated `authorization.json` (by `mde authorization`, or the application's own script): for every operation, the engine checks the principal's roles against the entity's table (operation × role → Yes / No / Conditional by a rule); one role granting is enough; roles match whatever their case. It fails closed: once the application has its `authorization.json`, an entity it leaves out stops the model from loading, and an operation an entity's table does not list is refused; only an application with no Authorization at all (a prototype) is open. A change is authorized on the record as stored and on the record as it will be, so a grant that holds only for a state, or for one's own records, cannot be met by the patch itself. A refusal is `403`, logged at `warn`.
 
-*Proposed:* an **`Authorizer`** component with two questions, `authorize(principal, operation, record)` and `restrict(principal, entity) → condition`, the latter applied by the engine to every read (lists, a record by id, counts, a relationship followed, `ctx.tx.records`), so `own-records-only` and record ownership have their place. An application may add decisions after the grants, never instead of them.
+**The `Authorizer`** (`engine/Authorizer.ts`) answers the engine's two questions; the runtime's is `GrantAuthorizer`:
+- **`authorize(principal, entity, operation, record)`:** the grants above, then, for an entity applying `own-records-only`, whether the record is the principal's own. The engine asks it for every operation (the stored record; the new one for a create), whatever calls it.
+- **`restrict(principal, entity)`:** the condition on the records a read returns to the caller: a list, a record by id (another's is *not found*, so its existence is not shown), an operation's `list`/`get` run through `ctx.tx.run`. It is applied before the `beforeQuery` handlers, which may narrow it, never widen it.
+- **Not restricted: the reads rules and hooks make** (`ctx.tx.records`, `ctx.tx.get`). A business rule judges every record, whoever is asking: a capacity rule counts every assignment, not only the caller's.
+- **`own-records-only`:** for the roles it limits (`roles`; none: every role), a principal reads and changes only its own records: those that are its record (`$self`: the Employee who is me), or refer to it (`owner`: `ProjectAssignment.assigns`), through the records its user is linked to. A principal holding any role it does not limit (an administrator) is not limited. An entity with nothing to own it by stops the start.
+- **Replaceable:** an application provides its own in `configure(c)`, usually extending `GrantAuthorizer` and deciding after `super`, never instead of it.
+- The development bypass skips both.
 
 ## 12. The HTTP API
 
@@ -529,20 +546,21 @@ That object is also what an event, a notification or an outbox will carry (§24)
 | Route | What |
 |---|---|
 | `GET /health` | the application, its project, `healthy`, the model's source, the persistence, the number of entities, the authentication mode |
-| `GET /model`, `GET /use-cases`, `GET /capabilities` | the model |
-| `GET /api/<Entity>[?attr=value]` | the records (filters: query parameters naming an attribute), each with `_labels` for its references |
+| `GET /model`, `GET /use-cases`, `GET /capabilities` | the model, for a caller who may use the application (logged in, in `local`) |
+| `GET /api/<Entity>[?attr=value]` | the records (filters: query parameters naming an attribute), each with `_labels` for the references whose target the caller may read |
 | `GET /api/<Entity>/<id>` | one record, with `_labels` |
 | `POST /api/<Entity>` | create (`201`) |
 | `PATCH /api/<Entity>/<id>` | update (a partial update) |
 | `DELETE /api/<Entity>/<id>` | delete (`204`) |
 | `POST /api/<Entity>/<operation>` `{ id, … }` | an operation by name: a transition, or a custom operation |
-| `POST /use-cases/<name>/run` | a use case's steps, as one transaction |
+| `POST /use-cases/<name>/run` | a use case's steps, as one transaction (a use case whose steps name their operations; a designed use case is a walkthrough) |
 | `GET /history/<Entity>/<id>` | a record's changes |
 | `/auth/…` | `settings`, `login`, `login-as`, `logout`, `me`, `password`, `users` (§11) |
 
 - **An entity in a path** may be its name in any case, or its plural with an `s` (`/api/employees`).
 - **Refusals** answer `{ code, message, rule?, violations }` with their status (§7); a fault answers `500` with a generic message.
-- **Bodies** are JSON objects, at most 1 MB (`413`).
+- **Bodies** are JSON objects, at most 1 MB (`413`), sent as `Content-Type: application/json` (else `415`): another site's form can post without a CORS preflight, but not JSON, so a change cannot be forged from one. A path that is not correctly encoded is `400`.
+- **Logging in** answers with the session's `HttpOnly` cookie; the bearer token itself only to a client that asks (`token: true`). Five wrong passwords in a row for one email lock its logins for fifteen minutes (`429`).
 - **Cross-origin:** local origins (`localhost`, `127.0.0.1`) may call it from a browser, with credentials; `MDE_RUNTIME_ORIGINS` (comma-separated, or `*`) replaces them. The allowed headers are `Content-Type`, `Authorization`, `x-role`, `x-actor`; the bypass header is not, so a page on another origin cannot send it.
 - **The runtime serves no files.** The application's pages are served by their own server (in development, Vite), and call the runtime at `MDE_RUNTIME_URL`. *Proposed:* pages and API on one port (§23, decision 3).
 
@@ -550,36 +568,57 @@ That object is also what an event, a notification or an outbox will carry (§24)
 
 ## 13. How it starts
 
-*Built:* `startRuntime({ project, port, host })` (`http/server.ts`), run by `mde runtime [project] --port <n>` or by the application's `mde:start`:
+*Built.* The application is one object, an **`Application`** (`src/app/`), which builds the components through its **`Container`**, holds them, and starts and stops them. An application extends it in `app/backend/app.ts` and adds only what is its own; one that does not runs as a plain `Application` with the module's `entityClasses`.
+
+```ts
+// app/backend/app.ts
+import { Application, GrantAuthorizer } from "@ai-mde/runtime";
+export class HRPrototype extends Application {
+  entityClasses = { ProjectAssignment, Employee };               // or a list of classes, named after their entities
+  configure(c) { c.provide("authorizer", async (c) => new HRAuthorizer((await c.get("model")).entities)); }
+  async onStart() { this.log.info("HR-Prototype ready"); }
+  async afterCommit(data, ctx) { /* after every committed transaction */ }
+}
+if (import.meta.main) Application.main(HRPrototype);             // node app/backend/app.ts
+```
+
+| Member | What it gives |
+|---|---|
+| `static main(AppClass)` | runs it: the project from the nearest `mde.json`, `start()`, stop on `SIGINT`/`SIGTERM` |
+| `static forProject(project, options)` | the project's application: the `Application` subclass its `app.ts` exports (by any name; from any copy of the runtime package), else a plain one with the module's `entityClasses`. What `mde runtime` and the Workbench run (`startRuntime`) |
+| `config`, `log`, `model`, `store`, `auth`, `authorizer`, `features`, `engine`, `authenticator`, `api`; `get(name)` | the components, once started; `get` for any, including one the application added |
+| `configure(c)` | nothing: the runtime's defaults. An override replaces or adds components, before any is made |
+| `transaction(principal, fn)` | `fn(ctx)` in one transaction, as that principal, authorized as a request would be |
+| `beforeTransaction` … `afterTransaction` | the application-wide transaction hooks (§9), for every transaction, before each Entity Class's |
+| `onStart()`, `onStop()` | nothing |
+| `start()`, `stop()` | below; `stop()` closes only what was made |
+
+**The container** is a map of names to providers, each made once, on first use: no scopes, no tokens, no wiring by type, no decorators. A provider asks the container for what it needs, so replacing one component changes nothing else; a component needing itself through others is an error naming the circle. The runtime's components, by name (`Component`): `config`, `log`, `model`, `store`, `users`, `auth`, `features`, `authorizer`, `engine`, `authenticator`, `api`.
 
 ```mermaid
 sequenceDiagram
   autonumber
-  participant CLI as mde runtime / mde:start
-  participant S as startRuntime
-  participant META as loadApplication
+  participant CLI as mde runtime / node app.ts
+  participant APP as Application
+  participant C as Container
   participant ST as Store
-  participant AU as Auth
-  participant E as Engine
-  participant API as HTTP
-  CLI->>S: project, port, host
-  S->>S: folders (mde.json; MDE_RUNTIME_PATHS from the Workbench), .env, log level
-  S->>META: the design, the Entity Classes (every method there)
-  META-->>S: model
-  S->>ST: createStore (MDE_PERSISTENCE)
-  S->>AU: AuthSettings from .env; Auth over RuntimeUserStore
-  S->>E: createEngine({ model, store, users: the provisioner in local })
-  S->>ST: load data.json, or the seed
-  S->>AU: local: the seed's $users; provision every mapped record
-  S->>S: write the Workbench's token (.runtime-token)
-  S->>API: createRoutes({ engine, auth: RuntimeAuth }); listen; /health
+  participant API as HttpApi
+  CLI->>APP: forProject(project) / main(HRPrototype)
+  APP->>C: the runtime's providers, then configure(c)
+  APP->>C: config: mde.json, MDE_RUNTIME_PATHS, the .env, checked
+  APP->>C: log (runtime.log, MDE_LOG_LEVEL)
+  APP->>C: engine → model (the design, the Entity Classes), store, auth, features, authorizer
+  APP->>ST: load data.json, or the seed
+  APP->>APP: local: the seed's $users; a user for every mapped record
+  APP->>C: api → authenticator (writes the Workbench's token)
+  APP->>API: listen (MDE_RUNTIME_PORT, HOST)
+  APP->>APP: onStart()
 ```
 
 - **The log** is `app/logs/runtime.log`; the runtime prints its address, model source, entity count, persistence and authentication mode.
-- **It stops** on `SIGINT` or `SIGTERM`, closing the server and the store.
+- **It stops** on `SIGINT` or `SIGTERM`: `onStop()`, then the server and the store.
 - **The Workbench** starts it the same way, as a separate process, when nothing answers at the application's address (§18).
-
-*Proposed:* the application starts itself: `app/backend/app.ts` extends `Application`, and `Application.main(MyApp)` builds the components through a small container and calls `start()` (§24).
+- **`startRuntime({ project, port, host })`** (`http/server.ts`) is `Application.forProject(…).start()`, kept for the CLI and the Workbench.
 
 ## 14. Interactions
 
@@ -779,7 +818,7 @@ The project's `.env`, over the process environment, read for the project by `run
 | `MDE_PERSISTENCE` (`json`, `postgres`), `DATABASE_URL` or `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | the store |
 | `MDE_LOG_LEVEL` | the log |
 | `AUTH_MODE`, `AUTH_SECRET`, `AUTH_SESSION_HOURS`, `AUTH_ADMIN_ROLE`, `AUTH_COOKIE_SECURE` | authentication (§11) |
-| `AUTH_BYPASS`, `AUTH_DEV_PASSWORD` | development only; refused when `NODE_ENV=production` |
+| `AUTH_BYPASS`, `AUTH_DEV_PASSWORD` | development only: refused unless `NODE_ENV=development` (or `test`) |
 | `MDE_RUNTIME_PATHS` (JSON) | set by the Workbench: where it keeps the data, seed and log files, and older entity and use case folders |
 | `MDE_PROJECT`, `WEB_PORT`, `BASE_PATH`, `SERVER_SOURCE` | the pages' side: which application, their own server, and whether they call the runtime or a backend |
 
@@ -787,7 +826,7 @@ The folders come from the project's `mde.json` (`specs`, `app`).
 
 Errors found at start stop it with a message: an unknown `MDE_PERSISTENCE`, `AUTH_MODE` or log level; `local` without an `AUTH_SECRET` of 32 characters; the bypass in production; a design that does not load; a database without the design's tables.
 
-*Proposed:* a `Config` component that reads all of them once, validates them together, and gives each component its settings, with the application's own settings beside them.
+*Built:* `Config` (`src/app/Config.ts`) reads them once, at start, and checks them together; every component takes its settings from it. A setting the runtime does not know is the application's own: `app.config.get("PAYROLL_URL")`, `number(…)`, `flag(…)`.
 
 ## 17. Testing
 
@@ -818,20 +857,20 @@ Each point of the [portable lifecycle contract](portable-application-lifecycle.m
 
 | Contract | MDE runtime | Status |
 |---|---|---|
-| Initialize the application | `startRuntime`: the model (validated; a missing method stops it), the store, the users, HTTP | Built; `Application.start()` proposed |
+| Initialize the application | `Application.start()`: the components through the container, the model (validated; a missing method stops it), the store, the users, HTTP | Built |
 | Resolve the authenticated principal | `RuntimeAuth.callerOf`, from the session or the named role | Built |
-| Mandatory read restriction | `Authorizer.restrict`, applied to every read | Proposed |
+| Mandatory read restriction | `Authorizer.restrict`, on every read that returns records to the caller, before `beforeQuery` | Built |
 | `beforeQuery`, `afterQuery` | `EntityClass.beforeQuery`, `afterQuery`, inside `get` and `list` | Built |
 | `beforeCreate`, `beforeUpdate`, `beforeTransition`, `beforeDelete` | the `EntityClass` hooks, before the checks | Built |
 | Required fields, `validate` | `EntityClass.validate`, `checkRules`, then the Features' `validate` handlers, on the record as the hooks left it | Built |
 | Conditional atomic write | `write` with `ctx.expect`: the store's compare-and-write | Built |
 | `afterCreate`, `afterUpdate`, `afterTransition`, `afterDelete` | the `EntityClass` hooks, in the transaction | Built |
 | Custom command | the Entity Class's method of the operation's name, changing records through `ctx.tx.run` | Built |
-| `beforeTransaction` | `Application.beforeTransaction` | Proposed |
+| `beforeTransaction` | `Application.beforeTransaction` | Built |
 | `beforeCommit`, `afterCommit`, `afterRollback`, `afterTransaction` | each changed entity's `EntityClass`; the `Application` first, when there is one | Built for Entity Classes |
 | Business rule | a condition or `unique` rule in the design; a `code` rule's method | Built |
 | Feature realization | `contributions` at load, `initHooks` when the engine is made | Built |
-| Non-HTTP entry points | `engine.transaction(caller, …)`, `ctx.tx.run`, the seed as the system: the same authorization and checks | Built; `app.transaction(principal, …)` proposed |
+| Non-HTTP entry points | `engine.transaction(caller, …)`, `ctx.tx.run`, the seed as the system: the same authorization and checks | Built, with `app.transaction(principal, …)` proposed |
 
 ## 20. The application's own code
 
@@ -846,7 +885,7 @@ export const entityClasses = { ProjectAssignment, Employee };
 
 - **An Entity Class per entity that needs one**, in its own file beside `app.ts`, extending `EntityClass`: the method of each `code` rule, the method of each **custom operation** (generated by the AI from the design), and hooks where behaviour is needed around an operation.
 - **What it may not do:** open its own transaction, skip authorization, write a record except through an operation (`ctx.tx.run` or `super`), keep state between calls, or call another system before commit.
-- **What it may replace** (*proposed*, with `Application`): a component in `configure(c)`: the authenticator (an identity provider), the user store, a store, a Feature of its own, a notifier.
+- **What it may replace or add**, by extending `Application` (§13): a component in `configure(c)` (the authorizer, the authenticator for an identity provider, the user store, a store, a Feature of its own, a notifier), what to do once started, and hooks on every transaction.
 
 ## 21. Design patterns
 
@@ -859,7 +898,7 @@ The patterns the runtime uses, by name, with the classes that carry them. They a
 | **Layers** | HTTP → auth → engine → entity → store (§4) | each layer depends only on those below |
 | **Ports and adapters (hexagonal)** | `Store` with `JsonStore`, `PostgresStore`; `UserStore` with `RuntimeUserStore`, `PgUserStore`, `MemoryUserStore`; `Authenticator` with `SessionAuthenticator`, `NamedRoleAuthenticator` | the core sees an interface; storage and identity are replaceable |
 | **Facade** | `Engine` (one entry point for every read and change); `Auth` (the authentication parts behind one object) | callers see one object, not the parts |
-| **Composition root** | `startRuntime` (and the proposed `Application`); `Auth`'s constructor | everything is made and wired in one place; nothing builds its own collaborators |
+| **Composition root** | `Application` and its `Container`; `Auth`'s constructor | everything is made and wired in one place; nothing builds its own collaborators |
 | **Dependency injection (constructor)** | the engine given its store, features and users; an Entity Class its engine and entity; `LoginService` its store, hasher, codec, settings | parts are replaceable and testable; no globals |
 | **Registry** | `FeatureRegistry` (Features by id); the engine's Entity Classes by entity | find a part by name, once, at load |
 | **Plugin** | Features: each attaches itself to the entities that apply it (`initHooks`), and an application may register its own | cross-cutting behaviour added without the entity knowing |
@@ -887,7 +926,7 @@ The patterns the runtime uses, by name, with the classes that carry them. They a
 | **Optimistic offline lock** | `OptimisticConcurrencyFeature` with `ctx.expect` and the store's compare-and-write | no locks across requests; a stale write is refused |
 | **Data mapper** | `PostgresStore`: attributes to the design's tables and columns, values to the application's types | records stay plain data, independent of the schema's names |
 | **Identity field** | the design's key (`id`, a generated UUID by default) | each record known by one stable id |
-| **Memento (snapshot)** | `JsonStore`: a snapshot taken before a transaction, restored on failure | rollback for an in-memory store |
+| **Undo log** | `JsonStore`: each change noted with the value before it, undone back to a savepoint's mark on failure; the values before the transaction are what a read from outside it sees | rollback, and committed reads, for an in-memory store, without copying every record |
 | **Repository** | `UserStore`: users found by id, email or the record they are | the user model separate from where it is kept |
 | **Value as data** (`TransactionData`) | the transaction as one plain JSON object for the commit-time hooks | what an event or an outbox will carry, already serializable |
 
@@ -911,7 +950,7 @@ The runtime is one realization of the Method's application architecture; an appl
 
 ## 23. Decisions
 
-1. **The runtime package is a dependency of the application:** `@ai-mde/runtime` (`file:` while local, published later), installed by `mde:install`. *(2026-10-17)*
+1. **The runtime package is a dependency of the application:** `@ai-mde/runtime` (`file:` while local, published later), installed by `mde:install`. *(2026-10-17)* The packages are the repository's npm workspaces: the runtime depends on `@ai-mde/auth` by version, and the workspace links it while local. *(2026-10-19)*
 2. **Authentication** is `@ai-mde/auth`, framework-neutral: users linked to the records that are people (`user-account`), a login by email and password, signed sessions, a development bypass that skips only the password ([authentication.md](authentication.md)). *(2026-10-18; replaces the earlier decision for a `DemoAuthenticator` with a development password.)*
 3. **One process by default, configurable** *(decided, not built):* the application serves its built pages and the API on one port (`WEB_PORT`): no CORS, no `config.json` server. `MDE_SERVE_PAGES=false` turns the pages off, for pages hosted elsewhere; the API then listens on `MDE_RUNTIME_PORT` and allows `MDE_RUNTIME_ORIGINS`. In development, Vite serves the pages with hot reload and forwards `/api`.
 4. **The design is the only source the runtime reads** *(2026-10-16):* its meaning is compiled from the requirements; duplication between them is accepted for now, and the checks prove they agree.
@@ -919,45 +958,11 @@ The runtime is one realization of the Method's application architecture; an appl
 
 ## 24. Proposed
 
-**`Application`, the container and `Config`.** The application becomes the seed object:
-
-```ts
-// app/backend/app.ts
-import { Application } from "@ai-mde/runtime";
-export class HRPrototype extends Application {
-  entityClasses = [ProjectAssignment, Employee];
-  configure(c) { c.provide("authenticator", (c) => new OidcAuthenticator(c.get("config"))); }   // replace or add components
-  async onStart() { this.log.info("HR-Prototype ready"); }
-}
-Application.main(HRPrototype);
-```
-
-| Member | Default |
-|---|---|
-| `static main(AppClass)` | when the module is run directly: one instance, `start()`, stop on `SIGINT`/`SIGTERM` |
-| `config`, `log`, `model`, `store`, `engine`, `authenticator`, `authorizer`, `features`, `api`, `get(name)` | the components, built in `start()` |
-| `configure(c)` | the runtime's defaults; an override replaces or adds components |
-| `transaction(principal, fn)` | `fn(ctx)` in one transaction, as that principal |
-| `beforeTransaction` … `afterTransaction` | the application-wide transaction hooks, before each Entity Class's |
-| `onStart()`, `onStop()` | nothing |
-
-The container is a map of names to providers, made once on first use: no scopes, no tokens, no wiring by type, no decorators. Each component gets what it needs from it, so replacing one changes nothing else. `Config` reads and validates the settings once (§16).
-
-**The `Authorizer`,** with the read restriction on every read path (§11).
-
 **Pages and API in one process** (decision 3).
 
-**Event notifications.** When something happens, tell a person (an email to the employee when they are assigned to a project), without a workflow and without code. The Method has the pieces: Business Event (requirements), Notifications and Outbox (optional Features). A sketch:
+**Business events and notifications.** Designed in [business-events.md](business-events.md), after the Method's Business Event Recording: the design declares events (compiled from the requirements' Business Events: the subject, the operation or use case that produces them, a condition, the facts, a version); an `EventRecorder` records each that happens in the transaction's `beforeCommit`, from the transaction's data, into an append-only outbox in the application's store (the recorder knows nothing of consumers); after commit a `Dispatcher` delivers each subscription's undelivered occurrences, at least once, in order, with retries, a dead-letter state and replay. Notifications are one consumer (a person told by email; in development written to `app/logs/mail/`); the process engine, case work, webhooks and the application's own handlers are the others. A workflow is still what waits, branches or holds state.
 
-```json
-"events": { "assignment-made": { "on": "ProjectAssignment.create", "facts": ["assigns", "belongsTo", "startDate"] } },
-"notifications": { "tell-the-employee": { "on": "assignment-made", "to": { "path": "assigns.email" }, "channel": "email",
-  "subject": "You are assigned to {belongsTo.name}", "message": "From {startDate}." } }
-```
-
-To settle: who (a path, a role, the principal; now also a user's records), when (every create, or a condition), what (messages compiled from the Business Event), how (email first; in development written to `app/logs/mail/`), reliability (the outbox from the start, delivered after commit, retried), where it lives (a `Notifier` component), and where it stops (anything that waits, branches or holds state is a workflow).
-
-**Features not yet realized:** pagination and search (lists return everything today), single-primary, own-records-only (with the Authorizer), and a declarative custom operation (`set`/`create` in the design schema, which `EntityClass.custom` already carries out).
+**Features not yet realized:** pagination and search (lists return everything today), single-primary, and a declarative custom operation (`set`/`create` in the design schema, which `EntityClass.custom` already carries out).
 
 **Locks:** the design's `locks` acquired by the PostgreSQL store (`SELECT … FOR UPDATE` on the named entities' rows), not only by an application's own code.
 
@@ -974,16 +979,18 @@ To settle: who (a path, a role, the principal; now also a user's records), when 
 | Authentication, users, the bypass token | Built (2026-10-18); the HR application adopts it next |
 | Authorization of operations | Built |
 | Scenarios, browser scenarios, coverage | Built |
-| `Application`, the container, `Config`, `beforeTransaction`, `app.transaction` | Proposed: next |
-| `Authorizer` with the read restriction | Proposed |
+| `Application`, the container, `Config`, `beforeTransaction`, `app.transaction` | Built (2026-10-19); HR-Prototypex adopts it through the Method (0.3.144) |
+| `Authorizer` with the read restriction; own-records-only | Built (2026-10-19) |
 | Pages and API in one process | Decided, not built |
-| Event notifications | Proposed, to design |
-| Pagination, search, single-primary, own-records-only, locks, declarative custom operations | Proposed |
+| Business events: catalog, recorder, outbox, subscriptions, dispatcher, handler and webhook consumers (`src/events/`), wired: the model's `events` and `subscriptions`, the engine's beforeCommit (`ctx.events.record` for code), the Application's `events` component, the `/events` routes | Built (2026-10-19, @ai-mde/runtime 0.6.0); the outbox in the store's documents (a dedicated PostgreSQL outbox, external events and replay next) |
+| Work items (case work, ad-hoc): the concepts `work-items` and `comments` contribute, bound by `provider` (`src/work/`): the target type, the hierarchy, typed assignments, links, comments, "my work" (`GET /work`) | Built (2026-10-19, @ai-mde/runtime 0.7.0); process mode and the agent runner next ([case-work.md](case-work.md)) |
+| Notifications, process and case consumers | Proposed, designed ([business-events.md](business-events.md)) |
+| Pagination, search, single-primary, locks, declarative custom operations | Proposed |
 
 **Order of work:**
-1. `Application`, the container and `Config`; HR-Prototypex's `app.ts` extending it; `mde:start` running the application.
-2. The `Authorizer` and the read restriction; `own-records-only`.
+1. ~~`Application`, the container and `Config`~~ (built); HR-Prototypex's `app.ts` extending it, and its `mde:start` running it, by the application agent.
+2. ~~The `Authorizer` and the read restriction; `own-records-only`~~ (built).
 3. Pagination and search.
-4. Event notifications, once designed.
+4. Business events: the design's `events`, the recorder and the outbox, then subscriptions and the dispatcher, then notifications ([business-events.md](business-events.md)).
 5. Pages and API in one process.
 6. The Method text for each, as it is built.

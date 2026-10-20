@@ -1,8 +1,8 @@
 # MDE Process Management Capability
 
 **Architecture decision and implementation plan**  
-**Date:** 16 October 2026  
-**Status:** Proposed architecture — review before implementation
+**Date:** 16 October 2026; revised 18 October 2026  
+**Status:** Proposed architecture — review before implementation. Revised: the human work of a process (its user tasks, their assignment, the inbox, comments, business references) is [case work](case-work.md)'s data model; this paper is the engine's integration on it.
 
 ## 1. Executive decision
 
@@ -13,6 +13,10 @@ When BPMN Server needs business data or must perform a business operation, it **
 The **application owns process definitions and execution persistence**, in its own database. BPMN Server uses configured datastore/definition adapters. Process definitions are authored as native **BPMN XML** in the canonical application model and deployed into the application database; there is no second independent process specification. Git versions authored model files; runtime instance state is database-managed. Running instances must remain pinned to a deployed definition version.
 
 **Interpretation:** “BPMN Server stores no information” means *no independently owned durable store*. It still requires state, locks, timer metadata, and access to persistence through adapters; it can keep transient execution state in memory.
+
+**One data model and one list of work (decided 2026-10-18).** A process runs on [case work](case-work.md): a process instance is a **work item** of a process type (`process: <key>@<version>`), its business references are the work item's named **links**, and each user task is a **child work item** of it, with its assignments (`Responsible`, and `Candidate` for its candidate users and groups), its form `input` and `output`, and its comments. People see one list of outstanding work, whatever created it, and complete a process task as they complete any work item. The engine creates and moves those children, through the application's API, as a principal of its own; it keeps no second store of tasks. What remains the engine's own is its execution state (tokens, gateways, timers, locks, the deployed definition version), kept by its adapter in the application's store, keyed by the process work item.
+
+**On the MDE runtime,** Process Management is a runtime component, like case work, configured by the application's design; on a stack with its own backend (NestJS), it is a module of that backend with the same API.
 
 ## 2. Boundaries and allowed call paths
 
@@ -51,11 +55,11 @@ Business capabilities -----------------------> application DB
 | BPMN element | MDE element | Mapping |
 |---|---|---|
 | Service Task | Business operation / API operation | Invoke published operation through outbound API adapter |
-| User Task | Runtime Activity/Item | BPMN engine creates and manages one persisted task instance in application database; no duplicate `UserActivity` runtime store |
+| User Task | A case-work **child work item** of the process work item | The engine creates it through the application's API (`type`, `element`, `input`, and its `Responsible` and `Candidate` assignments); people complete it as a work item (`complete`, with `output`); the engine advances after commit. The work item is the one task record: no engine item table is read as an inbox |
 | Catch / throw Event | Business event | Subscribe/correlate or publish through application event contracts; distinguish message correlation from broadcast signals |
-| Data Object / process variables | Typed business-entity reference | Process context carries entity type + ID; resolve business data via application read API |
+| Data Object / process variables | Typed business-entity reference | The case's named links (`purchaseOrder` → `{entity, id}`); process variables carry the reference, and business data is resolved via the application read API |
 | Process definition | Native BPMN XML within MDE model | One canonical source; deploy immutable revisions |
-| Process instance | Runtime workflow instance | Persist through application-owned workflow store |
+| Process instance | A case-work **work item** of a process type (`process:<key>@<version>`), plus the engine's execution state | The work item is the instance as people see it (links, children, comments, status); the tokens, gateways, timers and locks are the engine's, persisted through its adapter, keyed by the work item. A sub-process is a child work item of its own process type |
 
 **Read and write rule:** Conditions may read permitted business data; writes use defined API operations with all normal validation and authorization. Process variables can hold a snapshot or reference; the model must state which, with explicit consistency semantics.
 
@@ -65,14 +69,11 @@ Base path: `/api/process-management/v1` (illustrative canonical contract). Every
 
 | Method + path | Contract / behavior | BPMN Server mapping |
 |---|---|---|
-| `POST /process-instances` | Start `{processKey, definitionVersion?, businessRefs?, input?}` → `{instanceId,status,version}` | `api.engine.start(modelName,data,user,options?)` |
+| `POST /process-instances` | Start `{processKey, definitionVersion?, workItemId?, businessRefs?, input?}` → `{instanceId, workItemId, status, version}`: creates the process work item (or attaches the process to `workItemId`), its `businessRefs` as named links, in one transaction | `api.engine.start(modelName,data,user,options?)`, after commit |
 | `GET /process-instances/{id}` | Fetch status, version, business references, active items | `api.engine.get` / data query |
 | `GET /process-instances` | Filter by process, status, business object, dates | `api.data.findInstances` |
 | `POST /process-instances/{id}/cancel` | Cancel instance (authorized, audited) | **Gap: verify cancellation engine API**; do not implement as `deleteInstances` |
-| `GET /tasks` | Task inbox with assignee/group/status/process/business-object filters | `api.data.findItems` |
-| `GET /tasks/{taskId}` | Task payload, assignee, candidate groups, permitted actions | data query |
-| `POST /tasks/{taskId}/complete` | `{input, outcome?}`; perform engine transition, return updated instance | `api.engine.invoke(itemQuery,data,user,options?)` |
-| `POST /tasks/{taskId}/assign` | `{assignee?,candidateUsers?,candidateGroups?}` | `api.engine.assign(query,data,assignment,user,options?)` |
+| *(tasks)* | **Served by case work**, not by this API: the inbox is my active assignments, of any type including `Candidate`, to me, a role I hold or a record that is me ("my work", `GET /work`); a task is a work item (`GET /api/WorkItem/{id}`); it is completed by the work item's `complete` and assigned by its `assign`, which the engine is told of after commit | `api.engine.invoke` / `api.engine.assign`, called by the engine adapter from the outbox, never by a client |
 | `POST /messages` | `{messageKey,correlation,businessRefs?,payload?}` → matched instances | `api.engine.throwMessage(messageId,data,messageMatchingKey,user?,options?)` |
 | `POST /signals` | `{signalKey,payload,scope?}` | `api.engine.throwSignal(...)`; confirm broadcast semantics |
 | `GET /process-definitions` | List deployed models and versions | `api.model` / definitions listing |
@@ -102,7 +103,7 @@ Content-Type: application/json
 
 ### Internal application API used by BPMN Server
 
-The engine adapter acts as an authenticated *machine caller*. Exact routes can reuse MDE's generated business APIs; they must **not** expose engine-specific JavaScript callback contracts. Example: `GET /api/purchase-orders/PO-567` to read, `POST /api/purchase-orders/PO-567/approve` to act. The BPMN mapping stores `{operationId, requestMapping, responseMapping}` as engine metadata referencing an existing MDE operation, not as a second implementation. For thrown workflow events, adapter uses the application's event-publish contract, e.g. `POST /api/business-events` with `{type, aggregateId, correlationId, causationId, payload}`; its authoritative transport can later evolve without changing the model.
+The engine adapter acts as an authenticated *machine caller*. Exact routes can reuse MDE's generated business APIs; they must **not** expose engine-specific JavaScript callback contracts. Example: `GET /api/purchase-orders/PO-567` to read, `POST /api/purchase-orders/PO-567/approve` to act. The BPMN mapping stores `{operationId, requestMapping, responseMapping}` as engine metadata referencing an existing MDE operation, not as a second implementation. For thrown workflow events, the adapter records a business event through the application's event contract ([business events](business-events.md): `POST /api/business-events` with `{type, version, subject, data, correlationId, causationId}`, declared `source: external`); catch events and messages are the `process` consumer of recorded business events, correlated by the declared fact or link.
 
 ## 5. Persistence and versions
 
@@ -114,10 +115,10 @@ Two adapters are needed because BPMN Server exposes **separate** runtime and mod
 Suggested *logical* schema (not a claim about the engine's present physical schema):
 
 - `process_definitions(process_key, version, bpmn_xml, checksum, deployed_at, status)`
-- `process_instances(instance_id, process_key, definition_version, status, business_refs, data, started_at, ended_at)`
-- `process_items(item_id, instance_id, element_id, status, assignee, input, output, timestamps)`
+- `process_instances(instance_id, work_item_id, process_key, definition_version, status, data, started_at, ended_at)`: the business references are the work item's links
+- *(no `process_items` table read as tasks)*: each user task is a case-work work item; the engine's own item state (what its datastore contract needs: item ids, tokens, element state) is kept in `process_instances.data`, with the work item's id for each user task
 - `process_locks(instance_id, owner, lease_until, version)`
-- `process_events/outbox(id, instance_id, event_type, correlation_id, payload, published_at)`
+- *(no `process_events/outbox` of its own)*: events go through the application's business event outbox, read by subscriptions ([business events](business-events.md): `mde_event_outbox`, `mde_event_subscription`, `mde_event_delivery`); the process engine subscribes to the messages its deployed definitions wait for, one consumer among others
 - `process_history(id, instance_id, item_id, action, timestamp, actor, payload)`
 
 **Important:** the current BPMN Server runtime persists more than flat task rows (tokens, item state, execution logs, etc.); adapter design must preserve all required serialized fields. A relational projection for query convenience must not replace the full canonical execution representation unless tests prove compatibility. Because MDE commonly uses PostgreSQL, target an application-owned PostgreSQL adapter, but verify transactional, locking, timer, archive, restart, and crash recovery behavior. The engine's documented default is MongoDB and this migration is real engineering work.
@@ -164,7 +165,7 @@ Reviewed public docs and `bpmnServer/bpmn-server` source indexed at commit `bc96
 
 - [ ] Add shared `ProcessManagement` module with stable API and BPMN-adapter interface.
 - [ ] Add routes for process instances, tasks, messages/signals, definitions, audit/history.
-- [ ] Expose task inbox and task completion from engine items (no parallel activity table).
+- [ ] Run user tasks as case-work work items (children of the process work item): the engine adapter creates, assigns and completes them through the application API; the inbox is case work's list (no engine item table read as tasks, and no second task store).
 - [ ] Build app-owned workflow persistence schema and migration.
 - [ ] Add `IDataStore` / `IModelsDatastore` adapters against app persistence.
 - [ ] Add engine-originated authenticated HTTP client for business operations and reads.
@@ -187,7 +188,7 @@ Reviewed public docs and `bpmnServer/bpmn-server` source indexed at commit `bc96
 1. A service task invokes a **real internal HTTP endpoint**; application business methods cannot be imported or directly called from the engine.
 2. An API `completeTask` call advances the process once, even if retried with the same idempotency key.
 3. A business event correlates to the correct instance; unrelated instances are not advanced.
-4. A user task appears in an application inbox from the **same** persisted engine item record.
+4. A user task appears in the one list of work as a **child work item** of the process work item, next to ad-hoc work items; completing it there advances the process exactly once, and no other task record exists.
 5. Engine restart resumes a waiting process without losing task input, timers or references.
 6. Two concurrent completions cannot both transition the same task; locks are released after crash/recovery.
 7. Running instances continue using their original deployed process-definition version after a new deployment.
@@ -211,7 +212,7 @@ Reviewed public docs and `bpmnServer/bpmn-server` source indexed at commit `bc96
 - **Database:** PostgreSQL application-owned store is the leading option, but adapter compatibility must be proven.
 - **Runtime process versions:** decide how BPMN Server resolves the exact deployed model version on resume.
 - **Scripts:** allow only side-effect-free gateway expressions, or support sandboxed scripts that can call a controlled API proxy?
-- **Transaction model:** outbound HTTP crosses transaction boundaries even in an embedded engine. Choose explicit outbox / saga behavior rather than assuming a single DB transaction across engine → HTTP → app.
+- **Transaction model (decided 2026-10-18):** completing a process task commits the work item, its business change and the *Work Item Completed* occurrence in one application transaction; after commit the engine is told, advances, and creates the next tasks in transactions of their own. A failure to advance is retried from the outbox and shown on the process work item; it never undoes the completed work.
 - **Cancellation:** confirm engine-level cancellation semantics before exposing a production endpoint.
 
 **Architectural rule (proposed):** *The Process Management Capability exclusively owns the BPMN engine. Application components call the Process Management API; engine-originated business interactions use published application APIs; runtime persistence uses designated workflow adapters against the application database. No direct Node.js business callbacks or alternative durable workflow database are allowed.*

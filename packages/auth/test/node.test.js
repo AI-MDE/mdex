@@ -22,10 +22,11 @@ test("over HTTP: log in, carry the cookie, log out", async (t) => {
   const { server, base } = await serve();
   t.after(() => server.close());
   assert.equal((await fetch(`${base}/api/anything`)).status, 401);
-  const refused = await fetch(`${base}/auth/login`, { method: "POST", body: JSON.stringify({ email: "maya@example.com", password: "wrong-password" }) });
+  const json = { "content-type": "application/json" };
+  const refused = await fetch(`${base}/auth/login`, { method: "POST", headers: json, body: JSON.stringify({ email: "maya@example.com", password: "wrong-password" }) });
   assert.equal(refused.status, 401);
   assert.equal((await refused.json()).code, "unauthenticated");
-  const login = await fetch(`${base}/auth/login`, { method: "POST", body: JSON.stringify({ email: "maya@example.com", password: "maya-password" }) });
+  const login = await fetch(`${base}/auth/login`, { method: "POST", headers: json, body: JSON.stringify({ email: "maya@example.com", password: "maya-password" }) });
   assert.equal(login.status, 200);
   const cookie = login.headers.get("set-cookie").split(";")[0];
   assert.match(login.headers.get("set-cookie"), /HttpOnly/);
@@ -34,5 +35,7 @@ test("over HTTP: log in, carry the cookie, log out", async (t) => {
   const logout = await fetch(`${base}/auth/logout`, { method: "POST", headers: { cookie } });
   assert.equal(logout.status, 204);
   assert.match(logout.headers.get("set-cookie"), /Max-Age=0/);
-  assert.equal((await fetch(`${base}/auth/login`, { method: "POST", body: "not json" })).status, 400);
+  assert.equal((await fetch(`${base}/auth/login`, { method: "POST", headers: json, body: "not json" })).status, 400);
+  // A body not declared JSON (what another site's form can send without asking) is not read.
+  assert.equal((await fetch(`${base}/auth/login`, { method: "POST", body: JSON.stringify({ email: "maya@example.com", password: "maya-password" }) })).status, 415);
 });

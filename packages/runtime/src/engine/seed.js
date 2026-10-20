@@ -63,7 +63,12 @@ export async function loadSeed(engine, file) {
   }
   for (const [key, patches] of Object.entries(seed.$patch ?? {})) {
     const name = entityFor(key, names) ?? key;
-    for (const patch of patches) await engine.update(name, patch.id, patch.data);
+    // A patch the model refuses is skipped with a warning, like a refused record: its savepoint
+    // undoes it alone, and the rest of the seed loads.
+    for (const patch of patches) {
+      try { await engine.update(name, patch.id, patch.data); }
+      catch (error) { rejected.push(`$patch ${name} ${patch?.id}: ${error.message}`); }
+    }
   }
   if (rejected.length) console.warn(`[seed] skipped ${rejected.length} record${rejected.length === 1 ? "" : "s"} the model refuses (${file}):\n  ${rejected.slice(0, 20).join("\n  ")}${rejected.length > 20 ? `\n  … and ${rejected.length - 20} more` : ""}`);
   if (skipped.length) console.warn(`[seed] skipped ${skipped.map((k) => `"${k}"`).join(", ")}: no entity of that name (${file})`);

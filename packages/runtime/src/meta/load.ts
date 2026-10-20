@@ -18,6 +18,8 @@ import { hasModel, loadModel, modelFolder, rolesFrom } from "./model.ts";
 import { ModelError } from "./ModelError.ts";
 import { applyAuthorizationFile } from "./authorization-file.ts";
 import { specFolders, loadEntitiesFrom, loadUseCasesFrom } from "./requirements/application.ts";
+import { ContributedClasses } from "../work/ContributedClasses.ts";
+import { WorkItemsSettings } from "../work/WorkItemsSettings.ts";
 
 export type LoadedApplication = ApplicationModel & { source: "design" | "requirements" };
 
@@ -30,12 +32,13 @@ export const appModuleFile = (specsDir: string) => [".ts", ".js", ".mjs"].map((e
  * The application's model, from its specs folder. `methodDir` is the Method folder to use when the
  * application has no Method copy of its own. `entityClassDir` overrides where its Entity Classes are;
  * `entityDirs` and `useCaseDirs` override where an application without a design keeps its entities
- * and use cases (a workbench.json setting).
+ * and use cases (a workbench.json setting). `entityClasses`, when given (by an Application, from its
+ * own module), are the Entity Classes by entity: app/backend/app.ts is then not imported again.
  */
-export async function loadApplication(specsDir: string, { entityDirs, useCaseDirs, entityClassDir, methodDir }: { entityDirs?: string[]; useCaseDirs?: string[]; entityClassDir?: string; methodDir?: string } = {}): Promise<LoadedApplication> {
+export async function loadApplication(specsDir: string, { entityDirs, useCaseDirs, entityClassDir, methodDir, entityClasses }: { entityDirs?: string[]; useCaseDirs?: string[]; entityClassDir?: string; methodDir?: string; entityClasses?: Record<string, unknown> } = {}): Promise<LoadedApplication> {
   if (hasModel(specsDir)) {
     const model = loadModel(specsDir, { methodDir });
-    await loadEntityClasses(model, entityClassDir ?? entityClassFolder(specsDir), appModuleFile(specsDir));
+    await loadEntityClasses(model, entityClassDir ?? entityClassFolder(specsDir), entityClasses ? undefined : appModuleFile(specsDir), entityClasses);
     return { ...model, source: "design" };
   }
   const folders = specFolders(path.join(specsDir, "requirements"));
@@ -45,7 +48,7 @@ export async function loadApplication(specsDir: string, { entityDirs, useCaseDir
   const useCases = loadUseCasesFrom(useCaseDirs ?? folders.useCases);
   return {
     entities, useCases, rules: new Map(), pages: new Map(), roles: rolesFrom(authorization), capabilities: [],
-    features: {}, realization: { realized: [], notRealized: [] }, files: [], source: "requirements",
+    features: {}, realization: { realized: [], notRealized: [] }, events: {}, subscriptions: {}, files: [], source: "requirements",
   };
 }
 
@@ -60,8 +63,12 @@ const isClass = (value: unknown) => typeof value === "function" && typeof (value
 const methodsOf = (entityClass: unknown) => (isClass(entityClass) ? (entityClass as { prototype: Record<string, unknown> }).prototype : entityClass) as Record<string, unknown> | undefined;
 
 /** Loads each entity's Entity Class (from the application's module, else its own file), and checks that every function a rule or a custom operation names is there. */
-async function loadEntityClasses(model: ApplicationModel, dir: string, appFile?: string) {
+async function loadEntityClasses(model: ApplicationModel, dir: string, appFile?: string, given?: Record<string, unknown>) {
   const problems: string[] = [];
+  for (const [name, entityClass] of Object.entries(given ?? {})) {
+    if (!model.entities.has(name)) problems.push(`entityClasses names ${name}, which is not a designed entity`);
+    else model.entities.entityClasses.set(name, entityClass);
+  }
   if (appFile) {
     try {
       const module = await import(fresh(appFile));
@@ -89,11 +96,16 @@ async function loadEntityClasses(model: ApplicationModel, dir: string, appFile?:
     const entityClass = methodsOf(model.entities.entityClasses.get(rule.entity));
     if (typeof entityClass?.[rule.method] !== "function") problems.push(`the rule ${rule.id} names ${rule.entity}.${rule.method}, which ${entityClass ? `${rule.entity}'s Entity Class does not export` : `has no Entity Class (give it in app/backend/app.ts's entityClasses)`}`);
   }
+  // A concept a Feature contributes is the runtime's class for it; the application's own class for it extends that one.
+  for (const entity of model.entities.values()) {
+    const provided = ContributedClasses.classFor(entity), given = model.entities.entityClasses.get(entity.name);
+    if (provided && given && !ContributedClasses.extendsProvided(given, provided)) problems.push(`${entity.name} is ${entity.provider!.feature}'s ${WorkItemsSettings.conceptOf(entity)}: its Entity Class extends the runtime's ${provided.name} (import { ${provided.name} } from "@ai-mde/runtime"), and calls super in each hook it overrides`);
+  }
   // Each custom operation (neither CRUD nor a transition) is its Entity Class's method of the same name.
   for (const entity of model.entities.values()) {
     for (const [name, operation] of Object.entries(entity.operations || {})) {
       if (operation.action !== "method") continue;
-      const entityClass = methodsOf(model.entities.entityClasses.get(entity.name));
+      const entityClass = methodsOf(model.entities.entityClasses.get(entity.name) ?? ContributedClasses.classFor(entity));
       if (typeof entityClass?.[operation.method] !== "function") problems.push(`the operation ${entity.name}.${name} is neither CRUD nor a transition, so it is ${entity.name}'s Entity Class's method ${operation.method}(record, ctx), which ${entityClass ? "it does not have" : `has no Entity Class (give it in app/backend/app.ts's entityClasses)`}`);
     }
   }

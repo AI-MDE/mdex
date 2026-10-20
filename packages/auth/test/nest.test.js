@@ -36,7 +36,7 @@ test("nest: a route needs a login; /auth logs in; the handler gets the principal
   assert.equal(refused.status, 401);
   const wrong = await fetch(`${base}/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "maya@example.com", password: "wrong-password" }) });
   assert.equal(wrong.status, 401);
-  const login = await fetch(`${base}/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "maya@example.com", password: "maya-password" }) });
+  const login = await fetch(`${base}/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "maya@example.com", password: "maya-password", token: true }) });
   assert.equal(login.status, 200);
   const cookie = login.headers.get("set-cookie").split(";")[0];
   assert.deepEqual(await (await fetch(`${base}/whoami`, { headers: { cookie } })).json(), { name: "Maya", roles: ["employee"] });

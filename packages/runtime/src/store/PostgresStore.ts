@@ -17,7 +17,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import pg from "pg";
 import type { Store, StoredRecord, HistoryEvent, PutOptions } from "./Store.ts";
-import { staleWrite } from "./Store.ts";
+import { staleWrite, concurrentWrite, sameValue } from "./Store.ts";
+import { conflict } from "../engine/errors.ts";
+import { TARGET_PARTS } from "../work/Target.ts";
 
 type Attribute = { type?: string; column?: string; entity?: string };
 type Entity = { name: string; key?: string; attributes?: Record<string, Attribute>; design?: { storage?: { table?: string } } };
@@ -39,6 +41,21 @@ export function connectionFrom(environment: Record<string, string | undefined>):
   return { host: environment.DB_HOST || "127.0.0.1", port: Number(environment.DB_PORT || 5432), database: environment.DB_NAME, user: environment.DB_USER, password: environment.DB_PASSWORD, connectionTimeoutMillis: 5000 };
 }
 
+/**
+ * What a database error means to the engine: a write that lost a race (a serialization failure, a
+ * deadlock) is a retryable conflict; a duplicate key, or a reference to a record that is gone, is a
+ * conflict; anything else is a fault, as it was.
+ */
+function refusalOf(error: unknown) {
+  const constraint = (error as { constraint?: string })?.constraint;
+  switch ((error as { code?: string })?.code) {
+    case "40001": case "40P01": return concurrentWrite();
+    case "23505": return conflict(`A record with this key or value already exists (${constraint ?? "unique"}).`);
+    case "23503": return conflict(`The record refers to, or is referred to by, a record that is not there (${constraint ?? "reference"}).`);
+    default: return error;
+  }
+}
+
 export class PostgresStore implements Store {
   private readonly pool: pg.Pool;
   private readonly mappings = new Map<string, Mapping>();
@@ -51,27 +68,35 @@ export class PostgresStore implements Store {
     this.pool = new pg.Pool({ ...connection, max: 5 });
     for (const [name, entity] of entities) {
       const key = entity.key || "id";
-      const toColumn = new Map(Object.entries(entity.attributes || {}).map(([a, spec]) => [a, spec.column || snake(a)]));
+      // A target (src/work/Target.ts) is its parts' columns, `<column>_kind` …, each as `<attribute>.<part>`.
+      const toColumn = new Map(Object.entries(entity.attributes || {}).flatMap(([a, spec]) => spec.type === "target"
+        ? TARGET_PARTS.map((part) => [`${a}.${part}`, `${spec.column || snake(a)}_${part}`] as [string, string])
+        : [[a, spec.column || snake(a)] as [string, string]]));
       const numbers = new Set(Object.entries(entity.attributes || {}).filter(([, spec]) => spec.type === "number").map(([a]) => a));
       this.mappings.set(name, { table: entity.design?.storage?.table || `${snake(name)}s`, key, keyColumn: toColumn.get(key) || snake(key), toColumn, toAttribute: new Map(), numbers });
     }
   }
 
-  /** Reads which columns each table has; an entity whose table is missing is an error, naming it. */
+  /**
+   * Reads which columns each table has; an entity whose table is missing is an error, naming it. An
+   * attribute with no column is not stored, and the log says which, once. A failure (the database is
+   * not up yet) is not kept: the next call tries again.
+   */
   private prepare() {
     return this.ready ??= (async () => {
       const { rows } = await this.pool.query("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = current_schema()");
       const columns = new Map<string, Set<string>>();
       for (const r of rows) (columns.get(r.table_name) ?? columns.set(r.table_name, new Set()).get(r.table_name)!).add(r.column_name);
-      const missing: string[] = [];
+      const missing: string[] = [], unstored: string[] = [];
       for (const [name, m] of this.mappings) {
         const has = columns.get(m.table);
         if (!has) { missing.push(`${name} (table ${m.table})`); continue; }
-        for (const [attribute, column] of [...m.toColumn]) if (!has.has(column)) m.toColumn.delete(attribute);
+        for (const [attribute, column] of [...m.toColumn]) if (!has.has(column)) { m.toColumn.delete(attribute); unstored.push(`${name}.${attribute} (${m.table}.${column})`); }
         for (const [attribute, column] of m.toColumn) m.toAttribute.set(column, attribute);
       }
       if (missing.length) throw new Error(`The database has no table for ${missing.join(", ")}: run the application's migrations`);
-    })();
+      if (unstored.length) console.warn(`[postgres-store] not stored, no column: ${unstored.join(", ")}; add them in a migration`);
+    })().catch((error) => { this.ready = undefined; throw error; });
   }
 
   /** The database is the application's; the runtime never seeds it. */
@@ -79,7 +104,8 @@ export class PostgresStore implements Store {
 
   private async query(sql: string, values: unknown[] = []) {
     await this.prepare();
-    return (this.current.getStore()?.client ?? this.pool).query(sql, values);
+    try { return await (this.current.getStore()?.client ?? this.pool).query(sql, values); }
+    catch (error) { throw refusalOf(error); }
   }
 
   private mapping(entity: string) {
@@ -93,6 +119,13 @@ export class PostgresStore implements Store {
     for (const [column, value] of Object.entries(row)) {
       const attribute = m.toAttribute.get(column);
       if (!attribute) continue;
+      const dot = attribute.indexOf(".");
+      if (dot > 0) {   // a target's part
+        if (value == null) continue;
+        const target = (record[attribute.slice(0, dot)] ??= {}) as Record<string, unknown>;
+        target[attribute.slice(dot + 1)] = value;
+        continue;
+      }
       record[attribute] = value != null && m.numbers.has(attribute) ? Number(value) : value instanceof Date ? value.toISOString() : value;
     }
     return record;
@@ -110,13 +143,28 @@ export class PostgresStore implements Store {
     return rows.map((row) => this.toRecord(m, row));
   }
 
+  async find(entity: string, where: Record<string, unknown>) {
+    const m = this.mapping(entity);
+    await this.prepare();
+    const wanted = Object.entries(where);
+    // An attribute with no column of its own cannot be compared in SQL: then every record is read.
+    if (wanted.some(([attribute]) => !m.toColumn.has(attribute))) return (await this.all(entity)).filter((r) => wanted.every(([a, v]) => sameValue(r[a], v)));
+    const conditions = wanted.map(([attribute], i) => `${quote(m.toColumn.get(attribute)!)}::text = $${i + 1}`);
+    const { rows } = await this.query(`SELECT * FROM ${quote(m.table)}${conditions.length ? ` WHERE ${conditions.join(" AND ")}` : ""} ORDER BY ${quote(m.keyColumn)}`, wanted.map(([, v]) => String(v ?? "")));
+    return rows.map((row) => this.toRecord(m, row));
+  }
+
   // Inserts the record, or replaces it: each column the table has takes the record's value. With
   // `expect` (optimistic concurrency), it is one statement, UPDATE ... WHERE <key> = $id AND
   // <version> = $read: when no row matches, someone else wrote first, and it is a conflict.
   async put(entity: string, id: string, record: StoredRecord, { expect }: PutOptions = {}) {
     const m = this.mapping(entity);
     await this.prepare();
-    const pairs = [...m.toColumn].map(([attribute, column]) => [column, attribute === m.key ? id : record[attribute] ?? null] as const);
+    const valueOf = (attribute: string) => {
+      const dot = attribute.indexOf(".");
+      return dot > 0 ? (record[attribute.slice(0, dot)] as Record<string, unknown> | undefined)?.[attribute.slice(dot + 1)] ?? null : record[attribute] ?? null;
+    };
+    const pairs = [...m.toColumn].map(([attribute, column]) => [column, attribute === m.key ? id : valueOf(attribute)] as const);
     if (expect) {
       const versionColumn = m.toColumn.get(expect.attribute);
       if (!versionColumn) throw new Error(`${entity}: optimistic concurrency needs a ${expect.attribute} column in ${m.table}; add it in the design's extra and a migration`);
@@ -126,10 +174,18 @@ export class PostgresStore implements Store {
       if (!rowCount) throw staleWrite();
       return;
     }
+    // A change of a stored record is an UPDATE; a new one a plain INSERT, so two records written at
+    // once with the same key never replace each other: the second is a conflict (the key's unique
+    // index), not a silent overwrite.
+    const changes = pairs.filter(([c]) => c !== m.keyColumn);
+    if (changes.length) {
+      const sets = changes.map(([c], i) => `${quote(c)} = $${i + 2}`).join(", ");
+      const { rowCount } = await this.query(`UPDATE ${quote(m.table)} SET ${sets} WHERE ${quote(m.keyColumn)} = $1`, [id, ...changes.map(([, v]) => v)]);
+      if (rowCount) return;
+    } else if (await this.get(entity, id)) return;
     const columns = pairs.map(([c]) => quote(c)).join(", ");
     const placeholders = pairs.map((_, i) => `$${i + 1}`).join(", ");
-    const updates = pairs.filter(([c]) => c !== m.keyColumn).map(([c]) => `${quote(c)} = EXCLUDED.${quote(c)}`).join(", ");
-    await this.query(`INSERT INTO ${quote(m.table)} (${columns}) VALUES (${placeholders}) ON CONFLICT (${quote(m.keyColumn)}) DO ${updates ? `UPDATE SET ${updates}` : "NOTHING"}`, pairs.map(([, v]) => v));
+    await this.query(`INSERT INTO ${quote(m.table)} (${columns}) VALUES (${placeholders})`, pairs.map(([, v]) => v));
   }
 
   async remove(entity: string, id: string) {
@@ -139,7 +195,8 @@ export class PostgresStore implements Store {
   }
 
   private history_() {
-    return this.historyReady ??= this.pool.query(`CREATE TABLE IF NOT EXISTS mde_history (entity text NOT NULL, record_id text NOT NULL, at timestamptz NOT NULL, action text NOT NULL, actor text NOT NULL, record jsonb NOT NULL)`);
+    return this.historyReady ??= this.pool.query(`CREATE TABLE IF NOT EXISTS mde_history (entity text NOT NULL, record_id text NOT NULL, at timestamptz NOT NULL, action text NOT NULL, actor text NOT NULL, record jsonb NOT NULL);
+      CREATE INDEX IF NOT EXISTS mde_history_record ON mde_history (entity, record_id, at)`).catch((error) => { this.historyReady = undefined; throw error; });
   }
 
   async history(entity: string, id: string) {
@@ -155,7 +212,9 @@ export class PostgresStore implements Store {
 
   // The runtime's own documents (the users), in `mde_documents`, created the first time they are needed.
   private documents_() {
-    return this.documentsReady ??= this.pool.query(`CREATE TABLE IF NOT EXISTS mde_documents (collection text NOT NULL, id text NOT NULL, data jsonb NOT NULL, PRIMARY KEY (collection, id))`);
+    // One person, one user: the users' emails are unique in the database too, not only in the code.
+    return this.documentsReady ??= this.pool.query(`CREATE TABLE IF NOT EXISTS mde_documents (collection text NOT NULL, id text NOT NULL, data jsonb NOT NULL, PRIMARY KEY (collection, id));
+      CREATE UNIQUE INDEX IF NOT EXISTS mde_documents_user_email ON mde_documents ((data->>'email')) WHERE collection = 'users'`).catch((error) => { this.documentsReady = undefined; throw error; });
   }
 
   async document(collection: string, id: string) {
@@ -186,9 +245,12 @@ export class PostgresStore implements Store {
     }
     const client = await this.pool.connect();
     try {
-      await client.query("BEGIN");
+      // Serializable: a rule that reads other records (a capacity, a uniqueness) and the write it
+      // allows cannot interleave with another transaction's; when they would, one is refused as a
+      // retryable conflict (concurrentWrite), and the engine runs it again.
+      await client.query("BEGIN ISOLATION LEVEL SERIALIZABLE");
       const result = await this.current.run({ client, depth: 0 }, work);
-      await client.query("COMMIT");
+      try { await client.query("COMMIT"); } catch (error) { throw refusalOf(error); }
       return result;
     } catch (error) {
       await client.query("ROLLBACK").catch(() => undefined);

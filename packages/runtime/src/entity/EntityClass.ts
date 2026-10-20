@@ -26,6 +26,7 @@ import type { EntityHost } from "./EntityHost.ts";
 import { Query } from "./Query.ts";
 import { LifecyclePoint } from "./LifecyclePoint.ts";
 import { LifecycleHandlers } from "./LifecycleHandlers.ts";
+import { Target } from "../work/Target.ts";
 
 const blank = (value: unknown) => value == null || value === "";
 
@@ -97,6 +98,7 @@ export class EntityClass {
     await this.validate(record, ctx);
     this.#handled(LifecyclePoint.Validate, ctx);
     await this.checkRules(record, ctx);
+    this.assertStateChange(current, record, ctx.operation);
     await this.write(record, ctx, "update");
     await this.afterUpdate(record, ctx);
     this.#handled(LifecyclePoint.AfterUpdate, ctx);
@@ -148,10 +150,13 @@ export class EntityClass {
     await this.engine.checkRules(this.entity, current, operation.rules, ctx);
     const fill = (value: unknown) => value === "$self" ? current[this.key] : typeof value === "string" && value.startsWith("$") ? args[value.slice(1)] : value;
     const patch = Object.fromEntries(Object.entries(operation.set ?? {}).map(([attr, value]) => [attr, fill(value)]));
-    let result = Object.keys(patch).length ? await this.update(current, patch, ctx.derive({ operation: "update", input: patch, current })) : current;
+    // Each change is an operation of its own, through the transaction (ctx.tx.run): authorized for
+    // the caller, checked and hooked as a request's would be, so a design cannot create, through a
+    // custom operation, a record of an entity the caller may not create.
+    let result = Object.keys(patch).length ? await ctx.tx.run(this.name, "update", { id: current[this.key], data: patch }) as Rec : current;
     if (operation.create) {
       const data = Object.fromEntries(Object.entries(operation.create.data ?? {}).map(([attr, value]) => [attr, fill(value)]));
-      result = await this.engine.entityClass(operation.create.entity).create(data, ctx.derive({ entity: operation.create.entity, operation: "create", input: data, current: undefined }));
+      result = await ctx.tx.run(operation.create.entity, "create", { data }) as Rec;
     }
     return result;
   }
@@ -159,6 +164,8 @@ export class EntityClass {
   /** A record by id, if the reads allow it (else undefined). */
   async find(id: string, ctx: Context): Promise<Rec | undefined> {
     const query = new Query("get");
+    // The mandatory restriction first: beforeQuery may narrow it, never widen it.
+    if (ctx.restriction) query.where(ctx.restriction);
     await this.beforeQuery(query, ctx);
     this.#handled(LifecyclePoint.BeforeQuery, ctx);
     const record = await this.engine.readOne(this.name, id);
@@ -177,9 +184,10 @@ export class EntityClass {
 
   async list(filters: Rec | undefined, ctx: Context): Promise<Rec[]> {
     const query = new Query("list", filters ?? {});
+    if (ctx.restriction) query.where(ctx.restriction);
     await this.beforeQuery(query, ctx);
     this.#handled(LifecyclePoint.BeforeQuery, ctx);
-    const rows = (await this.engine.readAll(this.name)).filter((r) => query.matches(r));
+    const rows = (await this.engine.readWhere(this.name, query.filters)).filter((r) => query.matches(r));
     await this.afterQuery(rows, ctx);
     this.#handled(LifecyclePoint.AfterQuery, ctx);
     return rows;
@@ -187,11 +195,13 @@ export class EntityClass {
 
   // ---- the steps, for an override to call ----
 
-  /** A new record from the input: the design's attributes, their defaults, a generated key. */
+  /** A new record from the input: the design's attributes, their defaults (the state's initial value), a generated key. */
   prepare(input: Rec): Rec {
     const record: Rec = {};
+    const state = this.entity.stateAttribute as string | undefined, initial = (this.entity.states as { initial?: unknown } | undefined)?.initial;
     for (const [name, spec] of Object.entries(this.entity.attributes || {})) {
       let value = input[name];
+      if (value == null && name === state && initial != null) value = initial;
       if (value == null && spec.default != null) value = spec.default;
       if (spec.generated && spec.type === "uuid" && blank(value)) value = randomUUID();
       if (value != null) record[name] = value;
@@ -213,16 +223,83 @@ export class EntityClass {
   }
 
   /**
-   * The record as it will be written: the key, every required value, and each reference that is new
-   * or changed. Then the entity's `validate` handlers (Features: unique, …), which may only refuse.
+   * The record as it will be written: the key, every required value, each value that is new or
+   * changed of its designed type (a number, a boolean, a date, a time, one of an enum's values), and
+   * each reference that is new or changed. Then the entity's `validate` handlers (Features: unique,
+   * …), which may only refuse.
    */
   async validate(record: Rec, ctx: Context) {
     if (blank(record[this.key])) throw invalid(`Missing key ${this.key}`);
     for (const [name, spec] of Object.entries(this.entity.attributes || {})) {
       if (spec.required && blank(record[name])) throw invalid(`${name} is required`);
-      if (spec.type === "reference" && (!ctx.current || String(ctx.current[name] ?? "") !== String(record[name] ?? ""))) await this.assertReference(spec, record[name]);
+      const changed = !ctx.current || !EntityClass.#sameValue(ctx.current[name], record[name]);
+      if (changed) this.checkValue(name, spec, record);
+      if (spec.type === "reference" && changed) await this.assertReference(spec, record[name]);
     }
     await this.handlers.fire(LifecyclePoint.Validate, record, ctx);
+  }
+
+  /** Whether a value is unchanged: as text, and an object (a target) by its content. */
+  static #sameValue(a: unknown, b: unknown): boolean {
+    return a && typeof a === "object" || b && typeof b === "object" ? JSON.stringify(a ?? "") === JSON.stringify(b ?? "") : String(a ?? "") === String(b ?? "");
+  }
+
+  /**
+   * The value is of the attribute's designed type; a number or a boolean sent as text ("60", "true",
+   * as a form sends it) is stored as one. A blank value is a missing one, which `required` judges.
+   */
+  checkValue(name: string, spec: ModelField, record: Rec) {
+    const value = record[name];
+    if (blank(value)) return;
+    const title = spec.label || name;
+    switch (spec.type) {
+      case "number": {
+        const n = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value) : NaN;
+        if (!Number.isFinite(n)) throw invalid(`${title} must be a number`);
+        record[name] = n;
+        break;
+      }
+      case "boolean":
+        if (typeof value === "boolean") break;
+        if (value === "true" || value === "false") { record[name] = value === "true"; break; }
+        throw invalid(`${title} must be true or false`);
+      case "date":
+        if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value) throw invalid(`${title} must be a date (YYYY-MM-DD)`);
+        break;
+      case "datetime":
+        if (typeof value !== "string" || Number.isNaN(Date.parse(value))) throw invalid(`${title} must be a date and time`);
+        break;
+      // What a contributed concept is about (src/work/Target.ts): stored in its own form.
+      case "target":
+        record[name] = Target.from(value, title).toJSON();
+        break;
+      case "object":
+        if (typeof value !== "object" || Array.isArray(value)) throw invalid(`${title} must be an object`);
+        break;
+      case "enum": {
+        const values = Array.isArray(spec.values) ? spec.values.map(String) : [];
+        if (values.length && !values.includes(String(value))) throw invalid(`${title} must be one of ${values.join(", ")}`);
+        break;
+      }
+    }
+  }
+
+  /**
+   * The state moves only as the design's transitions say: from a state they leave, to the state
+   * they reach, by the operation they name. An update may move it only where a transition is named
+   * by that operation (a design that completes an activity by its `update`); any other move is a
+   * transition's own operation, which checks where it may move from and its rules.
+   */
+  assertStateChange(current: Rec, record: Rec, operation: string) {
+    const state = this.entity.stateAttribute as string | undefined;
+    if (!state || String(record[state] ?? "") === String(current[state] ?? "")) return;
+    const named = (t: string) => t === operation || (t.startsWith(operation) && /^[A-Z]/.test(t.slice(operation.length)));
+    const transitions = Object.entries(this.entity.transitions ?? {});
+    const allowed = transitions.some(([t, x]) => named(t) && String(x.to) === String(record[state]) && (x.from as unknown[]).map(String).includes(String(current[state] ?? "")));
+    if (!allowed) {
+      const by = transitions.map(([t]) => t);
+      throw invalid(`${state} cannot move from ${current[state]} to ${record[state]} by ${operation}${by.length ? `: it moves by its transitions (${by.join(", ")})` : ""}`);
+    }
   }
 
   /** The design's rules for this operation, and the entity's constraints. */
@@ -247,7 +324,7 @@ export class EntityClass {
     for (const other of this.engine.entities.values()) {
       for (const [attr, spec] of Object.entries(other.attributes || {})) {
         if (spec.type !== "reference" || spec.entity !== this.name) continue;
-        const count = (await this.engine.readAll(other.name)).filter((r) => String(r[attr]) === id).length;
+        const count = (await this.engine.readWhere(other.name, { [attr]: id })).length;
         if (count) throw conflict(`${this.name} ${id} is still referenced by ${count} ${other.name} record${count === 1 ? "" : "s"} (${attr})`);
       }
     }

@@ -51,7 +51,7 @@ import type { Consumer } from "../events/Consumer.ts";
 /** The names the runtime's components are provided under. */
 export const Component = {
   Config: "config", Log: "log", Model: "model", Store: "store", Users: "users", Auth: "auth",
-  Features: "features", EntityFactory: "entityFactory", Authorizer: "authorizer", Events: "events", EventOutbox: "eventOutbox", EventConsumers: "eventConsumers", Engine: "engine", Authenticator: "authenticator", Api: "api",
+  Features: "features", EntityFactory: "entityFactory", Authorizer: "authorizer", ProcessEngine: "processEngine", Events: "events", EventOutbox: "eventOutbox", EventConsumers: "eventConsumers", Engine: "engine", Authenticator: "authenticator", Api: "api",
 } as const;
 
 export type ApplicationOptions = { project?: string; port?: number; host?: string; methodDir?: string; env?: Record<string, string | undefined> };
@@ -179,6 +179,7 @@ export class Application implements TransactionObserver {
     if (made.has(Component.Events)) await cleanup(() => this.events.stop());
     if (made.has(Component.Api)) await cleanup(() => this.api.close());
     if (made.has(Component.Store)) await cleanup(() => (this.store as { close?: () => Promise<void> }).close?.());
+    await cleanup(() => this.container.dispose([Component.Events, Component.Api, Component.Store]));
     if (errors.length) throw new AggregateError(errors, "MDE application shutdown encountered errors");
   }
 

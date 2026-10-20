@@ -131,10 +131,11 @@ export class Application implements TransactionObserver {
     // store has really committed (never for a seed record that is undone with the rest).
     if (!store.load() && fs.existsSync(config.folders.seedFile)) await engine.transaction(SYSTEM, () => loadSeed(engine, config.folders.seedFile), "seed");
     if (auth.settings.local) await this.#prepareUsers(auth, engine, config.folders.seedFile);
-    const api = await c.get<HttpApi>(Component.Api);
-    this.#port = await api.listen(config.port, config.host);
+    // Prepare durable subscriptions before opening the inbound HTTP listener.
     const events = await c.get<BusinessEvents>(Component.Events);
     await events.start({ intervalSeconds: config.number("EVENT_DISPATCH_INTERVAL_SECONDS", 30), warn: (m) => this.log.warn(m) });
+    const api = await c.get<HttpApi>(Component.Api);
+    this.#port = await api.listen(config.port, config.host);
     const model = this.model;
     this.log.info(`MDE runtime for ${config.project} at http://${config.host}:${this.#port} (model: ${model.source}, ${model.entities.size} entities; persistence: ${config.persistence}; auth: ${auth.settings.mode}${auth.settings.bypass ? " with bypass" : ""}; log level ${config.logLevel})`);
     console.log(`MDE runtime for ${config.project} at http://${config.host}:${this.#port} (model: ${model.source}, ${model.entities.size} entities; persistence: ${config.persistence}; auth: ${auth.settings.mode}; log: ${config.folders.logFile}, level ${config.logLevel})`);
@@ -226,6 +227,7 @@ export class Application implements TransactionObserver {
       return new Engine({
         entities: model.entities, useCases: model.useCases, store: await c.get<Store>(Component.Store),
         features: await c.get<FeatureRegistry>(Component.Features), authorizer: await c.get<Authorizer>(Component.Authorizer),
+        log: new Logger("engine"),
         users: auth.settings.local ? auth.provisioner : undefined, observer: this, events: events.catalog.empty ? undefined : events,
         // Linking a record to a user who already exists gives that user the record's roles: the
         // system (the seed, the reconciler) and the user administrator only.

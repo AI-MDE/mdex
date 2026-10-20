@@ -117,6 +117,7 @@ export class Application implements TransactionObserver {
   async start(): Promise<this> {
     if (this.#started) throw new Error("The application has already started");
     this.#started = true;
+    try {
     this.#provideDefaults();
     this.configure(this.container);
     const c = this.container;
@@ -139,6 +140,11 @@ export class Application implements TransactionObserver {
     console.log(`MDE runtime for ${config.project} at http://${config.host}:${this.#port} (model: ${model.source}, ${model.entities.size} entities; persistence: ${config.persistence}; auth: ${auth.settings.mode}; log: ${config.folders.logFile}, level ${config.logLevel})`);
     await this.onStart();
     return this;
+    } catch (error) {
+      try { await this.stop(); }
+      catch (cleanupError) { console.error("MDE startup cleanup failed:", cleanupError); }
+      throw error;
+    }
   }
 
   /** `onStop()`, then stops serving and closes the store: only what was made (a start that failed half-way stops cleanly). */

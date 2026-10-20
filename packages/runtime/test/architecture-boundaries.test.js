@@ -82,3 +82,21 @@ test("selecting a registered adapter swaps a capability before it is constructed
   assert.throws(() => c.selectPlugin("mail", "mail.smtp"), /already made/);
   assert.throws(() => c.selectPlugin("store", "mail.api"), /No adapter/);
 });
+
+test("the operation engine delegates entity construction to an injectable factory", () => {
+  let calls = 0;
+  const factory = {
+    create(_host, entities, _features) {
+      calls++;
+      assert.equal(entities.size, 0);
+      return new Map();
+    },
+  };
+  const engine = new Engine({
+    entities: new Map(),
+    store: { transaction: async (fn) => fn() },
+    entityFactory: factory,
+  });
+  assert.equal(calls, 1);
+  assert.equal(engine.entities.size, 0);
+});

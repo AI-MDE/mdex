@@ -55,21 +55,11 @@ class CacheManager extends ServerComponent implements ICacheManager {
 	remove(instanceId) {
 		this.liveInstances.delete(instanceId);
 	}
-	//	shutsdown all instances that are still live
+	/** Clear only this server's cached executions. */
 	async shutdown() {
-
-		this.logger.log("Shutdown..");
-		const instances = this.liveInstances;
-		let i = 0;
-		const list = [];
-		instances.forEach(item => { list.push(item); });
-		for (i = 0; i < list.length; i++) {
-
-			const engine = list[i];
-			//await engine.stop();
-			this.logger.log("shutdown engine " + engine.execution.name + " status : " + engine.execution.state);
-			instances.delete(list[i].execution.id);
-		}
+		this.logger.log('Shutdown execution cache');
+		this.liveInstances.clear();
 	}
+
 }
 export { CacheManager , NoCacheManager};

@@ -1,4 +1,4 @@
-import  { DataStore }   from './index.js';;
+/** Storage-backed lock adapter; no dependency on the concrete DataStore. */
 
 
 const COLLECTION='wf_locks';
@@ -38,7 +38,7 @@ class InstanceLocker {
 
         try
         {
-            var records = await this.dataStore.db.insert(this.dataStore.dbConfiguration.db, "wf_locks", [lock]);
+            var records = await this.dataStore.db.insert(this.dataStore.dbConfiguration.db, COLLECTION, [lock]);
             //console.log(records);
         }
         catch(err)

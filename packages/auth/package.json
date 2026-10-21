@@ -18,35 +18,36 @@
   ],
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
     },
     "./node": {
-      "types": "./dist/node/index.d.ts",
-      "default": "./dist/node/index.js"
+      "types": "./src/node/index.ts",
+      "default": "./src/node/index.ts"
     },
     "./nest": {
-      "types": "./dist/nest/index.d.ts",
-      "default": "./dist/nest/index.js"
+      "types": "./src/nest/index.ts",
+      "default": "./src/nest/index.ts"
     },
     "./pg": {
-      "types": "./dist/pg/index.d.ts",
-      "default": "./dist/pg/index.js"
+      "types": "./src/pg/index.ts",
+      "default": "./src/pg/index.ts"
     }
   },
   "scripts": {
     "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --test test/*.test.js",
-    "prepublishOnly": "npm run build"
+    "prepack": "npm run build && node ../../scripts/package-exports.mjs dist",
+    "postpack": "node ../../scripts/package-exports.mjs src"
   },
   "devDependencies": {
     "@nestjs/common": "^11.1.6",
     "@nestjs/core": "^11.1.6",
     "@nestjs/platform-express": "^11.1.6",
+    "@types/node": "^26.6.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "@types/node": "^26.6.3",
     "typescript": "^7.0.2"
   },
   "peerDependencies": {

@@ -1,6 +1,6 @@
 {
   "name": "@ai-mde/runtime",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "description": "The MDE runtime: runs an application from its design (model, engine, store, HTTP API), with no generated code.",
   "type": "module",
   "license": "MIT",
@@ -19,56 +19,56 @@
   ],
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
     },
     "./meta": {
-      "types": "./dist/meta/index.d.ts",
-      "default": "./dist/meta/index.js"
+      "types": "./src/meta/index.ts",
+      "default": "./src/meta/index.ts"
     },
     "./engine": {
-      "types": "./dist/engine/index.d.ts",
-      "default": "./dist/engine/index.js"
+      "types": "./src/engine/index.ts",
+      "default": "./src/engine/index.ts"
     },
     "./store": {
-      "types": "./dist/store/index.d.ts",
-      "default": "./dist/store/index.js"
+      "types": "./src/store/index.ts",
+      "default": "./src/store/index.ts"
     },
     "./api": {
-      "types": "./dist/http/index.d.ts",
-      "default": "./dist/http/index.js"
+      "types": "./src/http/index.ts",
+      "default": "./src/http/index.ts"
     },
     "./auth": {
-      "types": "./dist/auth/index.d.ts",
-      "default": "./dist/auth/index.js"
+      "types": "./src/auth/index.ts",
+      "default": "./src/auth/index.ts"
     },
     "./events": {
-      "types": "./dist/events/index.d.ts",
-      "default": "./dist/events/index.js"
+      "types": "./src/events/index.ts",
+      "default": "./src/events/index.ts"
     },
     "./work": {
-      "types": "./dist/work/index.d.ts",
-      "default": "./dist/work/index.js"
+      "types": "./src/work/index.ts",
+      "default": "./src/work/index.ts"
     },
     "./app": {
-      "types": "./dist/app/index.d.ts",
-      "default": "./dist/app/index.js"
+      "types": "./src/app/index.ts",
+      "default": "./src/app/index.ts"
     },
     "./server": {
-      "types": "./dist/http/server.d.ts",
-      "default": "./dist/http/server.js"
+      "types": "./src/http/server.ts",
+      "default": "./src/http/server.ts"
     },
     "./json-schema": {
-      "types": "./dist/meta/json-schema.d.ts",
-      "default": "./dist/meta/json-schema.js"
+      "types": "./src/meta/json-schema.js",
+      "default": "./src/meta/json-schema.js"
     },
     "./model-types": {
-      "types": "./dist/meta/model-types.d.ts",
-      "default": "./dist/meta/model-types.js"
+      "types": "./src/meta/model-types.ts",
+      "default": "./src/meta/model-types.ts"
     },
     "./testing": {
-      "types": "./dist/testing/index.d.ts",
-      "default": "./dist/testing/index.js"
+      "types": "./src/testing/index.ts",
+      "default": "./src/testing/index.ts"
     }
   },
   "scripts": {
@@ -76,7 +76,8 @@
     "watch": "tsc -p tsconfig.build.json --watch",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --test test/*.test.js",
-    "prepublishOnly": "npm run build"
+    "prepack": "npm run build && node ../../scripts/package-exports.mjs dist",
+    "postpack": "node ../../scripts/package-exports.mjs src"
   },
   "dependencies": {
     "@ai-mde/auth": "^0.2.0",
@@ -86,11 +87,11 @@
   "devDependencies": {
     "@types/node": "^26.6.3",
     "@types/pg": "^8.23.0",
-    "typescript": "^7.0.2",
-    "playwright": "^1.64.1"
+    "playwright": "^1.64.1",
+    "typescript": "^7.0.2"
   },
   "bin": {
-    "mdex-scenarios": "dist/testing/cli.js"
+    "mdex-scenarios": "src/testing/cli.ts"
   },
   "peerDependencies": {
     "playwright": "^1.64.1"

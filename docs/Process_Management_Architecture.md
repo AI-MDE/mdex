@@ -2,7 +2,7 @@
 
 **Architecture decision and implementation plan**  
 **Date:** 16 October 2026; revised 18 October 2026  
-**Status:** Proposed architecture — review before implementation. Revised: the human work of a process (its user tasks, their assignment, the inbox, comments, business references) is [case work](case-work.md)'s data model; this paper is the engine's integration on it.
+**Status:** Proposed architecture — review before implementation. Revised: the human work of a process (its user tasks, their assignment, the inbox, comments, business references) is [case work](case-work.md)'s data model; this paper is the engine's integration on it. **Built since (2026-10-20):** the runtime's vendor-neutral port, `ProcessEngine` (`packages/runtime/src/process/ProcessEngine.ts`: start, get, cancel, message, signal, deploy), with `Component.ProcessEngine` reserved for an adapter the application provides; the work items a process runs on ([case-work.md](case-work.md)); the business events that tell the engine a task completed ([business-events.md](business-events.md)). No BPMN adapter exists yet: the rest of this paper is still the plan.
 
 ## 1. Executive decision
 

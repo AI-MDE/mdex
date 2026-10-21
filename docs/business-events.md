@@ -1,7 +1,7 @@
 ---
 type: design
 title: Business events
-status: built and wired (@ai-mde/runtime 0.6.0): the model loads `events` and `subscriptions`; the engine records in each outermost transaction's beforeCommit (and `ctx.events.record` for code); the Application holds the `events` component and starts delivery; the outbox is the store's documents (undone with the transaction on JSON and PostgreSQL); the read, retry and per-record routes of §7. Next: a dedicated PostgreSQL outbox, `POST /api/business-events` (external events), replay, and the notify/process/case consumers; the design's `events` and `subscriptions` in the Method (0.3.145)
+status: built and wired (@ai-mde/runtime 0.6.0; the outbox and the consumers replaceable components since 0.8, `Component.EventOutbox`, `Component.EventConsumers`): the model loads `events` and `subscriptions`; the engine records in each outermost transaction's beforeCommit (and `ctx.events.record` for code); the Application holds the `events` component and starts delivery; the outbox is the store's documents (undone with the transaction on JSON and PostgreSQL); the read, retry and per-record routes of §7. Next: a dedicated PostgreSQL outbox, `POST /api/business-events` (external events), replay, and the notify/process/case consumers; the design's `events` and `subscriptions` in the Method (0.3.145)
 date: 2026-10-18
 ---
 

@@ -1,8 +1,8 @@
 ---
 type: architecture
 title: The MDE runtime and the application
-status: an overview of what is built (@ai-mde/runtime 0.5.0, @ai-mde/auth 0.2.0) and what is proposed, each marked
-date: 2026-10-18
+status: an overview of what is built (@ai-mde/runtime 0.9.0, @ai-mde/auth 0.2.0, @ai-mde/help 0.1.0) and what is proposed, each marked
+date: 2026-10-21
 ---
 
 # The MDE runtime and the application
@@ -11,7 +11,7 @@ The MDE runtime runs an application from its design, with no generated backend c
 
 This paper is the architectural overview: the components, how the runtime starts, how a request and a transaction flow through it, where the records and the users are kept, how the application's own code is called, how it is tested, and how it is configured. Each part is marked:
 
-- **Built:** in `@ai-mde/runtime` 0.5.0 or `@ai-mde/auth` 0.2.0, tested in their suites.
+- **Built:** in `@ai-mde/runtime` 0.9.0, `@ai-mde/auth` 0.2.0 or `@ai-mde/help` 0.1.0, tested in their suites and in CI.
 - **Partly built:** some of it is; the rest is said.
 - **Proposed:** designed here, not built yet.
 
@@ -174,8 +174,14 @@ flowchart LR
   RTS --> PGDB
 ```
 
-- **Three processes in development:** the Workbench, the application's runtime (one per application, on its own port), and the pages' development server. The runtime alone keeps the records and the log; the Workbench and the pages are its clients.
-- **Proposed** (decision 3): the application's process serves its built pages and the API on one port, so production is one process (and the database).
+**One process per application, on one port** ([start-without-building.md](start-without-building.md), built 2026-10-21). The runtime serves the application's API, its own routes and **its pages**, `app/frontend/`: in development through Vite running inside the runtime (hot reload, nothing built), in production the built files (built at start when missing or stale). The pages call their own origin, so there is no runtime address to look up and no cross-origin request. Besides it, in development, only the **Workbench**, the developer's tool, on its own port: it is not part of the application and is never deployed with it.
+
+| Process | Port (HR-Prototypex) | What it is |
+|---|---|---|
+| **The application** (`mde:start`, `mde runtime`) | `MDE_RUNTIME_PORT` (3093) | the runtime: the API, the application's own routes (`Application.handleRequest`), its pages, its records and its log |
+| **The Workbench** (`mde workbench`), development only | `MDE_WORKBENCH_PORT` (3099) | the developer's tool, for several projects; a client of the application's runtime |
+
+Before 2026-10-21 the pages had a server of their own (Vite in development, a small server for the built pages), on a second port, and asked a `config.json` where the runtime was. `MDE_SERVE_PAGES=false` still turns the pages off, for pages hosted elsewhere, which then call the runtime across origins (`MDE_RUNTIME_ORIGINS`).
 
 ## 4. Packages and code layout
 
@@ -183,25 +189,34 @@ The runtime lives in the `mdex` repository, beside the applications that run on 
 
 ```text
 mdex/
-  packages/runtime/   @ai-mde/runtime   the runtime                         (published)
-  packages/auth/      @ai-mde/auth      authentication and users, any stack (published)
+  packages/runtime/   @ai-mde/runtime   the runtime                                    (to be published)
+  packages/auth/      @ai-mde/auth      authentication and users, any stack            (to be published)
+  packages/help/      @ai-mde/help      online help: the user guide beside the page   (to be published)
   apps/hr-prototypex/                   an application on the runtime
   docs/                                 these papers
+  .github/workflows/                    CI: install, build and test every package on each push to main
 ```
+
+None is on npm yet: the tools and the applications use them by path (`file:`), so a deployment that clones only one repository must bring `mdex` beside it (the `mde` repository's `render.yaml` does).
 
 The tools (`mde` CLI and the Workbench, in the `mde` repository) depend on `@ai-mde/runtime` (`file:../../mdex/packages/runtime` while local). An application depends on it too, installed by its `mde:install`.
 
 **The runtime's source** (`packages/runtime/src/`), by layer. Each layer depends only on those below it:
 
 ```text
-HTTP      http/       routes.ts (the API), server.ts (the runtime's own server)
+App       app/        Application (the composition root), Container (components, adapter plugins), Config
+HTTP      http/       HttpApi, routes.ts (the API), EventRoutes, RuntimeHelp, server.ts
 Auth      auth/       RuntimeAuth, RuntimeUserStore, UserAccountMappings, UserAccountReconciler
-Engine    engine/     Engine (the frame), RuleBook (the rules), authorization, Caller, errors, the seed
-Entity    entity/     EntityClass (an entity's work), Context, Transaction, LifecycleHandlers, Query
+Events    events/     business events: catalog, recorder, outbox, subscriptions, dispatcher, consumers
+Work      work/       the concepts work-items and comments contribute: their Entity Classes, Target, MyWork
+Process   process/    ProcessEngine: the port a BPMN adapter implements (no adapter yet)
+Engine    engine/     Engine (the frame), RuleBook (the rules), Authorizer, Caller, the seed
+Entity    entity/     EntityClass (an entity's work), EntityClassFactory, Context, Transaction, LifecycleHandlers, Query
 Features  features/   Feature, FeatureRegistry, the Features the runtime realizes
-Store     store/      Store (the interface), JsonStore, PostgresStore
+Store     store/      Store (the port), JsonStore, PostgresStore
 Meta      meta/       the model: loadApplication, loadModel, conditions, the older requirement readers
-Services  services/   Logger, logging, environment
+Contracts contracts/  the errors every layer shares (RuntimeError and its refusals), importing nothing
+Services  services/   Logger and its sinks, logging, environment
 Testing   testing/    the scenario runner, its steps, the browser layer, coverage
 ```
 
@@ -209,7 +224,10 @@ Testing   testing/    the scenario runner, its steps, the browser layer, coverag
 
 | Import | What |
 |---|---|
-| `@ai-mde/runtime` | what an application's own code extends: `EntityClass`, `Context`, `Feature`, `LifecyclePoint`, `RuntimeError`, `SYSTEM` |
+| `@ai-mde/runtime` | what an application's own code extends and uses: `Application`, `EntityClass`, `Context`, `Feature`, `LifecyclePoint`, `RuntimeError`, `SYSTEM`, `GrantAuthorizer`, `BusinessEvents`, the work-item classes (`WorkItemClass` …), `EntityClassFactory`, the `ProcessEngine` and `AdapterPlugin` types |
+| `@ai-mde/runtime/app` | `Application`, `Component`, `Container`, `Config` |
+| `@ai-mde/runtime/events` | the business events' parts, to replace or test one |
+| `@ai-mde/runtime/work` | the work-item concepts' classes, `Target`, `MyWork` |
 | `@ai-mde/runtime/meta` | `loadApplication`, `loadModel`, the rule conditions, `ModelError` |
 | `@ai-mde/runtime/engine` | `Engine`, `createEngine`, `loadSeed`, `authorizationDecision` |
 | `@ai-mde/runtime/store` | `createStore`, `JsonStore`, `PostgresStore`, `runtimeEnvironmentOf` |
@@ -219,7 +237,7 @@ Testing   testing/    the scenario runner, its steps, the browser layer, coverag
 | `@ai-mde/runtime/testing` | `runScenarios`; the `mdex-scenarios` command |
 | `@ai-mde/runtime/json-schema`, `/model-types` | the JSON Schema validator; the model's types |
 
-`@ai-mde/auth` exports its core (`.`), `/node` (the `node:http` adapter), `/nest` (the NestJS adapter) and `/pg` (a PostgreSQL user store) ([authentication.md](authentication.md)).
+`@ai-mde/auth` exports its core (`.`), `/node` (the `node:http` adapter), `/nest` (the NestJS adapter) and `/pg` (a PostgreSQL user store) ([authentication.md](authentication.md)). `@ai-mde/help` exports its core, `/node`, `/nest` and `/react` (the panel) ([online-help.md](online-help.md)).
 
 **Code style.** Classes with one responsibility each, one class or interface per file named after it; named constants used as enums (`LifecyclePoint.BeforeCreate`), since the code runs with its types stripped and a TypeScript `enum` is not erasable; no decorators, for the same reason; template-method hooks that an override extends with `super`.
 
@@ -230,18 +248,24 @@ Testing   testing/    the scenario runner, its steps, the browser layer, coverag
 | **Model (Meta)** | the application's model, from the design, validated | `loadApplication` (§6) | Built |
 | **Engine** | the frame around every read and change: authorization, the transaction, refusals, history | `Engine` (§7) | Built |
 | **Entity Classes** | an entity's work: its operations from the design; rules and custom operations in code | `EntityClass`, the application's subclasses (§7, §20) | Built |
+| **Entity factory** | makes each entity's Entity Class (the application's, a contributed concept's, or the base) and installs its Features; an override must complete the base lifecycle | `EntityClassFactory` (`DefaultEntityClassFactory`), a replaceable component | Built (0.8) |
 | **Features** | the optional Features the runtime realizes, attached to entities at load | `FeatureRegistry` (§8) | Built |
 | **Store** | the records, the history and the runtime's documents, in transactions | `JsonStore`, `PostgresStore` (§10) | Built |
 | **Authentication** | who is calling: a principal from the request | `RuntimeAuth` over `@ai-mde/auth` (§11) | Built |
 | **Users** | the people who log in, linked to the records that are people | `RuntimeUserStore`, the `user-account` Feature (§11) | Built |
 | **Authorization** | may this principal run this operation on this record; which records may it read | `Authorizer`: `GrantAuthorizer`, the grants and own-records-only (§11) | Built |
 | **HTTP API** | `/api/<entity>`, `/auth`, `/model`, `/use-cases`, `/history`, `/health` | `HttpApi`, `createRoutes` (§12) | Built |
-| **Logging** | one log per application, levels, a correlation id per request | `logLine`, `Logger` (§15) | Built |
+| **Logging** | one log per application, levels, a correlation id per request | `Logger` with the application's sink (§15) | Built |
 | **Configuration** | the settings, typed and validated once | `Config` (§16) | Built |
 | **Testing** | the application's scenarios against its runtime, and what they cover | `runScenarios`, `mdex-scenarios` (§17) | Built |
 | **Application** | the seed object: builds and holds the components; the application extends it | `Application`, its `Container` (§13) | Built |
-| **Business events** | record each declared event in the transaction that produced it; deliver it to its consumers after commit | ([business-events.md](business-events.md)) | Built: handler and webhook consumers (@ai-mde/runtime 0.6.0) |
+| **Adapters** | a replaceable implementation of a capability (a store, an outbox, a mail sender), registered by id and chosen explicitly | `Container.registerPlugin`, `selectPlugin`, `MDE_ADAPTERS` (§13) | Built (0.8) |
+| **Business events** | record each declared event in the transaction that produced it; deliver it to its consumers after commit | `BusinessEvents`, with the outbox and the consumers as replaceable components ([business-events.md](business-events.md)) | Built: handler and webhook consumers (0.6) |
+| **Work items** | the concepts `work-items` and `comments` contribute: a hierarchy of work, typed assignments, links, comments, "my work" | `src/work/` ([case-work.md](case-work.md)) | Built (0.7) |
+| **Online help** | the user guide's section beside each page, with what the design says of the page for the caller | `RuntimeHelp` over `@ai-mde/help` ([online-help.md](online-help.md)) | Built (0.8) |
+| **Process engine** | runs BPMN processes on work items | `ProcessEngine` port, `Component.ProcessEngine` ([Process_Management_Architecture.md](Process_Management_Architecture.md)) | Port only; no adapter |
 | **Notifications** | when something happens, tell a person: a consumer of business events | (§24) | Proposed |
+| **List search** | a list searched by field (`status:open`), sorted in the same box | ([list-search.md](list-search.md)) | Proposed |
 
 ```mermaid
 flowchart TB
@@ -457,7 +481,7 @@ class Transaction {
 }
 ```
 
-**A transaction** is one unit: all of it is stored, or none. A request's change is one; a use case's steps are one (`POST /use-cases/<name>/run`, for a use case whose steps name the operations they invoke: a designed use case is a walkthrough today, run operation by operation); a custom operation's `ctx.tx.run` calls are one with it; `engine.transaction(caller, work)` groups others, and the seed and the users' reconciliation at start run in it, as the system. A transaction inside another joins it as a savepoint: its own failure undoes only its own changes, and the hooks run once, for the outermost, after the store has committed.
+**A transaction** is one unit: all of it is stored, or none. A request's change is one; a use case's steps are one (`POST /use-cases/<name>/run`, for a use case whose steps name the operations they invoke: a designed use case is a walkthrough today, run operation by operation); a custom operation's `ctx.tx.run` calls are one with it; `engine.transaction(caller, work)` groups others, and the seed and the users' reconciliation at start run in it, as the system. A transaction inside another joins it as a savepoint: its own failure undoes only its own changes, and the hooks run once, for the outermost, after the store has committed. It joins only as the same caller: another principal, other roles, another owned-record scope or another bypass mode is refused (403), so no inner call borrows the outer one's privileges, or lends it its own.
 
 **The hooks:**
 
@@ -527,7 +551,8 @@ That object is what the business event recorder reads in `beforeCommit` ([busine
 
 **The development bypass:**
 - `AUTH_BYPASS=1` lets the login page list the users and log in as one without a password: the same signed session a login gives. It needs `NODE_ENV=development` (or `test`): a server whose `NODE_ENV` is not set is not taken for a developer's machine. The same holds for `AUTH_DEV_PASSWORD`.
-- The Workbench's bypass of Authorization (`x-mde-bypass-authorization`) is honoured in `local` only with the token the runtime writes at start (`.runtime-token`, beside its log), which the Workbench forwards; in `none`, `1` as before.
+- The Workbench's bypass of Authorization (`x-mde-bypass-authorization`) is honoured, in any mode, only with the token the runtime writes at start (`.runtime-token`, beside its log), which the Workbench forwards. No constant value (`1`) is honoured: in `none` every caller already names its role, and a bypass anyone could send would skip even that.
+- `none` trusts the role a caller names, so it listens on loopback only, unless `AUTH_NONE_ALLOW_NETWORK=1` says the listener is reachable only by its developer.
 
 **Authorization** (`engine/authorization.ts`), the generated `authorization.json` (by `mde authorization`, or the application's own script): for every operation, the engine checks the principal's roles against the entity's table (operation × role → Yes / No / Conditional by a rule); one role granting is enough; roles match whatever their case. It fails closed: once the application has its `authorization.json`, an entity it leaves out stops the model from loading, and an operation an entity's table does not list is refused; only an application with no Authorization at all (a prototype) is open. A change is authorized on the record as stored and on the record as it will be, so a grant that holds only for a state, or for one's own records, cannot be met by the patch itself. A refusal is `403`, logged at `warn`.
 
@@ -593,7 +618,9 @@ if (import.meta.main) Application.main(HRPrototype);             // node app/bac
 | `onStart()`, `onStop()` | nothing |
 | `start()`, `stop()` | below; `stop()` closes only what was made |
 
-**The container** is a map of names to providers, each made once, on first use: no scopes, no tokens, no wiring by type, no decorators. A provider asks the container for what it needs, so replacing one component changes nothing else; a component needing itself through others is an error naming the circle. The runtime's components, by name (`Component`): `config`, `log`, `model`, `store`, `users`, `auth`, `features`, `authorizer`, `engine`, `authenticator`, `api`.
+**The container** is a map of names to providers, each made once, on first use: no scopes, no tokens, no wiring by type, no decorators. A provider asks the container for what it needs, so replacing one component changes nothing else; a component needing itself through others is an error naming the circle. The runtime's components, by name (`Component`): `config`, `log`, `model`, `store`, `users`, `auth`, `features` (a registry of its own per application), `entityFactory`, `authorizer`, `eventOutbox`, `eventConsumers`, `events`, `engine`, `authenticator`, `api`; `processEngine` is reserved for an adapter the application provides.
+
+**Adapters.** A replaceable implementation of a capability is registered as a plugin (`c.registerPlugin({ id, capability, apiVersion: 1, create })`) and chosen explicitly: `c.selectPlugin(capability, id)` in `configure(c)`, or by configuration, `MDE_ADAPTERS='{"store":"acme.store"}'`. Registering one never replaces a provider that already exists (the built-in store) until it is selected; a capability nothing provides yet takes the first registered. A provider cannot be replaced once made, and at stop every made component with a `stop()` or `close()` is disposed, in reverse order of making.
 
 ```mermaid
 sequenceDiagram
@@ -607,16 +634,21 @@ sequenceDiagram
   APP->>C: the runtime's providers, then configure(c)
   APP->>C: config: mde.json, MDE_RUNTIME_PATHS, the .env, checked
   APP->>C: log (runtime.log, MDE_LOG_LEVEL)
-  APP->>C: engine → model (the design, the Entity Classes), store, auth, features, authorizer
+  APP->>C: MDE_ADAPTERS: the adapters chosen by configuration
+  APP->>C: engine → model (the design, the Entity Classes), store, auth, features, entityFactory, authorizer, events
+  APP->>APP: AUTH_MODE=none: loopback only (unless AUTH_NONE_ALLOW_NETWORK=1)
   APP->>ST: load data.json, or the seed
   APP->>APP: local: the seed's $users; a user for every mapped record
+  APP->>APP: events: each subscription's state, then delivery
   APP->>C: api → authenticator (writes the Workbench's token)
   APP->>API: listen (MDE_RUNTIME_PORT, HOST)
   APP->>APP: onStart()
 ```
 
 - **The log** is `app/logs/runtime.log`; the runtime prints its address, model source, entity count, persistence and authentication mode.
-- **It stops** on `SIGINT` or `SIGTERM`: `onStop()`, then the server and the store.
+- **Subscriptions before requests:** the business events' subscriptions are prepared, and delivery started, before the API accepts its first request.
+- **A start that fails stops what it made;** it never leaves a half-started server listening.
+- **It stops** on `SIGINT` or `SIGTERM`: `onStop()`, then event delivery, the server, the store and the other components, each step attempted even when one before it failed (the failures are reported together).
 - **The Workbench** starts it the same way, as a separate process, when nothing answers at the application's address (§18).
 - **`startRuntime({ project, port, host })`** (`http/server.ts`) is `Application.forProject(…).start()`, kept for the CLI and the Workbench.
 
@@ -805,6 +837,8 @@ Each request has a correlation id, on every line it causes. `ctx.log` is a `Logg
 2026-10-17T10:35:49Z [ff709b77] INFO entity:ProjectAssignment principal=u-7(projectCoordinator) assigned e2 to p1
 ```
 
+**Each application has its own log.** The `Application` makes a sink for its log file and level (`createLogSink`), and its logger, the engine's, the rule book's and the event dispatcher's write through it; a request's lines carry the same file and level. Nothing is set process-wide, so two applications in one process (tests, the Workbench) never write into each other's log.
+
 Passwords, session tokens and the Workbench's token are never logged. Operational logs do not replace business history (`audit-trail`).
 
 ## 16. Configuration
@@ -813,18 +847,21 @@ The project's `.env`, over the process environment, read for the project by `run
 
 | Setting | For |
 |---|---|
-| `MDE_RUNTIME_PORT`, `MDE_RUNTIME_URL`, `HOST` | where the runtime listens; where the pages and the Workbench find it |
+| `MDE_RUNTIME_PORT`, `HOST` | the application's one port: its API and its pages; the Workbench finds it there (or at `MDE_RUNTIME_URL`) |
 | `MDE_RUNTIME_ORIGINS` | the browser origins allowed besides the local ones |
 | `MDE_PERSISTENCE` (`json`, `postgres`), `DATABASE_URL` or `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | the store |
 | `MDE_LOG_LEVEL` | the log |
+| `MDE_ADAPTERS` (JSON) | the adapter chosen for a capability, by its plugin id (§13) |
 | `AUTH_MODE`, `AUTH_SECRET`, `AUTH_SESSION_HOURS`, `AUTH_ADMIN_ROLE`, `AUTH_COOKIE_SECURE` | authentication (§11) |
+| `AUTH_NONE_ALLOW_NETWORK` | lets `AUTH_MODE=none` listen on a non-loopback address (a container's own network), warned at start |
+| `EVENT_SENDER_ID`, `EVENT_LEASE_SECONDS`, `EVENT_MAX_ATTEMPTS`, `EVENT_DISPATCH_INTERVAL_SECONDS`, `EVENT_WEBHOOK_<NAME>_URL` and `_SECRET` | business event delivery ([business-events.md](business-events.md)) |
 | `AUTH_BYPASS`, `AUTH_DEV_PASSWORD` | development only: refused unless `NODE_ENV=development` (or `test`) |
 | `MDE_RUNTIME_PATHS` (JSON) | set by the Workbench: where it keeps the data, seed and log files, and older entity and use case folders |
-| `MDE_PROJECT`, `WEB_PORT`, `BASE_PATH`, `SERVER_SOURCE` | the pages' side: which application, their own server, and whether they call the runtime or a backend |
+| `MDE_SERVE_PAGES`, `BASE_PATH` | whether the runtime serves the application's pages (`app/frontend/`), and where they live |
 
 The folders come from the project's `mde.json` (`specs`, `app`).
 
-Errors found at start stop it with a message: an unknown `MDE_PERSISTENCE`, `AUTH_MODE` or log level; `local` without an `AUTH_SECRET` of 32 characters; the bypass in production; a design that does not load; a database without the design's tables.
+Errors found at start stop it with a message: an unknown `MDE_PERSISTENCE`, `AUTH_MODE` or log level; `local` without an `AUTH_SECRET` of 32 characters; the bypass in production; `none` on a non-loopback `HOST` (unless `AUTH_NONE_ALLOW_NETWORK=1`); an `MDE_ADAPTERS` that is not a JSON object naming registered plugins; a design that does not load; a database without the design's tables.
 
 *Built:* `Config` (`src/app/Config.ts`) reads them once, at start, and checks them together; every component takes its settings from it. A setting the runtime does not know is the application's own: `app.config.get("PAYROLL_URL")`, `number(…)`, `flag(…)`.
 
@@ -832,7 +869,9 @@ Errors found at start stop it with a message: an unknown `MDE_PERSISTENCE`, `AUT
 
 *Built.* Two levels:
 
-**The runtime's own suites** (`packages/runtime/test`, `packages/auth/test`, `node --test`): the model loader, the rules and their refusals, the Features, the Entity Classes and the lifecycle order, transactions and their hooks, the stores, the seed, authorization, authentication on the runtime's server, the NestJS adapter in a real Nest application, logging, and the scenario runner itself.
+**CI** (`.github/workflows/architecture-ci.yml`) runs on every push to `main` and every pull request: `npm ci` (with the lockfile), Chromium for the browser scenarios, the build of every package, and every package's tests.
+
+**The runtime's own suites** (`packages/runtime/test`, `packages/auth/test`, `packages/help/test`, `node --test`), with architecture-boundary tests (`test/architecture-boundaries.test.js`: the store imports no engine code; a nested transaction keeps its caller; an override cannot skip the base lifecycle; adapters are chosen explicitly): the model loader, the rules and their refusals, the Features, the Entity Classes and the lifecycle order, transactions and their hooks, the stores, the seed, authorization, authentication on the runtime's server, the NestJS adapter in a real Nest application, logging, and the scenario runner itself.
 
 **An application's scenarios** (`src/testing/`, the `mdex-scenarios` command, run by the application's `mde:test`):
 - **Written in Gherkin**, in `app/tests/features/*.feature`, in the runtime's generic steps (`testing/steps.ts`): one phrase each, driven by the model, so they serve every entity of every application. `mdex-scenarios --steps` prints them. An application adds its own in `app/tests/steps.mjs`, tried first.
@@ -846,7 +885,7 @@ Errors found at start stop it with a message: an unknown `MDE_PERSISTENCE`, `AUT
 
 The Workbench (the `mde` tools) is a client of the runtime, like the application's pages:
 
-- **The application's own runtime.** For an application with a runtime address (`MDE_RUNTIME_URL` or `MDE_RUNTIME_PORT`), the Workbench forwards every request about records to it (`app-runtime.ts`) and answers with what it answers. When nothing answers there, it starts the runtime itself (`mde runtime <project>`, with `MDE_RUNTIME_PATHS`), and stops it when it stops; one the application started is used as it is. A runtime serving another application at that address is refused.
+- **The application's own runtime,** where the project's `.env` says, as the runtime and the pages have it: `MDE_RUNTIME_URL`, else `MDE_RUNTIME_PORT`, else 3092. The Workbench forwards every request about records to it (`app-runtime.ts`) and answers with what it answers. Its **Start** runs the application's `mde:start` with the project's `.env`, never with its own address as the runtime's (which once made an application's runtime take the Workbench's port). When nothing answers there, it starts the runtime itself (`mde runtime <project>`, with `MDE_RUNTIME_PATHS`), and stops it when it stops; one the application started is used as it is. A runtime serving another application at that address is refused.
 - **The bypass.** When the Workbench's user turns on "bypass authorization", the Workbench forwards the runtime's token (`.runtime-token`) instead of the page's `1`, so it works against a runtime with logins.
 - **Embedded.** The Workbench can also serve the runtime's routes in its own process (`createRoutes(ctx, designRoutes)`, with its own design routes first), for the design views; that engine has no users and serves in `AUTH_MODE=none`.
 - **It never runs the application's code itself** for records: the runtime process loads `app.ts`.
@@ -952,17 +991,23 @@ The runtime is one realization of the Method's application architecture; an appl
 
 1. **The runtime package is a dependency of the application:** `@ai-mde/runtime` (`file:` while local, published later), installed by `mde:install`. *(2026-10-17)* The packages are the repository's npm workspaces: the runtime depends on `@ai-mde/auth` by version, and the workspace links it while local. *(2026-10-19)*
 2. **Authentication** is `@ai-mde/auth`, framework-neutral: users linked to the records that are people (`user-account`), a login by email and password, signed sessions, a development bypass that skips only the password ([authentication.md](authentication.md)). *(2026-10-18; replaces the earlier decision for a `DemoAuthenticator` with a development password.)*
-3. **One process by default, configurable** *(decided, not built):* the application serves its built pages and the API on one port (`WEB_PORT`): no CORS, no `config.json` server. `MDE_SERVE_PAGES=false` turns the pages off, for pages hosted elsewhere; the API then listens on `MDE_RUNTIME_PORT` and allows `MDE_RUNTIME_ORIGINS`. In development, Vite serves the pages with hot reload and forwards `/api`.
+3. **One process, one port, in development and production; nothing built to start** *(2026-10-21, built)*: the runtime serves the application's API, its own routes and its pages (through Vite inside it in development) on `MDE_RUNTIME_PORT`; the pages call their own origin. The packages' exports name their source and the tools run from theirs: a build is for publishing and for a production bundle ([start-without-building.md](start-without-building.md)). `MDE_SERVE_PAGES=false` turns the pages off.
 4. **The design is the only source the runtime reads** *(2026-10-16):* its meaning is compiled from the requirements; duplication between them is accepted for now, and the checks prove they agree.
 5. **Custom operations are the Entity Class's,** generated by the AI, changing records only through `ctx.tx.run`; a missing method stops the model *(2026-10-18)*.
+6. **Architecture principles** ([architecture-review-principles.md](architecture-review-principles.md)): the core owns its ports; concrete adapters are chosen only at the composition root (the `Application`); mandatory guarantees (authorization, validation, the transaction) cannot be bypassed by an override or a plugin; one execution path for every caller. The findings against them, and their status, are in [architecture-review-findings.md](architecture-review-findings.md) *(2026-10-20)*.
+7. **No constant authorization bypass, and no-login mode on loopback only** *(2026-10-20)*: only the Workbench's per-start token bypasses; `AUTH_MODE=none` needs `AUTH_NONE_ALLOW_NETWORK=1` to listen elsewhere.
+8. **Adapters are chosen, never slipped in** *(2026-10-20)*: registering a plugin does not replace an existing provider; `selectPlugin` or `MDE_ADAPTERS` does.
+9. **Online help is the user guide** *(2026-10-20)*: one user documentation, read in the guide or beside the page, with the design's facts for the caller ([online-help.md](online-help.md)).
 
 ## 24. Proposed
 
-**Pages and API in one process** (decision 3).
+**List search** ([list-search.md](list-search.md)): a list's search box searching one field (`status:open`, `owner:"Ana Lima"`, `start:>=2026-01-01`), each qualifier a token, the sort in the same box (`sort:start-desc`), run over the whole entity on the server, on JSON and as SQL.
+
+**Publishing the packages** to npm, so the tools and an application depend on versions instead of a path to `mdex`.
 
 **Business events and notifications.** Designed in [business-events.md](business-events.md), after the Method's Business Event Recording: the design declares events (compiled from the requirements' Business Events: the subject, the operation or use case that produces them, a condition, the facts, a version); an `EventRecorder` records each that happens in the transaction's `beforeCommit`, from the transaction's data, into an append-only outbox in the application's store (the recorder knows nothing of consumers); after commit a `Dispatcher` delivers each subscription's undelivered occurrences, at least once, in order, with retries, a dead-letter state and replay. Notifications are one consumer (a person told by email; in development written to `app/logs/mail/`); the process engine, case work, webhooks and the application's own handlers are the others. A workflow is still what waits, branches or holds state.
 
-**Features not yet realized:** pagination and search (lists return everything today), single-primary, and a declarative custom operation (`set`/`create` in the design schema, which `EntityClass.custom` already carries out).
+**Features not yet realized:** pagination and search (lists return everything today; search is designed, above), single-primary, and a declarative custom operation (`set`/`create` in the design schema, which `EntityClass.custom` already carries out).
 
 **Locks:** the design's `locks` acquired by the PostgreSQL store (`SELECT … FOR UPDATE` on the named entities' rows), not only by an application's own code.
 
@@ -974,24 +1019,29 @@ The runtime is one realization of the Method's application architecture; an appl
 | Engine frame; base `EntityClass`; rules; refusals; labels; history | Built |
 | Custom operations as Entity Class methods | Built (2026-10-18) |
 | Features: audit, concurrency, soft delete, immutable, unique, user-account; the engine's own | Built |
-| Transactions, savepoints, the commit-time hooks for Entity Classes | Built |
+| Transactions, savepoints, the commit-time hooks; a nested transaction keeps its caller | Built (caller check 2026-10-20) |
 | JSON and PostgreSQL stores; the runtime's documents; the seed | Built |
-| Authentication, users, the bypass token | Built (2026-10-18); the HR application adopts it next |
-| Authorization of operations | Built |
+| Authentication, users, the bypass token; no constant bypass; no-login mode on loopback | Built (2026-10-18; hardened 2026-10-20) |
+| Authorization of operations; the `Authorizer` with the read restriction; own-records-only | Built (2026-10-19) |
 | Scenarios, browser scenarios, coverage | Built |
-| `Application`, the container, `Config`, `beforeTransaction`, `app.transaction` | Built (2026-10-19); HR-Prototypex adopts it through the Method (0.3.144) |
-| `Authorizer` with the read restriction; own-records-only | Built (2026-10-19) |
-| Pages and API in one process | Decided, not built |
-| Business events: catalog, recorder, outbox, subscriptions, dispatcher, handler and webhook consumers (`src/events/`), wired: the model's `events` and `subscriptions`, the engine's beforeCommit (`ctx.events.record` for code), the Application's `events` component, the `/events` routes | Built (2026-10-19, @ai-mde/runtime 0.6.0); the outbox in the store's documents (a dedicated PostgreSQL outbox, external events and replay next) |
-| Work items (case work, ad-hoc): the concepts `work-items` and `comments` contribute, bound by `provider` (`src/work/`): the target type, the hierarchy, typed assignments, links, comments, "my work" (`GET /work`) | Built (2026-10-19, @ai-mde/runtime 0.7.0); process mode and the agent runner next ([case-work.md](case-work.md)) |
-| Online help (`@ai-mde/help`): the user guide's section beside each page, with the design's facts for the caller (`/help/route?path=`); the same in a NestJS application (`HelpModule`) | Built (2026-10-20, @ai-mde/runtime 0.8.0) ([online-help.md](online-help.md)) |
+| `Application`, the container, `Config`, `beforeTransaction`, `app.transaction` | Built (2026-10-19) |
+| Composition: the entity factory, adapter plugins (`registerPlugin`, `selectPlugin`, `MDE_ADAPTERS`), disposal in reverse order, clean-up after a failed start, the application's own log | Built (2026-10-20, 0.8) |
+| Neutral error contracts (`src/contracts/`); architecture-boundary tests | Built (2026-10-20) |
+| Business events: catalog, recorder, outbox, subscriptions, dispatcher, handler and webhook consumers; outbox and consumers replaceable | Built (0.6; replaceable 0.8); a dedicated PostgreSQL outbox, external events and replay next |
+| Work items (case work, ad-hoc) | Built (0.7); process mode and the agent runner next ([case-work.md](case-work.md)) |
+| Online help (`@ai-mde/help`), on the runtime and in NestJS | Built (0.8); HR-Prototypex has its guide and panel |
+| `ProcessEngine` port | Port only (2026-10-20); no BPMN adapter |
+| CI: install, build, and every package's tests on each push to `main` | Built (2026-10-20), passing |
+| One process, one port; nothing built to start (the runtime serves the pages; the packages and the tools run from source) | Built (2026-10-21, 0.9.0) |
+| List search | Designed ([list-search.md](list-search.md)) |
 | Notifications, process and case consumers | Proposed, designed ([business-events.md](business-events.md)) |
-| Pagination, search, single-primary, locks, declarative custom operations | Proposed |
+| Pagination, single-primary, locks, declarative custom operations; publishing to npm | Proposed |
 
 **Order of work:**
-1. ~~`Application`, the container and `Config`~~ (built); HR-Prototypex's `app.ts` extending it, and its `mde:start` running it, by the application agent.
-2. ~~The `Authorizer` and the read restriction; `own-records-only`~~ (built).
-3. Pagination and search.
-4. Business events: the design's `events`, the recorder and the outbox, then subscriptions and the dispatcher, then notifications ([business-events.md](business-events.md)).
-5. Pages and API in one process.
-6. The Method text for each, as it is built.
+1. ~~`Application`, the container and `Config`~~; ~~the `Authorizer` and own-records-only~~; ~~business events~~; ~~work items, ad-hoc~~; ~~online help~~ (built).
+2. ~~One process, one port; nothing built to start~~ (built).
+3. List search, then pagination.
+4. Notifications, as a consumer of business events.
+5. Publishing the packages to npm.
+6. Process mode: a BPMN adapter behind the `ProcessEngine` port.
+7. The Method text for each, as it is built.

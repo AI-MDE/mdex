@@ -15,8 +15,17 @@ class Cron  extends ServerComponent implements ICron {
 
 	private timersStarted = false;
 	private checkingTimers = false;
-    private readonly scheduledItems = new Set<string>();
-    private readonly scheduledProcesses = new Set<string>();
+    private readonly scheduledItems = new Map<string, ReturnType<typeof setTimeout>>();
+    private readonly scheduledProcesses = new Map<string, ReturnType<typeof setTimeout>>();
+    private stopped = false;
+    stop(): void {
+        this.stopped = true;
+        this.timersStarted = false;
+        for (const timer of this.scheduledItems.values()) clearTimeout(timer);
+        for (const timer of this.scheduledProcesses.values()) clearTimeout(timer);
+        this.scheduledItems.clear();
+        this.scheduledProcesses.clear();
+    }
 	private static timersFired = 0;
 
 	static timerScheduled(timeDue) {
@@ -33,6 +42,7 @@ class Cron  extends ServerComponent implements ICron {
 		this.startTimers();
     }
 	async startTimers() {
+        this.stopped = false;
 
 		if (this.timersStarted)
 			return;
@@ -108,15 +118,15 @@ class Cron  extends ServerComponent implements ICron {
 		const delay = Cron.timeDue(entry.expression,entry.referenceDateTime);
 		if (delay !== null && Number.isFinite(delay)) {
             const key = String(entry.modelName) + ':' + String(entry.elementId);
-            if (this.scheduledProcesses.has(key)) return;
-            this.scheduledProcesses.add(key);
+            if (this.scheduledProcesses.has(key) || this.stopped) return;
+            
 
 			const scheduleAt = new Date(delay * 1000 + new Date().getTime());
 			console.log("scheduling process " + entry.modelName + " delayed by " + delay + " seconds, scheduled at: " + scheduleAt );
 			if (delay < 0)
-				setTimeout(async () => { this.scheduledProcesses.delete(key); await this.processTimerExpired(entry); }, 100);
+				this.scheduledProcesses.set(key, setTimeout(() => { this.scheduledProcesses.delete(key); if (!this.stopped) void this.processTimerExpired(entry).catch(error => this.logger.error(error)); }, 100));
 			else 
-				setTimeout(async () => { this.scheduledProcesses.delete(key); await this.processTimerExpired.call({ entry, cron: this }); }, delay * 1000);
+				this.scheduledProcesses.set(key, setTimeout(() => { this.scheduledProcesses.delete(key); if (!this.stopped) void this.processTimerExpired(entry).catch(error => this.logger.error(error)); }, delay * 1000));
 
         }
 	}
@@ -127,9 +137,9 @@ class Cron  extends ServerComponent implements ICron {
 		delay = entry.timeDue - now;
 		if (delay < 0) delay = .1;
 		const key = String(entry.id);
-        if (this.scheduledItems.has(key)) return;
-        this.scheduledItems.add(key);
-        setTimeout(async () => { this.scheduledItems.delete(key); await this.itemTimerExpired(entry); }, delay);
+        if (this.scheduledItems.has(key) || this.stopped) return;
+        
+        this.scheduledItems.set(key, setTimeout(() => { this.scheduledItems.delete(key); if (!this.stopped) void this.itemTimerExpired(entry).catch(error => this.logger.error(error)); }, delay));
 	}
 
 	static checkCron(expression,referenceDateTime) {

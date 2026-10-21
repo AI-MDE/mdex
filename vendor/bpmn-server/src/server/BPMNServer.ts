@@ -87,6 +87,13 @@ class BPMNServer implements IBPMNServer {
 	onLifecycle(listener: ILifecycleListener): () => void {
 		return this.listener.subscribe(listener);
 	}
+	/** Release server-owned timers and cached executions. */
+	async shutdown(): Promise<void> {
+		this.cron.stop();
+		await this.cache.shutdown();
+		this.listener.removeAllListeners();
+		if (BPMNServer.legacyInstance === this) BPMNServer.legacyInstance = undefined;
+	}
 	status() {
 		return {
 			version: BPMNServer.getVersion(),

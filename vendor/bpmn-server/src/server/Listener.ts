@@ -1,13 +1,24 @@
 import { EventEmitter } from "events";
 import { IExecution } from "../interfaces/index.js";
+import type { ILifecycleListener } from "../interfaces/lifecycle.js";
 
 class Listener extends EventEmitter {
+    private readonly lifecycleListeners = new Set<ILifecycleListener>();
+
+    subscribe(listener: ILifecycleListener): () => void {
+        this.lifecycleListeners.add(listener);
+        return () => { this.lifecycleListeners.delete(listener); };
+    }
+
 
     async doEvent(event,execution,item=null ,eventDetails={}) {
         execution.item = item;
         await this.delegateEvent(event, execution,eventDetails);        
         await this.emitAsync(event, { event, context: execution, eventDetails });
         await this.emitAsync('all', { event, context: execution, eventDetails });
+        for (const listener of this.lifecycleListeners) {
+            await listener.onEvent({ type: event, context: execution, details: eventDetails });
+        }
     }
     /** Node EventEmitter.emit is synchronous and does not await async listeners. */
     private async emitAsync(name: string, payload: unknown): Promise<void> {

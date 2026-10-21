@@ -1,11 +1,12 @@
 import {roles} from '../../shared/model';
-import type {PageHelp} from '@ai-mde/help';
+import type {PageHelp} from '@ai-mde/help/react';
 // HR-Prototype's one data-access module (method/features/prototyping/data-source-switch.md): every
-// page reads and writes through it, and it alone knows the MDE runtime, which holds the records. Where
-// the runtime is comes from `config.json`, which the pages' server builds from the project-root .env.
+// page reads and writes through it, and it alone knows the MDE runtime, which holds the records. The
+// runtime serves these pages too, on its one port (mdex docs/start-without-building.md), so it is
+// this page's own origin: nothing to look up, and no cross-origin requests.
 //
 // It maps:
-//   paths       /api/<Entity>[/<id>], for the project named by `folder`
+//   paths       /api/<Entity>[/<id>], on this origin
 //   the role    sent as the x-role header; the grants are read from the runtime's Authorization
 //   field names the runtime's are the design's (assigns, belongsTo); the pages' are each field's
 //               column in camelCase (employee_id: employeeId), as the backend's are
@@ -14,8 +15,8 @@ export type Grants = Record<string, Record<string, string[]>>;
 export type Session = { role: string; grants: Grants };
 type Config = { source: 'runtime'; runtime: string; project: string };
 
-let settings: Promise<Config> | undefined;
-const config = () => settings ??= fetch(import.meta.env.BASE_URL + 'config.json').then((r) => r.json());
+// The runtime is this page's own origin.
+const config = async (): Promise<Config> => ({ source: 'runtime', runtime: location.origin, project: '' });
 
 async function answer(r: Response) {
   const data = r.status === 204 ? {} : await r.json();
@@ -29,7 +30,6 @@ const camel = (s: string) => s.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpp
 let runtimeModel: Promise<Record<string, any>> | undefined;
 function runtime(c: { runtime: string; project: string }, path: string, method = 'GET', body?: unknown) {
   const url = new URL(c.runtime.replace(/\/$/, '') + path);
-  url.searchParams.set('folder', c.project);
   const role = sessionStorage.getItem(ROLE) || '';
   return fetch(url, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(role ? { 'x-role': role, 'x-actor': (roles[role] || role) + ' (demo)' } : {}) }, body: body ? JSON.stringify(body) : undefined }).then(answer);
 }
@@ -70,16 +70,12 @@ export async function chooseRole(role: string): Promise<Session> {
 
 /**
  * The online help of the page at `path` (@ai-mde/help, served by the runtime): the user guide's
- * section for it and what the design says of it for this role; null when there is none. The guide's
- * images are the runtime's (`/help/files/…`), so they are given its address.
+ * section for it and what the design says of it for this role; null when there is none.
  */
 export async function helpFor(path: string): Promise<PageHelp | null> {
   const c = await config();
-  try {
-    const help: PageHelp = await runtime(c, '/help/route?path=' + encodeURIComponent(path));
-    const files = c.runtime.replace(/\/$/, '') + '/help/files/';
-    return help.guide ? { ...help, guide: { ...help.guide, html: help.guide.html.replace(/(src|href)="\/help\/files\//g, `$1="${files}`) } } : help;
-  } catch { return null; }
+  try { return await runtime(c, '/help/route?path=' + encodeURIComponent(path)); }
+  catch { return null; }
 }
 
 /** An entity's records the role may read. */

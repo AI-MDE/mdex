@@ -6,8 +6,14 @@ class Listener extends EventEmitter {
     async doEvent(event,execution,item=null ,eventDetails={}) {
         execution.item = item;
         await this.delegateEvent(event, execution,eventDetails);        
-        await this.emit(event, { event, context: execution,eventDetails });
-        await this.emit('all', { event, context: execution,eventDetails });
+        await this.emitAsync(event, { event, context: execution, eventDetails });
+        await this.emitAsync('all', { event, context: execution, eventDetails });
+    }
+    /** Node EventEmitter.emit is synchronous and does not await async listeners. */
+    private async emitAsync(name: string, payload: unknown): Promise<void> {
+        for (const listener of this.listeners(name)) {
+            await (listener as (value: unknown) => unknown)(payload);
+        }
     }
     async delegateEvent(event, execution: IExecution,eventDetails) {
 

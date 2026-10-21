@@ -28,17 +28,7 @@ import { EventEmitter } from 'eventemitter3';
 	restored in release 2.2.11
  */
 
- process.on('uncaughtException', function (err) {
-	console.log('***************BPMNServer UNCAUGHT ERROR***********');
-	try {
-		BPMNServer.getInstance().error = err;
-		BPMNServer.getInstance().logger.reportError(err);
-	}
-	catch (exc) {
-		console.log(err);
-    }
-	return;
-}); 
+/** Host application owns process-wide error handling. */
 
 class BPMNServer implements IBPMNServer {
 

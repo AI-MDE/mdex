@@ -53,16 +53,16 @@ class InstanceLocker {
 
         const query={"id":id};
 
-        return await this.dataStore.db.remove(this.dataStore.dbConfiguration.db, "wf_locks", query );
+        return await this.dataStore.db.remove(this.dataStore.dbConfiguration.db, COLLECTION, query );
     }    
     async delete(query) {
 
-        return await this.dataStore.db.remove(this.dataStore.dbConfiguration.db, "wf_locks", query);
+        return await this.dataStore.db.remove(this.dataStore.dbConfiguration.db, COLLECTION, query);
     }    
 
     async list() {
 
-       var records = await this.dataStore.db.find(this.dataStore.dbConfiguration.db, "wf_locks" , {}, {});
+       var records = await this.dataStore.db.find(this.dataStore.dbConfiguration.db, COLLECTION , {}, {});
         return records;
     }
 

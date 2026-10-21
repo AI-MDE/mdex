@@ -95,22 +95,15 @@ class Cron  extends ServerComponent implements ICron {
 		//this.logger.log("... all timers are done.");
 	}
 
-	private async itemTimerExpired() {
-		const entry: any = this as any;
-			await entry.cron.engine.invoke({ "items.id": entry.id }, null); 
-	}
-	private async processTimerExpired() {
-		const params: any = this as any;
-		const event = params.entry;
-		const cron = params.cron;
-
-		await cron.definitions.updateTimer(event.modelName);
-
-		event.referenceDateTime = new Date().getTime();
-		cron.scheduleProcess(event);
-
-		await cron.engine.start(event.modelName, null, null, event.elementId);
-	}
+	private async itemTimerExpired(entry: any) {
+        await this.engine.invoke({ 'items.id': entry.id }, null);
+    }
+	private async processTimerExpired(event: any) {
+        await this.definitions.updateTimer(event.modelName);
+        event.referenceDateTime = new Date().getTime();
+        this.scheduleProcess(event);
+        await this.engine.start(event.modelName, null, null, event.elementId);
+    }
 	private scheduleProcess( entry) {
 		const delay = Cron.timeDue(entry.expression,entry.referenceDateTime);
 		if (delay !== null && Number.isFinite(delay)) {
@@ -121,7 +114,7 @@ class Cron  extends ServerComponent implements ICron {
 			const scheduleAt = new Date(delay * 1000 + new Date().getTime());
 			console.log("scheduling process " + entry.modelName + " delayed by " + delay + " seconds, scheduled at: " + scheduleAt );
 			if (delay < 0)
-				setTimeout(async () => { this.scheduledProcesses.delete(key); await this.processTimerExpired.call({ entry, cron: this }); }, 100);
+				setTimeout(async () => { this.scheduledProcesses.delete(key); await this.processTimerExpired(entry); }, 100);
 			else 
 				setTimeout(async () => { this.scheduledProcesses.delete(key); await this.processTimerExpired.call({ entry, cron: this }); }, delay * 1000);
 
@@ -136,8 +129,7 @@ class Cron  extends ServerComponent implements ICron {
 		const key = String(entry.id);
         if (this.scheduledItems.has(key)) return;
         this.scheduledItems.add(key);
-        entry.cron = this;
-        setTimeout(async () => { this.scheduledItems.delete(key); await this.itemTimerExpired.call(entry); }, delay);
+        setTimeout(async () => { this.scheduledItems.delete(key); await this.itemTimerExpired(entry); }, delay);
 	}
 
 	static checkCron(expression,referenceDateTime) {

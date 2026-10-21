@@ -39,7 +39,7 @@ class Cron  extends ServerComponent implements ICron {
 		return;
 	}
 	async start() {
-		this.startTimers();
+		await this.startTimers();
     }
 	async startTimers() {
         this.stopped = false;
@@ -53,7 +53,7 @@ class Cron  extends ServerComponent implements ICron {
 		}
 		catch(exc)
 		{
-			console.log(exc);
+			this.logger.error(exc);
 		}
 
 //		this.logger.log("Start timers");
@@ -122,7 +122,7 @@ class Cron  extends ServerComponent implements ICron {
             
 
 			const scheduleAt = new Date(delay * 1000 + new Date().getTime());
-			console.log("scheduling process " + entry.modelName + " delayed by " + delay + " seconds, scheduled at: " + scheduleAt );
+			this.logger.log('scheduling process ' + entry.modelName + ' at ' + scheduleAt);
 			if (delay < 0)
 				this.scheduledProcesses.set(key, setTimeout(() => { this.scheduledProcesses.delete(key); if (!this.stopped) void this.processTimerExpired(entry).catch(error => this.logger.error(error)); }, 100));
 			else 

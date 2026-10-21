@@ -28,6 +28,9 @@ import type { ILifecycleListener } from '../interfaces/lifecycle.js';
 /** Process-wide error handling belongs to the host. */
 
 class BPMNServer implements IBPMNServer {
+    /** Legacy static access retained for existing consumers; new integrations use instances. */
+    private static legacyInstance: BPMNServer | undefined;
+
 
 	engine: Engine;
 	listener: Listener;
@@ -70,6 +73,7 @@ class BPMNServer implements IBPMNServer {
 		//this.iam = new IAM(this);
 		console.log("bpmn-server version " + BPMNServer.getVersion());
 
+		BPMNServer.legacyInstance = this;
 		this.appDelegate.startUp(options);
 
 		if (options['cron'] == false) {
@@ -92,6 +96,13 @@ class BPMNServer implements IBPMNServer {
 			memoryUsage: process.memoryUsage(),
 		};
 	}
+	/** @deprecated Prefer the instance returned by the constructor. */
+	static getInstance(): BPMNServer {
+		if (!BPMNServer.legacyInstance) throw new Error('BPMN Server not initialized');
+		return BPMNServer.legacyInstance;
+	}
+	/** @deprecated Prefer server.engine. */
+	static get engine(): Engine { return BPMNServer.getInstance().engine; }
 	static getVersion() {
 		if (typeof __dirname === 'undefined') return 'unknown';
 		const configPath = __dirname+'/../../package.json';

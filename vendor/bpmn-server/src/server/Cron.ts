@@ -13,8 +13,8 @@ const toSeconds = duration.toSeconds;
 
 class Cron  extends ServerComponent implements ICron {
 
-	private static timersStarted = false;
-	private static checkingTimers = false;
+	private timersStarted = false;
+	private checkingTimers = false;
 	private static timersFired = 0;
 
 	static timerScheduled(timeDue) {
@@ -32,9 +32,9 @@ class Cron  extends ServerComponent implements ICron {
     }
 	async startTimers() {
 
-		if (Cron.timersStarted)
+		if (this.timersStarted)
 			return;
-		Cron.timersStarted = true;
+		this.timersStarted = true;
 
 		try {
 			await this.definitions.rebuild();

@@ -20,7 +20,7 @@ class NoCacheManager extends ServerComponent implements ICacheManager {
 }
 
 class CacheManager extends ServerComponent implements ICacheManager {
-	static liveInstances = new Map();
+	private readonly liveInstances = new Map<string, IExecution>();
 
 	constructor(server)  {
 		super(server);
@@ -36,7 +36,7 @@ class CacheManager extends ServerComponent implements ICacheManager {
 
 	list() {
 		const items = [];
-		CacheManager.liveInstances.forEach(item => { items.push(item); });
+		this.liveInstances.forEach(item => { items.push(item); });
 		return items;
 
 	}
@@ -44,22 +44,22 @@ class CacheManager extends ServerComponent implements ICacheManager {
 	**/
 	getInstance(instanceId) {
 
-		const instance = CacheManager.liveInstances.get(instanceId);
+		const instance = this.liveInstances.get(instanceId);
 		return instance;
 	}
 
 	add(execution:IExecution) {
 
-		CacheManager.liveInstances.set(execution.id, execution);
+		this.liveInstances.set(execution.id, execution);
 	}
 	remove(instanceId) {
-		CacheManager.liveInstances.delete(instanceId);
+		this.liveInstances.delete(instanceId);
 	}
 	//	shutsdown all instances that are still live
 	async shutdown() {
 
 		this.logger.log("Shutdown..");
-		const instances = CacheManager.liveInstances;
+		const instances = this.liveInstances;
 		let i = 0;
 		const list = [];
 		instances.forEach(item => { list.push(item); });

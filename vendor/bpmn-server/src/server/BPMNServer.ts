@@ -80,7 +80,7 @@ class BPMNServer implements IBPMNServer {
 			return;
 		}
 		else {
-			this.cron.start();
+			void this.cron.start().catch(error => this.logger.error(error));
 		}
 	}
 	/** Subscribe without coupling the engine to application implementations. */
@@ -92,6 +92,7 @@ class BPMNServer implements IBPMNServer {
 		this.cron.stop();
 		await this.cache.shutdown();
 		this.listener.removeAllListeners();
+		this.listener.clearSubscriptions();
 		if (BPMNServer.legacyInstance === this) BPMNServer.legacyInstance = undefined;
 	}
 	status() {

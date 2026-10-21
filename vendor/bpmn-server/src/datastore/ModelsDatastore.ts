@@ -2,7 +2,7 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 
 import { Definition } from "../elements/index.js";
-import { BPMNServer } from "../server/index.js";
+import type { IBPMNServer } from '../interfaces/server.js';
 import {ModelsDatastoreDB} from "./ModelsDatastoreDB.js";
 
 import { IModelsDatastore } from "../interfaces/index.js";
@@ -10,7 +10,7 @@ import { IModelsDatastore } from "../interfaces/index.js";
 
 class ModelsDatastore extends ModelsDatastoreDB implements IModelsDatastore {
 
-    constructor(server: BPMNServer) {
+    constructor(server: IBPMNServer) {
         super(server);
         
     }

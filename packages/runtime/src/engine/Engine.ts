@@ -18,7 +18,7 @@ import { GrantAuthorizer } from "./GrantAuthorizer.ts";
 import type { TransactionObserver } from "./TransactionObserver.ts";
 import type { BusinessEventSink } from "./BusinessEventSink.ts";
 import type { Store, StoredRecord } from "../store/Store.ts";
-import { logLine, currentCorrelationId } from "../services/logging.js";
+import { currentCorrelationId } from "../services/logging.js";
 import { Logger } from "../services/Logger.ts";
 import { RuleBook } from "./RuleBook.ts";
 import { Context } from "../entity/Context.ts";
@@ -89,7 +89,7 @@ export class Engine implements EntityHost {
     this.observer = observer;
     this.events = events;
     this.linksUsers = linksUsers ?? ((principal) => principal.id === SYSTEM.principal!.id);
-    this.#rules = new RuleBook({ entities, readAll: (n) => this.readAll(n), find: (n, w) => this.readWhere(n, w), callRule: (n, m, r, c) => this.callRule(n, m, r, c) });
+    this.#rules = new RuleBook({ entities, readAll: (n) => this.readAll(n), find: (n, w) => this.readWhere(n, w), callRule: (n, m, r, c) => this.callRule(n, m, r, c), log: this.log });
     this.#classes = entityFactory.create(this, entities, features);
     ContributedClasses.install(this);
   }
@@ -133,7 +133,7 @@ export class Engine implements EntityHost {
 
   async write(e: EntityDefinition, record: Rec, ctx: Context, action = "update") {
     const id = String(record[keyOf(e)]);
-    logLine("engine", `${action} ${e.name} ${id} by ${ctx.principal.id}${ctx.principal.roles.length ? ` (${ctx.principal.roles.join(",")})` : ""}`, "debug");
+    this.log.debug(`${action} ${e.name} ${id} by ${ctx.principal.id}${ctx.principal.roles.length ? ` (${ctx.principal.roles.join(",")})` : ""}`);
     await this.store.put(e.name, id, record, ctx.expected ? { expect: ctx.expected } : undefined);
     await this.#recordHistory(e, id, action, record, ctx);
     ctx.tx.operations.push(new TransactionOperation({ entity: e.name, operation: ctx.operation, action: action as OperationAction, id, record, current: ctx.current, input: ctx.input }));
@@ -142,7 +142,7 @@ export class Engine implements EntityHost {
   async removeRecord(e: EntityDefinition, current: Rec, ctx: Context) {
     const id = String(current[keyOf(e)]);
     await this.#recordHistory(e, id, "delete", current, ctx);
-    logLine("engine", `remove ${e.name} ${id} by ${ctx.principal.id}${ctx.principal.roles.length ? ` (${ctx.principal.roles.join(",")})` : ""}`, "debug");
+    this.log.debug(`remove ${e.name} ${id} by ${ctx.principal.id}${ctx.principal.roles.length ? ` (${ctx.principal.roles.join(",")})` : ""}`);
     await this.store.remove(e.name, id);
     ctx.tx.operations.push(new TransactionOperation({ entity: e.name, operation: ctx.operation, action: "delete", id, record: current, current, input: ctx.input }));
   }
@@ -340,7 +340,7 @@ export class Engine implements EntityHost {
     if (!operation) throw invalid(`Unknown operation: ${name}.${operationName}`);
     const data = (args.data as Rec) ?? args;
     const entityClass = this.entityClass(name);
-    logLine("engine", `run ${name}.${operationName}${args.id ? ` id=${args.id}` : ""}`, "debug");
+    this.log.debug(`run ${name}.${operationName}${args.id ? ` id=${args.id}` : ""}`);
     return this.transaction(caller, async (tx) => {
       const ctx = (current?: Rec, operationLabel = operationName, input: Rec = data) => this.#context(tx, name, operationLabel, input, current);
       switch (operation.action) {

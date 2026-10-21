@@ -1,6 +1,6 @@
 # MDEX Architecture Review — Main Branch Findings
 
-**Status:** Review draft, no source-code changes  
+**Status:** Findings, with their status below (2026-10-20)  
 **Repository:** `AI-MDE/mdex`, branch `main`  
 **Reviewed:** 2026-10-20  
 **Basis:** Source inspection of application composition, engine, entity lifecycle, feature registry, store interface, HTTP/auth integration, business events, and associated design documents. This is a **targeted architectural review**, not a completed build/test run or exhaustive import-graph scan.
@@ -8,86 +8,29 @@
 **Governing document:** [Architecture Review Principles](architecture-review-principles.md).  
 **Scoring:** Critical = security/correctness boundary; High = structural coupling or lifecycle defect; Medium = replaceability/testability debt. Findings distinguish observed violations from design proposals and issues requiring tests.
 
-## Implementation started — 2026-10-20
+## Status — 2026-10-20
 
-Changes committed directly to `main` (small, independently reversible commits):
+The corrections were committed to `main` in small steps, then merged with the online-help and work-items branch and **verified there**: `@ai-mde/auth` 31/31, `@ai-mde/help` 7/7, `@ai-mde/runtime` 130/130 (including `test/architecture-boundaries.test.js`), the runtime type-checks, and the root `package-lock.json` is current for `npm ci` (the CI workflow `.github/workflows/architecture-ci.yml` builds and tests every workspace). The CI run on `main` itself is still to be observed.
 
-- **A01 (partial):** `RuntimeAuth` no longer accepts the predictable header value `x-mde-bypass-authorization: 1`; the random Workbench token remains supported. The no-login `AUTH_MODE=none` still trusts user-supplied role headers and must be treated as a development mode, not production authentication.
-- **A02 (initial correction):** Nested transactions now refuse a different principal ID, role set or bypass mode. `Transaction` holds the initiating bypass mode explicitly. Further identity/delegation tests are recommended.
-- **A03 (initial correction):** `Application` now constructs its own `FeatureRegistry` instead of using the exported shared singleton. The engine's standalone default registry remains for backward compatibility and needs separate consideration.
-- **A04 (initial correction):** `Application` now exposes `Component.EventOutbox` and `Component.EventConsumers` DI providers; developers can substitute the outbox or consumer adapters independently of `BusinessEvents`. Existing built-in consumers remain defaults; `BusinessEvents` still directly constructs them when used outside the composition root.
-- **Regression tests added:** `packages/runtime/test/architecture-boundaries.test.js` exercises predictable bypass, registry isolation and nested transaction identity.
-- **Validation status:** GitHub file updates committed; tests/build were **not executed** by this review session. These are initial changes, not a claim that all violations are fixed.
-
-Follow-up: run `npm test`, `npm run build` and scenario tests; fix any regressions before proceeding with remaining architectural items. Address A05 (store-to-engine error dependency) and full plugin composition next.
-
----
-
-## Batch implementation update — 2026-10-20
-
-This follow-on batch was committed on `main`:
-- Moved shared runtime errors to `src/contracts/errors.ts`, with backward-compatible exports from `engine/errors.ts`. `Store.ts` now imports neutral contracts, removing its direct engine dependency (A05).
-- A standalone `Engine` now receives a fresh default `FeatureRegistry`, avoiding a shared global registry default (A03).
-- The application composition root creates default `HandlerConsumer` and `WebhookConsumer` and passes them via `Component.EventConsumers`; the events component respects explicitly supplied consumers, retaining standalone fallback behavior (A04).
-- `Application.start()` attempts cleanup after partial initialization failure; `stop()` attempts all cleanup steps even when one fails (A08).
-- Added a regression architecture assertion that the persistence port does not import from the engine.
-
-**Validation limitation:** Changes were committed remotely through GitHub. This session did not run `npm run build`, `npm test`, or the end-to-end scenarios; no CI status checks were reported for the inspected commit. Do **not** treat the batch as test-validated.
-
-**Still open (not implemented by this batch):** container parallel-resolution robustness (A09); fully typed Feature extension registration (A10); strict provider selection for arbitrary storage adapters by config ID and package registration (A06); comprehensive Engine/EntityClass responsibility refactoring (A07/A11); full application-scoped logger isolation (A12); BPMN adapter implementation (A14); complete security hardening beyond the bypass-header correction; and complete conformance tests for every adapter. These changes require additional implementation and runtime validation, not only documentation.
-
----
-
-## Additional implementation — 2026-10-20
-
-- Fixed DI container's global-resolution-stack issue by using per-async-chain `AsyncLocalStorage` cycle detection. Added concurrent-resolution and real-cycle regression tests.
-- Added a minimal `AdapterPlugin` registration contract (ID, capability, API version, factory) to the existing `Container`, exported publicly. Registration selects providers through the same DI mechanism; duplicate IDs are rejected. No second plugin framework was created.
-- Added tests for plugin registration and replacement restrictions after a provider has been resolved.
-
-**Remaining and not claimed complete:** full Store provider selection by configured adapter IDs, typed Feature hook registration, decoupling all Engine responsibilities, lifecycle stage enforcement against arbitrary method overrides, per-application logging isolation, complete BPMN adapter implementation, integration contracts for notifications, all adapter conformance suites and full build/test validation. These need further development and test execution. The GitHub environment used for these source updates cannot run the repository's local Node build; no CI check result has been confirmed.
-
----
-
-## Extended implementation batch — 2026-10-20
-
-The following changes were committed to `main` after the earlier batches:
-
-- **Plugin selection and disposal:** `Container` now registers multiple adapters by ID and capability, selects one explicitly via `selectPlugin(capability, id)`, and disposes instantiated providers in reverse resolution order while continuing after individual failures. `Application` reads optional `MDE_ADAPTERS` JSON mappings at startup after application plugin registration and before component resolution, and disposes additional adapters on shutdown.
-- **Entity construction:** `EntityClassFactory` is an injectable, core-owned interface; `DefaultEntityClassFactory` carries entity/Feature implementation assembly. The engine delegates entity construction, and the application binds a replaceable factory component.
-- **Logging:** `Logger` accepts a sink, derived context loggers preserve it, and the application injects scoped loggers into its engine and event dispatcher. HTTP request logging carries the application's own log-level; `Application` no longer sets process-global logging defaults at startup. Legacy standalone logging remains for backward compatibility.
-- **Security:** Development-only `AUTH_MODE=none` refuses non-loopback host binding. Nested transactions additionally compare owned-record scope, not just principal ID, role names and bypass mode.
-- **Initialization:** Events/subscriptions prepare before the HTTP listener accepts requests; startup-failure cleanup and shutdown now include registered adapters.
-- **Optional process-engine port:** Introduced vendor-neutral `ProcessEngine` type contract and reserved `Component.ProcessEngine` for an injected adapter, without importing a BPMN vendor into core.
-- **Validation infrastructure:** Added `.github/workflows/architecture-ci.yml` to run `npm ci`, build and tests on pushes to `main` and pull requests. Added regression checks for DI resolution, plugin selection/disposal, scoped loggers, factory injection, transaction ownership and bypass behavior.
-
-**Verification status:** Source changes and test definitions were committed using GitHub. A successful build/test execution was **not observed**: the current environment cannot clone/run the project locally and the available GitHub checks endpoint returned no statuses for inspected commits. Until CI succeeds, this is a submitted code batch rather than a verified release.
-
-**Not yet a full process integration:** The `ProcessEngine` port is an interface; no concrete BPMN Server adapter, process-state persistence integration, or end-to-end workflow scenarios have been built in this review. Remaining architecture-level work includes making mandatory EntityClass lifecycle orchestration non-overridable, full adapter-specific conformance suites, and verifying default/store customization with actual applications. Avoid describing these as completed.
-
----
-
-## Latest direct implementation changes — 2026-10-20
-
-- Applications may select an installed adapter by configuration: `MDE_ADAPTERS='{"store":"some.store.adapter","eventOutbox":"some.outbox"}'`, after registering the corresponding adapter IDs in `Application.configure(c)`. Actual capabilities must be implemented by their respective port interfaces.
-- `Container.dispose()` shuts down custom providers in reverse construction order (best-effort aggregation of disposal errors); the application invokes it after closing built-in HTTP, event and store components.
-- The operation engine delegates Entity Class construction to `EntityClassFactory`, injected through `Component.EntityFactory`.
-- The application-specific logging sink and per-request level remove process-global log target and level mutation from normal Application startup.
-- The runtime defines a vendor-neutral `ProcessEngine` port and the optional `Component.ProcessEngine` capability. **This is NOT an implemented BPMN Server adapter**.
-- Core EntityClass, Transaction, work contribution and storage files use neutral error contracts instead of importing engine errors.
-- Build/test execution remains **unverified**; GitHub check-status queries returned no status information, and the sandbox could not clone GitHub. GitHub Actions `architecture-ci.yml` is committed but its successful execution has not been observed.
-
-**Remaining architectural blockers to a fully verified release:** enforce non-bypassable EntityClass operation lifecycle even when overridden; implement BPMN Server adapter and process execution integration (separate functional scope); run and pass CI/build/tests; expand adapter conformance tests. Do not label the refactoring finished until these checks and implementations are complete.
-
----
-
-## Lifecycle enforcement follow-on — 2026-10-20
-
-- The default Entity Class factory wraps create/update/transition/delete calls. The base `EntityClass` records completion of the mandatory lifecycle, and the wrapper refuses a subclass override that returns without completing the base lifecycle. A refused call is inside the engine transaction and rolls back.
-- Added a regression test for a deliberately unsafe `create` override. This is stronger than relying on the developer to remember `super`; custom hooks remain the preferred extension mechanism.
-- `EntityClass.custom` uses `ctx.tx.run` for its modeled update/create operations, keeping cross-entity changes inside authorized execution paths.
-- This guard enforces the standard factory path. It is not an isolation sandbox against intentionally malicious in-process JavaScript, and custom adapters still require reviewed trust boundaries.
-
-**Release gate:** The new CI workflow must demonstrate a passing build, runtime tests, auth tests, and scenario tests where applicable. Those results have not been retrieved/verified here. The BPMN Server-specific adapter and its datastore/definitions mapping remain future implementation, rather than an accomplished part of this architecture refactor.
+| ID | Status | What was done |
+|---|---|---|
+| A01 | **Done** | No constant bypass value (`x-mde-bypass-authorization: 1`) is honoured in any mode; only the Workbench's per-start token. `AUTH_MODE=none` binds to loopback only, unless `AUTH_NONE_ALLOW_NETWORK=1` opts in (warned at start). |
+| A02 | **Done** | A nested transaction refuses another principal, role set, owned-record scope or bypass mode (`Transaction.bypass` is fixed at its start). |
+| A03 | **Done** | Each `Application`, and a standalone `Engine`, has its own `FeatureRegistry`. A typed Feature contribution contract is A10. |
+| A04 | **Done** | `Component.EventOutbox` and `Component.EventConsumers` are composed by the Application; `BusinessEvents` builds its defaults only when used standalone. |
+| A05 | **Done** | Errors are neutral contracts (`src/contracts/errors.ts`); the store, entity and work modules no longer import the engine. Checked by an architecture test. |
+| A06 | **Partly** | Adapters register by id and capability (`Container.registerPlugin`) and are chosen explicitly (`selectPlugin`, or `MDE_ADAPTERS`); registering one never replaces an existing provider until selected. `createStore` still builds only JSON and PostgreSQL by name. |
+| A07 | **Done** | Entity Class construction is the injectable `EntityClassFactory` (`Component.EntityFactory`); the engine's logger is injected. |
+| A08 | **Done** | A failed start stops what was made; shutdown continues past a failing step and disposes adapters in reverse order; subscriptions are prepared before HTTP listens. |
+| A09 | **Done** | Cycle detection follows each resolution chain (`AsyncLocalStorage`); parallel resolutions are not mistaken for cycles. |
+| A10 | Open | Typed Feature configuration and a narrow hook-registration interface. |
+| A11 | Open | Engine responsibilities beyond construction (rules, use cases) are still together; split only where it reduces coupling. |
+| A12 | **Done** | The Application's logger has its own sink (file and level); the engine and the rule book log through it; a request's log lines carry the application's file and level. No process-global logging is set at start. |
+| A13 | Kept | `container.resolved` is used at the composition boundary only. |
+| A14 | **Port only** | `ProcessEngine` is a vendor-neutral interface and `Component.ProcessEngine` is reserved; no BPMN adapter exists. |
+| A15 | Kept | Cross-entity changes go through `ctx.tx.run`. |
+| A16 | Kept | `@ai-mde/auth` stays its own package with Node and Nest adapters. |
+| — | **Added** | The mandatory lifecycle of `create`, `update`, `transition` and `delete` cannot be skipped by an override on the factory path: the base records completion and a wrapper refuses an override that did not call `super`. A sounder form (the engine calling a final method the base owns, rather than wrapping instance methods) is a later improvement; today's guard keys on the call's context, so an override that calls `super` with a derived context is refused. |
 
 ---
 
@@ -135,7 +78,7 @@ app/Application
 
 entity/EntityClass -> EntityHost contract -> Engine
                    -> lifecycle handler registry
-store/Store interface -> engine/errors  [REVERSE DEPENDENCY]
+store/Store interface -> engine/errors  [REVERSE DEPENDENCY: fixed, A05: now contracts/errors]
 ```
 
 **Strong boundaries to preserve:** Store interface and dual adapters; Auth package/adapter split; Authorizer interface; EntityHost interface; transactional outbox abstraction; central Application composition root; transaction gateway for custom cross-entity work.

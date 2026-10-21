@@ -30,13 +30,16 @@ export class Container {
     return this;
   }
 
-  /** Install an adapter once. Its provider may be replaced before resolution via provide(). */
+  /**
+   * Installs an adapter once. It provides its capability only when selected (`selectPlugin`, or
+   * MDE_ADAPTERS), or when nothing provides that capability yet: registering an alternative never
+   * silently replaces an existing provider, such as the built-in store.
+   */
   registerPlugin<T>(plugin: AdapterPlugin<T>): this {
     if (!plugin.id || !plugin.capability || plugin.apiVersion !== 1) throw new Error("Invalid adapter plugin contract");
     if (this.#plugins.has(plugin.id)) throw new Error(`Duplicate adapter plugin: ${plugin.id}`);
     this.#plugins.set(plugin.id, plugin as AdapterPlugin);
-    // The first provider is the default; other adapters stay registered until selected.
-    if (!this.#chosenPlugins.has(plugin.capability)) this.selectPlugin(plugin.capability, plugin.id);
+    if (!this.#chosenPlugins.has(plugin.capability) && !this.#providers.has(plugin.capability)) this.selectPlugin(plugin.capability, plugin.id);
     return this;
   }
 

@@ -140,9 +140,11 @@ export class Application implements TransactionObserver {
     const engine = await c.get<Engine>(Component.Engine);
     const store = await c.get<Store>(Component.Store);
     const auth = await c.get<Auth>(Component.Auth);
-    // No-login mode trusts role headers: never expose it on a network listener.
+    // No-login mode trusts role headers: never expose it on a network listener, unless the
+    // application says so deliberately (a prototype in a container, reached only through its host).
     if (!auth.settings.local && !["127.0.0.1", "::1", "[::1]", "localhost"].includes(config.host)) {
-      throw new Error("AUTH_MODE=none is development-only and must bind to loopback");
+      if (!config.flag("AUTH_NONE_ALLOW_NETWORK")) throw new Error(`AUTH_MODE=none is development-only and binds to loopback; HOST=${config.host} would let anyone on the network name any role. Use AUTH_MODE=local, or set AUTH_NONE_ALLOW_NETWORK=1 if this listener is reachable only by you (a container's own network)`);
+      this.log.warn(`AUTH_MODE=none on ${config.host} (AUTH_NONE_ALLOW_NETWORK=1): every caller names its own role; nothing here is authenticated`);
     }
     fs.mkdirSync(path.dirname(config.folders.logFile), { recursive: true });
     // In the engine's transactions, as the system, so the commit-time hooks run once, after the

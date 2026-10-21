@@ -83,6 +83,19 @@ test("selecting a registered adapter swaps a capability before it is constructed
   assert.throws(() => c.selectPlugin("store", "mail.api"), /No adapter/);
 });
 
+test("registering an adapter never replaces an existing provider until it is selected", async () => {
+  const { Container } = await import("../src/app/Container.ts");
+  const c = new Container();
+  c.provide("store", () => ({ kind: "built-in" }));
+  c.registerPlugin({ id: "store.other", capability: "store", apiVersion: 1, create: () => ({ kind: "other" }) });
+  assert.equal((await c.get("store")).kind, "built-in");
+  const d = new Container();
+  d.provide("store", () => ({ kind: "built-in" }));
+  d.registerPlugin({ id: "store.other", capability: "store", apiVersion: 1, create: () => ({ kind: "other" }) });
+  d.selectPlugin("store", "store.other");
+  assert.equal((await d.get("store")).kind, "other");
+});
+
 test("the operation engine delegates entity construction to an injectable factory", () => {
   let calls = 0;
   const factory = {

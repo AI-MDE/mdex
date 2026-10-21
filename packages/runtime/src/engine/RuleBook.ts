@@ -10,7 +10,6 @@
 import type { EntityDefinition, ModelField } from "../meta/model-types.ts";
 import { whenHolds, conditionHolds } from "../meta/conditions.ts";
 import { ruleBroken, RuntimeError } from "./errors.ts";
-import { logLine } from "../services/logging.js";
 import type { Context } from "../entity/Context.ts";
 import type { Rec } from "../entity/types.ts";
 import type { RuleHost } from "./RuleHost.ts";
@@ -89,7 +88,7 @@ export class RuleBook {
       const found = this.#rulesById().get(id);
       if (!found) throw new Error(`Unknown rule: ${where(e, id)}`);
       const reason = await this.#broken(id, found.owner, found.rule, record, e, ctx);
-      logLine("engine", `rule ${id} (${this.kindOf(found.rule)}) on ${e.name}.${ctx.operation}: ${reason ? "broken" : "holds"}`, "debug");
+      this.#host.log?.debug(`rule ${id} (${this.kindOf(found.rule)}) on ${e.name}.${ctx.operation}: ${reason ? "broken" : "holds"}`);
       if (reason) throw ruleBroken(id, reason, this.#refusalFor(e, ctx.operation, id, found.rule));
     }
   }
@@ -99,7 +98,7 @@ export class RuleBook {
     for (const [id, rule] of Object.entries(e.rules ?? {})) {
       if (!["constraint", "unique"].includes(this.kindOf(rule))) continue;
       const reason = await this.#broken(id, e, rule, record, e, ctx);
-      logLine("engine", `rule ${id} (${this.kindOf(rule)}) on ${e.name}.${ctx.operation}: ${reason ? "broken" : "holds"}`, "debug");
+      this.#host.log?.debug(`rule ${id} (${this.kindOf(rule)}) on ${e.name}.${ctx.operation}: ${reason ? "broken" : "holds"}`);
       if (reason) throw ruleBroken(id, reason, this.#refusalFor(e, ctx.operation, id, rule));
     }
   }

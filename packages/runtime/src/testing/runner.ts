@@ -173,7 +173,18 @@ export async function runScenarios(options: RunOptions) {
           if (!world!.ui) return null;
           fs.mkdirSync(shots, { recursive: true });
           const file = path.join(shots, `${String(++shot).padStart(2, "0")}-${slug(name)}.png`);
-          await world!.ui.page.screenshot({ path: file, fullPage: true }).catch(() => undefined);
+          // A When may have just started a navigation: the page settles first, and a screenshot taken
+          // mid-navigation is tried once more. One that still fails is said, never linked.
+          const page = world!.ui.page;
+          const take = async () => {
+            await page.waitForLoadState("load", { timeout: 10_000 }).catch(() => undefined);
+            await page.screenshot({ path: file, fullPage: true, timeout: 15_000 });
+          };
+          try { await take(); }
+          catch {
+            try { await page.waitForTimeout(500); await take(); }
+            catch (error) { console.warn(`[scenarios] no screenshot after "${name}": ${(error as Error).message}`); return null; }
+          }
           return path.relative(path.join(project, "evidence", "tests"), file).split(path.sep).join("/");
         };
         const board: string[] = [`## ${scenario.name}`, "", `${feature.uri}:${scenario.line} · ${scenario.tags.join(" ")}`, ""];

@@ -5,6 +5,8 @@ import type { ILifecycleListener } from "../interfaces/lifecycle.js";
 class Listener extends EventEmitter {
     private readonly lifecycleListeners = new Set<ILifecycleListener>();
 
+    clearSubscriptions(): void { this.lifecycleListeners.clear(); }
+
     subscribe(listener: ILifecycleListener): () => void {
         this.lifecycleListeners.add(listener);
         return () => { this.lifecycleListeners.delete(listener); };
@@ -16,7 +18,7 @@ class Listener extends EventEmitter {
         await this.delegateEvent(event, execution,eventDetails);        
         await this.emitAsync(event, { event, context: execution, eventDetails });
         await this.emitAsync('all', { event, context: execution, eventDetails });
-        for (const listener of this.lifecycleListeners) {
+        for (const listener of [...this.lifecycleListeners]) {
             await listener.onEvent({ type: event, context: execution, details: eventDetails });
         }
     }

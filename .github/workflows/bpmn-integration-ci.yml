@@ -1,0 +1,26 @@
+name: BPMN integration
+on:
+  push:
+    branches: [feature/process-engine-integration]
+  pull_request:
+    paths:
+      - 'vendor/bpmn-server/**'
+      - '.github/workflows/bpmn-integration-ci.yml'
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vendor/bpmn-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install
+      - run: npm run build
+      - run: node --test lifecycle-isolation.test.mjs
+      - run: npm test
+      - name: Standalone compatibility
+        working-directory: apps/bpmn-standalone
+        run: npm test

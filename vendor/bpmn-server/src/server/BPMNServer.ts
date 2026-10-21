@@ -71,7 +71,7 @@ class BPMNServer implements IBPMNServer {
 	
 		//this.acl = new ACL(this);
 		//this.iam = new IAM(this);
-		console.log("bpmn-server version " + BPMNServer.getVersion());
+		this.logger.log('bpmn-server version ' + BPMNServer.getVersion());
 
 		BPMNServer.legacyInstance = this;
 		this.appDelegate.startUp(options);
@@ -90,7 +90,7 @@ class BPMNServer implements IBPMNServer {
 	status() {
 		return {
 			version: BPMNServer.getVersion(),
-			cache: this.cache.list,
+			cache: this.cache.list(),
 			engineRunning: this.engine.runningCounter,
 			engineCalls: this.engine.callsCounter,
 			memoryUsage: process.memoryUsage(),

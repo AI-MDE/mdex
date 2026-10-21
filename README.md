@@ -20,6 +20,7 @@ The MDE runtime and the applications that run on it, in one repository.
 - [Process management](docs/Process_Management_Architecture.md): BPMN processes on work items, behind the runtime's `ProcessEngine` port.
 - [Online help](docs/online-help.md): the user guide beside each page.
 - [List search](docs/list-search.md): proposed: searching a list by field, with the sort in the same box.
+- [Roadmap](docs/roadmap.md): what is next: related records in one read, multi-record transactions, OpenAPI, list search, and, to consider, GraphQL beside REST.
 
 ## Work in it
 

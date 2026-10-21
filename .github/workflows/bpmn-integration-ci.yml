@@ -20,3 +20,7 @@ jobs:
       - run: npm install
       - run: npm run build
       - run: node --test lifecycle-isolation.test.mjs
+      - run: npm test
+      - name: Standalone compatibility
+        working-directory: apps/bpmn-standalone
+        run: npm test

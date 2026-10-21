@@ -8,6 +8,7 @@ import { IConfiguration, ILogger, IAppDelegate, IBPMNServer, IDataStore, ICacheM
 import { Engine } from './Engine.js';
 import { Cron } from './Cron.js';
 import { Listener } from './Listener.js';
+import type { ILifecycleListener } from '../interfaces/lifecycle.js';
 
 /**
  *	The main class of Server Layer
@@ -77,6 +78,10 @@ class BPMNServer implements IBPMNServer {
 		else {
 			this.cron.start();
 		}
+	}
+	/** Subscribe without coupling the engine to application implementations. */
+	onLifecycle(listener: ILifecycleListener): () => void {
+		return this.listener.subscribe(listener);
 	}
 	status() {
 		return {

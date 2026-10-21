@@ -3,7 +3,7 @@ const require = createRequire(import.meta.url);
 import { MongoDB } from './MongoDB.js';
 
 import { Definition } from "../elements/index.js";
-import { BPMNServer } from "../server/index.js";
+import type { IBPMNServer } from "../interfaces/server.js";
 
 import { ServerComponent } from "../server/ServerComponent.js";
 import { IBpmnModelData, IModelsDatastore, IEventData } from "../interfaces/index.js";
@@ -17,7 +17,7 @@ class ModelsDatastoreDB extends ServerComponent implements IModelsDatastore {
     dbConfiguration;
     db;
 
-    constructor(server: BPMNServer) {
+    constructor(server: IBPMNServer) {
         super(server);
 
         this.dbConfiguration = this.configuration.database.MongoDB;

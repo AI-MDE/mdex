@@ -1,5 +1,5 @@
 import { MongoDB } from './MongoDB.js';
-import { DataHandler } from '../engine/index.js';
+import { DataHandler } from '../engine/DataHandler.js';
 import { Execution } from '../engine/Execution.js';
 import { IDataStore,FindParams,FindResult, IBPMNServer, IInstanceData, IItemData } from '../interfaces/index.js';
 
@@ -8,7 +8,7 @@ import { ObjectId, Document, WithId } from 'mongodb';
 import { ServerComponent } from '../server/ServerComponent.js';
 
 
-import { InstanceLocker } from './index.js';
+import { InstanceLocker } from './InstanceLocker.js';
 
 import { QueryTranslator } from './QueryTranslator.js';
 import { Aggregate} from './Aggregate.js'

@@ -1,5 +1,6 @@
-import { Cron, CacheManager} from "./index.js";
-import { IEngine, IBPMNServer } from "../interfaces/index.js";
+import type { Cron } from "./Cron.js";
+import type { CacheManager } from "./CacheManager.js";
+import type { IEngine, IBPMNServer } from "../interfaces/server.js";
 
 
 /**

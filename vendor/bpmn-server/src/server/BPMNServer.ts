@@ -7,7 +7,7 @@ import { Logger } from '../common/Logger.js';
 import { IConfiguration, ILogger, IAppDelegate, IBPMNServer, IDataStore, ICacheManager, IScriptHandler, IModelsDatastore } from '../index.js';
 import { Engine } from './Engine.js';
 import { Cron } from './Cron.js';
-import { EventEmitter } from 'eventemitter3';
+import { Listener } from './Listener.js';
 
 /**
  *	The main class of Server Layer
@@ -24,16 +24,12 @@ import { EventEmitter } from 'eventemitter3';
  *			BPMNServer.dataStore.findItems(...)
  */
 
- /* removing the following block causes :#222
-	restored in release 2.2.11
- */
-
-/** Host application owns process-wide error handling. */
+/** Process-wide error handling belongs to the host. */
 
 class BPMNServer implements IBPMNServer {
 
 	engine: Engine;
-	listener: EventEmitter;
+	listener: Listener;
 	configuration: IConfiguration;
 	logger: ILogger;
 	definitions;
@@ -44,7 +40,6 @@ class BPMNServer implements IBPMNServer {
 	cron: Cron;
 	error;
 
-	private static instance: BPMNServer;
 
 	/**
 	 * Server Constructor
@@ -58,7 +53,7 @@ class BPMNServer implements IBPMNServer {
 		if (logger == null) {
 			logger = new Logger({});
 		}
-		this.listener = new EventEmitter();
+		this.listener = new Listener();
 		this.logger = logger;
 		this.configuration = configuration;
 		this.cron = new Cron(this);
@@ -73,7 +68,6 @@ class BPMNServer implements IBPMNServer {
 		//this.acl = new ACL(this);
 		//this.iam = new IAM(this);
 		console.log("bpmn-server version " + BPMNServer.getVersion());
-		BPMNServer.instance=this;
 
 		this.appDelegate.startUp(options);
 
@@ -107,17 +101,6 @@ class BPMNServer implements IBPMNServer {
 		else
 			return 'cannot locate package.json current: ' + __dirname+' path '+configPath;
     }
-	public static get engine() {
-		return BPMNServer.getInstance().engine;
-    }
-	public static getInstance(): BPMNServer {
-		if (!BPMNServer.instance) {
-			throw Error("BPMN Server Not initialized");
-		}
-
-		return BPMNServer.instance;
-	}
 }
 
-
-export { BPMNServer};
+export { BPMNServer };

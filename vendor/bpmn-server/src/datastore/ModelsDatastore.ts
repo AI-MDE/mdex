@@ -79,9 +79,7 @@ class ModelsDatastore extends ModelsDatastoreDB implements IModelsDatastore {
     private saveFile(name, type , data,owner=null) {
         let fullpath = this.getPath(name, type);
         const fs = require('fs');
-        fs.writeFile(fullpath, data, function (err) {
-            if (err) throw err;
-        });
+        fs.writeFileSync(fullpath, data);
 
     }
     async getSource(name,owner=null): Promise<string> {
@@ -108,22 +106,18 @@ class ModelsDatastore extends ModelsDatastoreDB implements IModelsDatastore {
     async deleteModel(name: any,owner=null): Promise<void> {
         const fs = require('fs');
         await super.deleteModel(name);
-        await fs.unlink(this.definitionsPath + name + '.bpmn',  function (err) {
-            if (err) console.log('ERROR: ' + err);
-        });
-        await fs.unlink(this.definitionsPath + name + '.svg',function (err) {
-            if (err) console.log('ERROR: ' + err);
-        });
+        for (const extension of ['bpmn', 'svg']) {
+            try { await fs.promises.unlink(this.definitionsPath + name + '.' + extension); }
+            catch (error) { if (error.code !== 'ENOENT') throw error; }
+        }
     }
     async renameModel(name: any, newName: any,owner=null): Promise<boolean> {
         const fs = require('fs');
         await super.renameModel(name, newName);
-        await fs.rename(this.definitionsPath + name + '.bpmn', this.definitionsPath + newName + '.bpmn', function (err) {
-            if (err) console.log('ERROR: ' + err);
-        });
-        await fs.rename(this.definitionsPath + name + '.svg', this.definitionsPath + newName + '.svg', function (err) {
-            if (err) console.log('ERROR: ' + err);
-        });
+        for (const extension of ['bpmn', 'svg']) {
+            try { await fs.promises.rename(this.definitionsPath + name + '.' + extension, this.definitionsPath + newName + '.' + extension); }
+            catch (error) { if (error.code !== 'ENOENT') throw error; }
+        }
         return true;
     }
     /**

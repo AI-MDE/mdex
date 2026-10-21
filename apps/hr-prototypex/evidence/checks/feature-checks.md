@@ -52,8 +52,8 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `prototype/authorization-current` | prototype | ✅ passed |
 | `app-runtime-scripts/roles-declared` | run-app | ✅ passed: 5 roles declared |
 | `app-start-contract/start-logged` | run-app | ✅ passed: started; health names the application and its dependencies |
-| `build-and-regression/build-log-present` | run-app | ✅ passed: exit 0, 12.4s · built shared model (app/dist, 2 files), frontend (app/frontend/dist, 93 files) |
-| `build-and-regression/test-log-present` | run-app | ✅ passed: exit 0, 62.5s · 22 of 22 tests passed (api) · 8 of 8 tests passed (browser) · 22 of 22 scenarios passed (scenarios) |
+| `build-and-regression/build-log-present` | run-app | ✅ passed: exit 0, 13.3s · built shared model (app/dist, 2 files), frontend (app/frontend/dist, 93 files) |
+| `build-and-regression/test-log-present` | run-app | ✅ passed: exit 0, 63.2s · 22 of 22 tests passed (api) · 8 of 8 tests passed (browser) · 22 of 22 scenarios passed (scenarios) |
 | `capability-vertical-slices/slices-live` | server | ➖ missing: no backend source yet |
 | `stack-conformant-source/stack-dependencies` | server | ➖ missing: no backend source yet |
 | `coverage-threshold/backend-exercised` | testing | ➖ missing: not measured (want 80%) |

@@ -216,3 +216,20 @@ Reviewed public docs and `bpmnServer/bpmn-server` source indexed at commit `bc96
 - **Cancellation:** confirm engine-level cancellation semantics before exposing a production endpoint.
 
 **Architectural rule (proposed):** *The Process Management Capability exclusively owns the BPMN engine. Application components call the Process Management API; engine-originated business interactions use published application APIs; runtime persistence uses designated workflow adapters against the application database. No direct Node.js business callbacks or alternative durable workflow database are allowed.*
+
+## 11. Process mode in the Method: the plan (2026-10-22)
+
+**Decided:** the AI authors the BPMN, in Design, from the workflow the requirements describe, as it writes `design.json` from the entities; the Method says what a good definition is, and the verifier proves it realizes the workflow. A process's events: a throw event named after a business event the design declares (`on: ["process:<key>"]`, `source: external`) is reported to the application; any other is the engine's own; a message has one receiver, a signal many.
+
+| Stage | What it says | Status |
+|---|---|---|
+| Requirements | a workflow is executable: a `process` Feature on it (its steps: who does what, waits, deadlines, the operations run, in the enhanced use case's form) | not built |
+| Architecture | the engine is a stack decision (BPMN Server through `@ai-mde/process-bpmn`; its state in the application's database), an ADR the Target asks for when a workflow is executable | not built |
+| Design | the rules the AI follows to write `specs/design/processes/<key>.bpmn` from the workflow: a user task from a role's step (its candidate group a declared role), a service task from a system step (`implementation="<Entity>.<operation>"`, a declared operation), a message catch from a **Waits** step (a declared event), a timer from a deadline (an ISO duration), an exclusive gateway from the alternatives (conditions on process data only, one default), an end event per outcome; no script tasks unless an ADR allows them | not built |
+| Design | `design.json`'s `processes` (key, version, the workflow it realizes, its file); derived from it, as Authorization is from use cases: the subscriptions that start and advance it, the work item type that binds it, the engine role's grants | not built |
+| Compile | the diagram's layout added by a tool (`bpmn-auto-layout`), never by the AI | not built |
+| Verification | it deploys (the engine parses it); it realizes the workflow (every step, wait, deadline, outcome, and nothing more); its references are real (roles, operations, events, work item types); it is complete (every path ends, gateways have a default); it is wired (start, task completion, a message subscription per wait, the grants); its version moves when it changes; process scenarios walk the happy path and each alternative | not built |
+| Runtime | deploy from `specs/design/processes` instead of `app/processes/` (which stays, as an override) | not built |
+| Design | the events a process reports: `on: ["process:<key>"]`, `source: external` | built (Method 0.3.154, runtime 0.12.0) |
+
+**Order:** the Requirements Feature; the Architecture decision; the Design rules; the checks (the Method's steps, the tools); the runtime's deployment from the design. The first application through it: `samples/insurance` (its `claims/workflows/`).

@@ -1,26 +1,66 @@
 name: BPMN integration
+
+# The vendored BPMN Server, the adapter (@ai-mde/process-bpmn) and the two test applications, on the
+# storage they run on: MongoDB (the engine's default) and PostgreSQL (an MDE application's database).
 on:
   push:
-    branches: [feature/process-engine-integration]
+    branches: [main, bpmn-integration, feature/process-engine-integration]
   pull_request:
     paths:
       - 'vendor/bpmn-server/**'
+      - 'packages/process-bpmn/**'
+      - 'packages/runtime/src/process/**'
+      - 'apps/insurance/**'
+      - 'apps/bpmn-standalone/**'
       - '.github/workflows/bpmn-integration-ci.yml'
+  workflow_dispatch:
+
 jobs:
-  engine:
+  bpmn:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: vendor/bpmn-server
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongo:8
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: mde
+          POSTGRES_PASSWORD: mde
+          POSTGRES_DB: bpmn
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U mde"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      BPMN_TEST_MONGO_URL: mongodb://127.0.0.1:27017
+      BPMN_TEST_PG_URL: postgres://mde:mde@127.0.0.1:5432/bpmn
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
-      - run: npm install
-      - run: npm run build
-      - run: node --test lifecycle-isolation.test.mjs
-      - run: npm test
-      - name: Standalone compatibility
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      # The one package that builds before it runs: the engine uses TypeScript enums, which Node does not strip.
+      - name: Build the engine
+        run: npm run build -w vendor/bpmn-server
+      - name: Type-check
+        run: npm run typecheck -w packages/process-bpmn && npm run typecheck -w packages/runtime
+      - name: Engine (in memory, and on MongoDB)
+        run: npm test -w vendor/bpmn-server
+      - name: Engine scenarios (bpmn-web's feature suite, on MongoDB)
+        run: npm run test:scenarios -w vendor/bpmn-server
+      - name: Adapter (in memory, and on PostgreSQL)
+        run: npm test -w packages/process-bpmn
+      - name: Standalone application (legacy API, MongoDB)
         working-directory: apps/bpmn-standalone
+        run: npm test
+      - name: Insurance application (MDE runtime, end to end over HTTP, PostgreSQL)
+        working-directory: apps/insurance
         run: npm test

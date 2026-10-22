@@ -1,0 +1,73 @@
+{
+  "WorkItemType": [
+    {
+      "code": "ClaimHandling",
+      "title": "Claim handling",
+      "process": "property-claim"
+    },
+    {
+      "code": "Task",
+      "title": "Task"
+    }
+  ],
+  "AssignmentType": [
+    {
+      "code": "Responsible",
+      "title": "Responsible"
+    },
+    {
+      "code": "Candidate",
+      "title": "Candidate"
+    }
+  ],
+  "Claim": [
+    {
+      "id": "6f1c2a40-0000-4000-8000-000000000001",
+      "number": "C-1001",
+      "policyNumber": "P-77",
+      "amount": 1200,
+      "status": "open"
+    },
+    {
+      "id": "6f1c2a40-0000-4000-8000-000000000002",
+      "number": "C-1002",
+      "policyNumber": "P-78",
+      "amount": 90000,
+      "status": "open"
+    }
+  ],
+  "$users": [
+    {
+      "email": "clerk@insurance.test",
+      "name": "Carla Clerk",
+      "roles": [
+        "clerk"
+      ],
+      "password": "clerk-password"
+    },
+    {
+      "email": "ana@insurance.test",
+      "name": "Ana Assessor",
+      "roles": [
+        "assessor"
+      ],
+      "password": "assessor-password"
+    },
+    {
+      "email": "engine@insurance.test",
+      "name": "Process engine",
+      "roles": [
+        "processEngine"
+      ],
+      "password": "engine-password"
+    },
+    {
+      "email": "admin@insurance.test",
+      "name": "Admin",
+      "roles": [
+        "admin"
+      ],
+      "password": "admin-password"
+    }
+  ]
+}

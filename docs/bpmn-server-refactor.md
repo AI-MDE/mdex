@@ -1,26 +1,7 @@
 # BPMN Server refactor in MDEX
 
-Work on the feature/process-engine-integration branch. Bring the upstream source into this repository before modifying it. Keep upstream history and MIT attribution.
+The BPMN Server source is vendored in [vendor/bpmn-server](../vendor/bpmn-server), from `bpmnServer/bpmn-server` (its source commit, licence and every change intended upstream: [UPSTREAM.md](../vendor/bpmn-server/UPSTREAM.md)), and refactored there to be embedded: by an MDE application through [@ai-mde/process-bpmn](../packages/process-bpmn/README.md), or by any other application through its public API, as before.
 
-Refactor goals: remove process-wide uncaughtException handler; eliminate reliance on static BPMNServer.instance; inject server components; isolate data stores and application API; use lifecycle listeners for internal notifications; keep logging independent; preserve instance locking and timer semantics; avoid imports from MDEX into BPMN Server.
+The application owns authentication, authorization, work items and assignments, and business operations; the engine owns process definitions and their execution. The engine emits lifecycle notifications, not the application's business events, and imports nothing of MDEX.
 
-Application owns authentication, authorization, user assignments and business operations. Engine emits lifecycle notifications, not application business events.
-
-Do not open an upstream pull request until integration tests pass and changes have been reviewed.
-
-## Changes applied in MDEX
-
-- Removed process-global exception handler and static BPMNServer singleton accessors.
-- Made timer scheduler startup state instance-scoped, avoiding one server disabling another server's scheduler.
-- Replaced server's generic event emitter with the dedicated Listener and exposed onLifecycle(listener), returning an unsubscribe function.
-- Awaited asynchronous lifecycle subscribers.
-- Changed ModelsDatastore to depend on IBPMNServer rather than the concrete BPMNServer class.
-
-## Remaining before claiming completion
-
-- Run TypeScript build and existing BPMN regression tests; no passing results have been established.
-- Complete application API and database adapters and verify task execution, timer recovery and locking.
-- Review remaining engine/elements dependency cycles and persistence coupling.
-- Validate singleton removal against any legacy consumers relying on static accessors.
-
-No upstream PR has been opened.
+What was done, and what is not: [the completion handoff](../vendor/bpmn-server/bpmn-server-architecture-completion.md). No upstream pull request is open; one is prepared per change in UPSTREAM.md once the branch is reviewed.

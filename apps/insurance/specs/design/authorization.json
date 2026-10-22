@@ -1,0 +1,174 @@
+{
+  "roles": {
+    "clerk": {
+      "title": "Claims clerk"
+    },
+    "assessor": {
+      "title": "Assessor"
+    },
+    "processEngine": {
+      "title": "Process engine (a machine user)"
+    },
+    "admin": {
+      "title": "Administrator"
+    }
+  },
+  "Claim": {
+    "create": [
+      "clerk",
+      "admin"
+    ],
+    "read": [
+      "clerk",
+      "assessor",
+      "processEngine",
+      "admin"
+    ],
+    "update": [
+      "clerk",
+      "admin"
+    ],
+    "submit": [
+      "clerk"
+    ],
+    "confirmPayment": [
+      "clerk"
+    ],
+    "verifyCoverage": [
+      "processEngine"
+    ]
+  },
+  "WorkItem": {
+    "create": [
+      "processEngine",
+      "admin"
+    ],
+    "read": [
+      "clerk",
+      "assessor",
+      "processEngine",
+      "admin"
+    ],
+    "update": [
+      "assessor",
+      "processEngine",
+      "admin"
+    ],
+    "reclassify": [
+      "admin"
+    ],
+    "move": [
+      "admin"
+    ],
+    "complete": [
+      "assessor",
+      "processEngine"
+    ],
+    "cancel": [
+      "processEngine",
+      "admin"
+    ],
+    "reopen": [
+      "admin"
+    ],
+    "link": [
+      "processEngine"
+    ],
+    "unlink": [
+      "processEngine"
+    ],
+    "tree": [
+      "clerk",
+      "assessor",
+      "processEngine",
+      "admin"
+    ],
+    "history": [
+      "clerk",
+      "assessor",
+      "processEngine",
+      "admin"
+    ]
+  },
+  "WorkItemType": {
+    "create": [
+      "admin"
+    ],
+    "read": [
+      "clerk",
+      "assessor",
+      "processEngine",
+      "admin"
+    ],
+    "update": [
+      "admin"
+    ],
+    "deactivate": [
+      "admin"
+    ]
+  },
+  "AssignmentType": {
+    "create": [
+      "admin"
+    ],
+    "read": [
+      "clerk",
+      "assessor",
+      "processEngine",
+      "admin"
+    ],
+    "update": [
+      "admin"
+    ],
+    "deactivate": [
+      "admin"
+    ]
+  },
+  "Assignment": {
+    "read": [
+      "clerk",
+      "assessor",
+      "processEngine",
+      "admin"
+    ],
+    "assign": [
+      "processEngine",
+      "admin"
+    ],
+    "unassign": [
+      "processEngine",
+      "admin"
+    ]
+  },
+  "Link": {
+    "create": [
+      "processEngine"
+    ],
+    "read": [
+      "clerk",
+      "assessor",
+      "processEngine",
+      "admin"
+    ],
+    "delete": [
+      "processEngine"
+    ]
+  },
+  "Comment": {
+    "add": [
+      "clerk",
+      "assessor",
+      "processEngine",
+      "admin"
+    ],
+    "read": [
+      "clerk",
+      "assessor",
+      "processEngine",
+      "admin"
+    ],
+    "promote": [
+      "admin"
+    ]
+  }
+}

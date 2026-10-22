@@ -1,0 +1,10 @@
+{
+  "name": "insurance-process-testbed",
+  "private": true,
+  "description": "The insurance test bed: an MDE application whose claims are handled by a BPMN process on its work items (@ai-mde/process-bpmn).",
+  "type": "module",
+  "scripts": {
+    "start": "node app/backend/app.ts",
+    "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\""
+  }
+}

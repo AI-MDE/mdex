@@ -19,6 +19,8 @@ class ServerComponent {
 	get appDelegate() { return this.server.appDelegate; }
 	get engine(): IEngine { return this.server.engine; };
 	get dataStore() { return this.server.dataStore; }
+	/** The lock port: the configuration's, else the data store's. */
+	get lockManager() { return this.server.locker ?? this.server.dataStore.locker; }
 	get definitions() { return this.server.definitions; }
 	get listener() { return this.server.listener; }
 	get scriptHandler() { return this.server.scriptHandler; }

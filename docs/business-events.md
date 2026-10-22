@@ -1,7 +1,7 @@
 ---
 type: design
 title: Business events
-status: built and wired (@ai-mde/runtime 0.6.0; the outbox and the consumers replaceable components since 0.8, `Component.EventOutbox`, `Component.EventConsumers`): the model loads `events` and `subscriptions`; the engine records in each outermost transaction's beforeCommit (and `ctx.events.record` for code); the Application holds the `events` component and starts delivery; the outbox is the store's documents (undone with the transaction on JSON and PostgreSQL); the read, retry and per-record routes of §7. Next: a dedicated PostgreSQL outbox, `POST /api/business-events` (external events), replay, and the notify/process/case consumers; the design's `events` and `subscriptions` in the Method (0.3.145)
+status: built and wired (@ai-mde/runtime 0.6.0; the outbox and the consumers replaceable components since 0.8, `Component.EventOutbox`, `Component.EventConsumers`): the model loads `events` and `subscriptions`; the engine records in each outermost transaction's beforeCommit (and `ctx.events.record` for code); the Application holds the `events` component and starts delivery; the outbox is the store's documents (undone with the transaction on JSON and PostgreSQL); the read, retry and per-record routes of §7. The `process` consumer is built (0.10.0, branch `bpmn-integration`, src/process/ProcessConsumer.ts). Next: a dedicated PostgreSQL outbox, `POST /api/business-events` (external events), replay, and the notify/case consumers; the design's `events` and `subscriptions` in the Method (0.3.145)
 date: 2026-10-18
 ---
 
@@ -319,7 +319,7 @@ A subscription's `do` names one action; the runtime has one handler per action, 
 | `do` | What it does | Configured |
 |---|---|---|
 | `notify` | tells a person: an email (in development, written to `app/logs/mail/`), later an in-app inbox | the name of one of the design's `notifications` (who: a path from the facts to an email, a role, a user; the subject and message, with placeholders for the facts) |
-| `process` | correlates a BPMN message to the waiting process instance(s), or starts one ([process management](Process_Management_Architecture.md)) | `{ message, correlate }`: the message, and the fact or link that finds the instance; or `{ start }`: the process to start |
+| `process` | correlates a BPMN message to the waiting process instance(s), starts one, or completes the user task a work item stands for ([process management](Process_Management_Architecture.md)); built: `ProcessConsumer`, to `Component.ProcessEngine` | `{ message, correlate }`: the message, and the fact (or `subject`) whose record names the instance's business reference; `{ start }`: the process to start about the subject (its reference named after the subject's entity); `{}` on a work item's completion: its user task is done, with its `output` |
 | `case` | creates a work item (with its children), or adds children to the work item linked to the subject ([case work](case-work.md)) | `{ type, title, link, children, assign }`, with placeholders for the facts; `type` is a classification's `code`; `assign` its typed assignments, `[{ type: "Responsible", to: … }]` |
 | `webhook` | posts the occurrence to another system, signed (HMAC) | the name of a webhook: its URL and secret in `.env` (`EVENT_WEBHOOK_<NAME>_URL`, `_SECRET`) |
 | `handler` | calls the application's own code, `(occurrence, ctx)` | the name of a method of the application's handler class; the model does not load when it is missing |

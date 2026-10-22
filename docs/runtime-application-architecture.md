@@ -1,7 +1,7 @@
 ---
 type: architecture
 title: The MDE runtime and the application
-status: an overview of what is built (@ai-mde/runtime 0.9.0, @ai-mde/auth 0.2.0, @ai-mde/help 0.1.0) and what is proposed, each marked
+status: an overview of what is built (@ai-mde/runtime 0.10.0, @ai-mde/auth 0.2.0, @ai-mde/help 0.1.0, @ai-mde/process-bpmn 0.1.0) and what is proposed, each marked
 date: 2026-10-21
 ---
 
@@ -11,7 +11,7 @@ The MDE runtime runs an application from its design, with no generated backend c
 
 This paper is the architectural overview: the components, how the runtime starts, how a request and a transaction flow through it, where the records and the users are kept, how the application's own code is called, how it is tested, and how it is configured. Each part is marked:
 
-- **Built:** in `@ai-mde/runtime` 0.9.0, `@ai-mde/auth` 0.2.0 or `@ai-mde/help` 0.1.0, tested in their suites and in CI.
+- **Built:** in `@ai-mde/runtime` 0.10.0, `@ai-mde/auth` 0.2.0, `@ai-mde/help` 0.1.0 or `@ai-mde/process-bpmn` 0.1.0, tested in their suites and in CI.
 - **Partly built:** some of it is; the rest is said.
 - **Proposed:** designed here, not built yet.
 
@@ -209,7 +209,7 @@ HTTP      http/       HttpApi, routes.ts (the API), EventRoutes, RuntimeHelp, se
 Auth      auth/       RuntimeAuth, RuntimeUserStore, UserAccountMappings, UserAccountReconciler
 Events    events/     business events: catalog, recorder, outbox, subscriptions, dispatcher, consumers
 Work      work/       the concepts work-items and comments contribute: their Entity Classes, Target, MyWork
-Process   process/    ProcessEngine: the port a BPMN adapter implements (no adapter yet)
+Process   process/    ProcessEngine: the port a BPMN adapter implements (@ai-mde/process-bpmn); ProcessConsumer: do: { process }
 Engine    engine/     Engine (the frame), RuleBook (the rules), Authorizer, Caller, the seed
 Entity    entity/     EntityClass (an entity's work), EntityClassFactory, Context, Transaction, LifecycleHandlers, Query
 Features  features/   Feature, FeatureRegistry, the Features the runtime realizes
@@ -263,7 +263,7 @@ Testing   testing/    the scenario runner, its steps, the browser layer, coverag
 | **Business events** | record each declared event in the transaction that produced it; deliver it to its consumers after commit | `BusinessEvents`, with the outbox and the consumers as replaceable components ([business-events.md](business-events.md)) | Built: handler and webhook consumers (0.6) |
 | **Work items** | the concepts `work-items` and `comments` contribute: a hierarchy of work, typed assignments, links, comments, "my work" | `src/work/` ([case-work.md](case-work.md)) | Built (0.7) |
 | **Online help** | the user guide's section beside each page, with what the design says of the page for the caller | `RuntimeHelp` over `@ai-mde/help` ([online-help.md](online-help.md)) | Built (0.8) |
-| **Process engine** | runs BPMN processes on work items | `ProcessEngine` port, `Component.ProcessEngine` ([Process_Management_Architecture.md](Process_Management_Architecture.md)) | Port only; no adapter |
+| **Process engine** | runs BPMN processes on work items | `ProcessEngine` port, `Component.ProcessEngine` ([Process_Management_Architecture.md](Process_Management_Architecture.md)); `@ai-mde/process-bpmn` (BPMN Server, vendored in `vendor/bpmn-server`) | Built on branch `bpmn-integration` (2026-10-21), in review; tested on the insurance test bed |
 | **Notifications** | when something happens, tell a person: a consumer of business events | (§24) | Proposed |
 | **List search** | a list searched by field (`status:open`), sorted in the same box | ([list-search.md](list-search.md)) | Proposed |
 
@@ -618,7 +618,7 @@ if (import.meta.main) Application.main(HRPrototype);             // node app/bac
 | `onStart()`, `onStop()` | nothing |
 | `start()`, `stop()` | below; `stop()` closes only what was made |
 
-**The container** is a map of names to providers, each made once, on first use: no scopes, no tokens, no wiring by type, no decorators. A provider asks the container for what it needs, so replacing one component changes nothing else; a component needing itself through others is an error naming the circle. The runtime's components, by name (`Component`): `config`, `log`, `model`, `store`, `users`, `auth`, `features` (a registry of its own per application), `entityFactory`, `authorizer`, `eventOutbox`, `eventConsumers`, `events`, `engine`, `authenticator`, `api`; `processEngine` is reserved for an adapter the application provides.
+**The container** is a map of names to providers, each made once, on first use: no scopes, no tokens, no wiring by type, no decorators. A provider asks the container for what it needs, so replacing one component changes nothing else; a component needing itself through others is an error naming the circle. The runtime's components, by name (`Component`): `config`, `log`, `model`, `store`, `users`, `auth`, `features` (a registry of its own per application), `entityFactory`, `authorizer`, `eventOutbox`, `eventConsumers`, `events`, `engine`, `authenticator`, `api`; `processEngine` is an adapter the application provides (`@ai-mde/process-bpmn`'s plugin), stopped before the API closes, since it calls it.
 
 **Adapters.** A replaceable implementation of a capability is registered as a plugin (`c.registerPlugin({ id, capability, apiVersion: 1, create })`) and chosen explicitly: `c.selectPlugin(capability, id)` in `configure(c)`, or by configuration, `MDE_ADAPTERS='{"store":"acme.store"}'`. Registering one never replaces a provider that already exists (the built-in store) until it is selected; a capability nothing provides yet takes the first registered. A provider cannot be replaced once made, and at stop every made component with a `stop()` or `close()` is disposed, in reverse order of making.
 
@@ -1030,11 +1030,11 @@ The runtime is one realization of the Method's application architecture; an appl
 | Business events: catalog, recorder, outbox, subscriptions, dispatcher, handler and webhook consumers; outbox and consumers replaceable | Built (0.6; replaceable 0.8); a dedicated PostgreSQL outbox, external events and replay next |
 | Work items (case work, ad-hoc) | Built (0.7); process mode and the agent runner next ([case-work.md](case-work.md)) |
 | Online help (`@ai-mde/help`), on the runtime and in NestJS | Built (0.8); HR-Prototypex has its guide and panel |
-| `ProcessEngine` port | Port only (2026-10-20); no BPMN adapter |
+| Process mode: the `ProcessEngine` port (with `completeTask`), the `process` consumer (`start`, `message`, a work item's completion), `@ai-mde/process-bpmn` on BPMN Server (vendored, refactored) | Built (2026-10-21, 0.10.0), on branch `bpmn-integration`, in review; Process Management routes, Idempotency-Key, task completion by assignment next ([completion](../vendor/bpmn-server/bpmn-server-architecture-completion.md)) |
 | CI: install, build, and every package's tests on each push to `main` | Built (2026-10-20), passing |
 | One process, one port; nothing built to start (the runtime serves the pages; the packages and the tools run from source) | Built (2026-10-21, 0.9.0) |
 | List search | Designed ([list-search.md](list-search.md)) |
-| Notifications, process and case consumers | Proposed, designed ([business-events.md](business-events.md)) |
+| Notifications and case consumers | Proposed, designed ([business-events.md](business-events.md)) |
 | Pagination, single-primary, locks, declarative custom operations; publishing to npm | Proposed |
 
 **Order of work:**
@@ -1043,5 +1043,5 @@ The runtime is one realization of the Method's application architecture; an appl
 3. List search, then pagination.
 4. Notifications, as a consumer of business events.
 5. Publishing the packages to npm.
-6. Process mode: a BPMN adapter behind the `ProcessEngine` port.
+6. ~~Process mode: a BPMN adapter behind the `ProcessEngine` port~~ (built, in review on `bpmn-integration`).
 7. The Method text for each, as it is built.

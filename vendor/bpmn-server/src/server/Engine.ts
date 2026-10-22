@@ -1,85 +1,133 @@
-
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { Execution } from '../engine/Execution.js';
 import { ServerComponent } from '../server/ServerComponent.js';
-import { EXECUTION_EVENT, IEngine} from "../interfaces/index.js";
+import { EXECUTION_EVENT, EXECUTION_STATUS, ITEM_STATUS } from '../interfaces/Enums.js';
+import type { IEngine } from '../interfaces/server.js';
 
+/** Item statuses after which an item is not invoked again. */
+const FINAL: string[] = [ITEM_STATUS.end, ITEM_STATUS.terminated, ITEM_STATUS.cancelled, ITEM_STATUS.discard];
+
+/**
+ * An engine call on an instance from within a call that already holds it (a service task, a script or
+ * a listener calling the engine back on its own instance): refused at once, since it would wait for a
+ * lock its own caller holds until the lock's tries ran out.
+ */
+class ReentrantCallError extends Error {
+	readonly code = 'REENTRANT_CALL';
+	constructor(readonly instanceId: string) {
+		super(`Instance ${instanceId} is already held by the call this one was made from (a service task, script or listener calling the engine back on its own instance): it is not called again until that call returns`);
+		this.name = 'ReentrantCallError';
+	}
+}
+
+/** The instances held by the engine call running now, and by the calls it was made from. */
+const held = new AsyncLocalStorage<Set<string>>();
+/** The engine's calls: each runs with the instances its callers hold, and adds those it locks. */
+const CALLS = ['start', 'restart', 'get', 'cancel', 'assign', 'invoke', 'startRepeatTimerEvent', 'startEvent', 'upgrade'];
+
+/** An invoke of an item that has already ended (completed, terminated, cancelled, discarded). */
+class ItemNotWaitingError extends Error {
+	readonly code = 'ITEM_NOT_WAITING';
+	constructor(readonly itemId: string, readonly status: string) {
+		super(`Item ${itemId} is not waiting (it is ${status}): it is not invoked again`);
+		this.name = 'ItemNotWaitingError';
+	}
+}
 
 
 class Engine extends ServerComponent implements IEngine{
 
 	runningCounter=0;
 	callsCounter=0;
+	/** Executions handed off with `noWait`, still running. */
+	private readonly workers = new Set<Promise<unknown>>();
+	private closing = false;
 	constructor(server) {
-		
+
 		super(server);
+		for (const name of CALLS) {
+			const call = this[name].bind(this);
+			this[name] = (...args) => held.run(new Set(held.getStore() ?? []), () => call(...args));
+		}
     }
+	/** From now on, new calls are refused; running ones finish. */
+	close() { this.closing = true; }
+	/** Waits until no call runs and no handed-off execution is running, or `timeout` ms pass; true when idle. */
+	async drain(timeout = 10_000): Promise<boolean> {
+		const until = Date.now() + timeout;
+		while (this.runningCounter > 0 || this.workers.size > 0) {
+			if (Date.now() >= until) return false;
+			await new Promise(r => setTimeout(r, 25));
+		}
+		return true;
+	}
 
 	/**
 	 *	loads a definitions  and start execution
 	 *
 	 * @param name		name of the process to start
-	 * @param data		input data 
+	 * @param data		input data
 	 * @param startNodeId	in process has multiple start node; you need to specify which one
 	 */
 	async start(name: any,
-		data: any = {}, 
+		data: any = {},
 		startNodeId: string = null,
 		userName: string=null,
 		options = {}): Promise<Execution> {
+		this.assertOpen();
 		this.runningCounter++;
+		this.callsCounter++;
 		this.logger.log(`^Action:engine.start ${name}`);
-		
 
-		const definitions = this.definitions;
-		const source = await definitions.getSource(name);
-
-		const execution = new Execution(this.server,name, source);
-		execution.svg = await definitions.getSVG(name);
-
-		if (options['parentItemId']) {
-			execution.instance.parentItemId=options['parentItemId'];
-		}
-		execution.userName = userName;
-		execution.operation='start';
-		execution.options=options;
-		execution.instance.tenantId = options['tenantId'];
-	
-		this.cache.add(execution);
-
+		let execution: Execution;
 		let handedOff = false;
 		try {
+			const definitions = this.definitions;
+			const source = await definitions.getSource(name);
+
+			execution = new Execution(this.server,name, source);
+			execution.svg = await definitions.getSVG(name);
+
+			if (options['parentItemId']) {
+				execution.instance.parentItemId=options['parentItemId'];
+			}
+			execution.userName = userName;
+			execution.operation='start';
+			execution.options=options;
+			execution.instance.tenantId = options['tenantId'];
+
+			this.cache.add(execution);
+
 			await this.lock(execution.id);
 			execution.isLocked = true;
 
 
 			if (options['noWait'] == true) {
-				execution.worker = execution.execute(startNodeId, this.sanitizeData(data), options)
-					.finally(() => this.release(execution));
-				// Preserve the rejection on worker while preventing an unhandled rejection.
-				execution.worker.catch(err => this.logger.log(err));
+				this.handOff(execution, execution.execute(startNodeId, this.sanitizeData(data), options));
 				handedOff = true;
 				return execution;
 			}
 			else {
-				const waiter = await execution.execute(startNodeId, this.sanitizeData(data), options);
+				await execution.execute(startNodeId, this.sanitizeData(data), options);
 				await this.release(execution);
 				this.logger.log(`.engine.start ended for ${name}`);
 				return execution;
 			}
 		}
 		catch(exc) {
-			return await this.exception(exc,execution); 
+			return await this.exception(exc,execution);
 		}
 		finally {
 			this.runningCounter--;
 			if (!handedOff && execution && execution.isLocked)
 				await this.release(execution);
 		}
-		
+
 	}
 
 	public async restart(itemQuery, data:any,userName, options={}) :Promise<Execution>  {
-	
+
+		this.assertOpen();
 		this.logger.log(`^Action:engine.restart`);
 		let execution;
 		this.runningCounter++;
@@ -88,7 +136,7 @@ class Engine extends ServerComponent implements IEngine{
 		try {
 			const item = await this.server.dataStore.findItem(itemQuery);
 
-			const instance = await this.server.dataStore.findInstance({id:item.instanceId});
+			const instance = await this.server.dataStore.findInstance({id:item.instanceId}, 'summary');
 
 			execution= await this.restore(instance.id,item.id);
 
@@ -99,27 +147,27 @@ class Engine extends ServerComponent implements IEngine{
 			return execution;
 		}
 		catch (exc) {
-			return await this.exception(exc,execution); 
+			return await this.exception(exc,execution);
 		}
 		finally {
 			this.runningCounter--;
 			if (execution && execution.isLocked)
 				await this.release(execution);
 		}
-		
-			
+
+
 	}
-	
-	
+
+
 	/**
 	 * restores an instance into memeory or provides you access to a running instance
-	 * 
+	 *
 	 * this will also resume execution
-	 * 
+	 *
 		* @param instanceQuery		criteria to fetch the instance
 		*
 		* query example:
-		* 
+		*
 		* ```jsonl
 		* { id: instanceId}
 		* { data: {caseId: 1005}}
@@ -129,18 +177,69 @@ class Engine extends ServerComponent implements IEngine{
 	 */
 	async get(instanceQuery): Promise<Execution> {
 
-		let instance = await this.dataStore.findInstance(instanceQuery);
-		const execution = await this.restore(instance.id);
-		await this.release(execution);
-		return execution;
+		this.assertOpen();
+		this.runningCounter++;
+		try {
+			let instance = await this.dataStore.findInstance(instanceQuery, 'summary');
+			const execution = await this.restore(instance.id);
+			await this.release(execution);
+			return execution;
+		}
+		finally {
+			this.runningCounter--;
+		}
 	}
 	/**
-		lock instance 
+	 * Cancels a running instance: its tokens are terminated (their waiting items end as
+	 * terminated), its timers on this server are cancelled, `process.terminated` is emitted, and it
+	 * is saved as `terminated`: never deleted. An instance that has ended or was cancelled before is
+	 * left as it is.
+	 *
+	 * @param instanceQuery		criteria to fetch the instance, as for `get`
+	 */
+	async cancel(instanceQuery, userName: string = null, options = {}): Promise<Execution> {
+
+		this.assertOpen();
+		this.logger.log(`^Action:engine.cancel`);
+		let execution;
+		this.runningCounter++;
+		this.callsCounter++;
+		try {
+			const instance = await this.dataStore.findInstance(instanceQuery, 'summary');
+			execution = await this.restore(instance.id);
+			if (execution.instance.status !== EXECUTION_STATUS.end && execution.instance.status !== EXECUTION_STATUS.terminated) {
+				execution.userName = userName;
+				execution.operation = 'cancel';
+				for (const token of [...execution.tokens.values()]) await token.terminate();
+				execution.instance.status = EXECUTION_STATUS.terminated;
+				execution.instance.endedAt = new Date();
+				this.cron.cancelInstance?.(execution.id);
+				await execution.doExecutionEvent(execution, EXECUTION_EVENT.process_terminated, { userName, ...options });
+				await execution.save();
+			}
+			this.cache.remove(execution.id);
+			await this.release(execution);
+			return execution;
+		}
+		catch (exc) {
+			return await this.exception(exc, execution);
+		}
+		finally {
+			this.runningCounter--;
+			if (execution && execution.isLocked)
+				await this.release(execution);
+		}
+	}
+	/**
+		lock instance
 	*/
 	private async lock(executionId) {
+			const mine = held.getStore();
+			if (mine?.has(executionId)) throw new ReentrantCallError(executionId);
 			this.logger.log('...locking ..'+executionId);
-			await this.server.dataStore.locker.lock(executionId);
-			
+			await this.lockManager.lock(executionId);
+			mine?.add(executionId);
+
 			this.logger.log('   locking complete' + executionId);
 	}
 	/**
@@ -150,29 +249,16 @@ class Engine extends ServerComponent implements IEngine{
 		if (id===null)
 			id =execution.id;
 		this.logger.log('...unlocking ..' + id);
-			await this.server.dataStore.locker.release(id);
 			if (execution)
 				execution.isLocked=false;
+			held.getStore()?.delete(id);
+			await this.lockManager.release(id);
 	}
 	/***
 		Loads instance into memory for purpose of execution
 		Locks instance first if required
 		check if in cache
 	*/
-	/*static restorePromise = null;
-	private async restore(instanceId): Promise<Execution> {
-
-		if (Engine.restorePromise)
-			await Engine.restorePromise;
-
-		Engine.restorePromise = this.doRestore(instanceId);
-
-		let ret=await Engine.restorePromise;
-
-		Engine.restorePromise = null;
-		return ret;
-	}
-	 */
 	private async restore(instanceId,itemId=null): Promise<Execution> {
 
 		// need to load instance first
@@ -192,7 +278,8 @@ class Engine extends ServerComponent implements IEngine{
 			execution.isLocked = true;
 			return execution;
 		} catch (error) {
-			await this.server.dataStore.locker.release(instanceId);
+			held.getStore()?.delete(instanceId);
+			await this.lockManager.release(instanceId);
 			throw error;
 		}
 	}
@@ -203,14 +290,15 @@ class Engine extends ServerComponent implements IEngine{
 	/**
 	 * update an existing item that is in a wait state with an assignment
 	 * can modify data or assignment or both
-	 * 
+	 *
 	 * -------------------------------------------------
-	 *		
+	 *
 	 * @param itemQuery		criteria to retrieve the item
 	 * @param data
 	 */
 	async assign(itemQuery, data = {}, assignment = {}, userName: string,options= {}): Promise<Execution> {
-		
+
+		this.assertOpen();
 		this.logger.log(`^Action:engine.assign`);
 		this.logger.log(itemQuery);
 		let execution;
@@ -219,14 +307,7 @@ class Engine extends ServerComponent implements IEngine{
 		this.callsCounter++;
 		try {
 
-			const items = await this.server.dataStore.findItems(itemQuery);
-			if (items.length > 1) {
-				this.logger.error(`query produced more than ${items.length} items expecting only one`+JSON.stringify(itemQuery));
-			}
-			const item = items[0];
-			if (!item) {
-				this.logger.error("query produced no items for "+JSON.stringify(itemQuery));
-			}
+			const item = await this.findOneItem(itemQuery);
 
 			execution = await this.restore(item.instanceId);
 
@@ -237,7 +318,7 @@ class Engine extends ServerComponent implements IEngine{
 			return execution;
 		}
 		catch (exc) {
-			return await this.exception(exc,execution); 
+			return await this.exception(exc,execution);
 
 		}
 		finally {
@@ -251,20 +332,21 @@ class Engine extends ServerComponent implements IEngine{
      * Continue an existing item that is in a wait state
      *
      * -------------------------------------------------
-     * 
+     *
      * scenario:
-     * 
+     *
      * ```
      * itemId 	{itemId: value }
      * itemKey 	{itemKey: value}
      * instance,task	{instanceId: instanceId, elementId: value }
      * ```
-	 *		
+	 *
 	 * @param itemQuery		criteria to retrieve the item
 	 * @param data
 	 */
 	async invoke(itemQuery, data = {}, userName: string = null, options = {}): Promise<Execution> {
 
+		this.assertOpen();
 		this.logger.log(`^Action:engine.invoke`);
 		this.logger.log(itemQuery);
 		let execution;
@@ -274,58 +356,36 @@ class Engine extends ServerComponent implements IEngine{
 
 		try {
 
-			const items = await this.server.dataStore.findItems(itemQuery);
-			if (items.length > 1) {
-				this.logger.error(`query produced more than ${items.length} items expecting only one`+JSON.stringify(itemQuery));
-			}
-			const item = items[0];
-			if (!item) {
-				this.logger.error("query produced no items for "+JSON.stringify(itemQuery));
-			}
+			const item = await this.findOneItem(itemQuery);
 
 			if (item.status !== 'wait') {
 				this.logger.log(`*****Item status is not in wait state ${item.status} ${item.elementId}-${item.processName}`)
-                    //this.logger.error(`Item status is not in wait state`);
             }
 			execution = await this.restore(item.instanceId);
+			// Read again under the lock: an item another call completed, or cancelled, meanwhile is not invoked twice.
+			const current = execution.getItems().find(i => i.id === item.id);
+			if (!current || FINAL.includes(current.status))
+				throw new ItemNotWaitingError(item.id, current ? current.status : 'missing');
 
 			await execution.signalItem(item.id, this.sanitizeData(data),userName,options);
-			let exeItem=execution.item;
 
-			try {
-				if (options['noWait'] == true) {
-					this.logger.log(`.noWait`);
-					let self=this;
-					execution.worker=(async () => {
-						await execution.save();
-						return execution.signalItem2(item.id);
-					})().finally(() => self.release(execution));
-					execution.worker.catch(err => self.logger.log(err));
-					handedOff = true;
-					return execution;
-				}
-				else {
-					// await execution.signalItem2(item.id); not needed since signal() issues goNext()
-					
-					this.logger.log(`.engine.continue ended`);
+			if (options['noWait'] == true) {
+				this.logger.log(`.noWait`);
+				this.handOff(execution, (async () => {
+					await execution.save();
+					return execution.signalItem2(item.id);
+				})());
+				handedOff = true;
+				return execution;
+			}
+			// not needed to signalItem2 since signal() issues goNext()
+			this.logger.log(`.engine.continue ended`);
 
-					await this.release(execution);
-					return execution;
-				}
-			}
-			catch(exc)
-			{
-					await this.release(execution);
-					throw exc;
-			}
-
-			finally {
-				if (!handedOff && execution && execution.isLocked)
-					await this.release(execution);
-			}
-			}
+			await this.release(execution);
+			return execution;
+		}
 		catch (exc) {
-			return await this.exception(exc,execution); 
+			return await this.exception(exc,execution);
 		}
 		finally {
 			this.runningCounter--;
@@ -334,7 +394,7 @@ class Engine extends ServerComponent implements IEngine{
 		}
 	}
 	/**
-	 * 
+	 *
 	 *	Repeat Timers need to create new Item
 	 * @param instanceId
 	 * @param elementId
@@ -342,9 +402,11 @@ class Engine extends ServerComponent implements IEngine{
 	 */
 	async startRepeatTimerEvent(instanceId, prevItem, data = {},options={}) : Promise<Execution> {
 
+		this.assertOpen();
 		// need to load instance first
 		this.logger.log('startRepeatTimeEvent');
 		let execution;
+		this.runningCounter++;
 
 		try {
 
@@ -359,34 +421,38 @@ class Engine extends ServerComponent implements IEngine{
 			return execution;
 		}
 		catch (exc) {
-			return await this.exception(exc,execution); 
+			return await this.exception(exc,execution);
 
 		}
 		finally {
+			this.runningCounter--;
 			if (execution && execution.isLocked)
 				await this.release(execution);
 		}
 	}
 	/**
-	 * 
+	 *
 	 * Invoking an event (usually start event of a secondary process) against an existing instance
 	 * or
 	 * Invoking a start event (of a secondary process) against an existing instance
 	 * ----------------------------------------------------------------------------
-	 *	 instance,task 
+	 *	 instance,task
 	 *```
-	 *	{instanceId: instanceId, elementId: value } 
+	 *	{instanceId: instanceId, elementId: value }
 	 *```
-	 *		
+	 *
 	 * @param instanceId
 	 * @param elementId
 	 * @param data
 	 */
 	async startEvent(instanceId, elementId, data = {},userName: string = null, options = {}) : Promise<Execution> {
 
+		this.assertOpen();
 		// need to load instance first
 		this.logger.log('serverinvokeSignal');
 		let execution;
+		this.runningCounter++;
+		this.callsCounter++;
 
 		try {
 
@@ -401,10 +467,11 @@ class Engine extends ServerComponent implements IEngine{
 			return execution;
 		}
 		catch (exc) {
-			return await this.exception(exc,execution); 
+			return await this.exception(exc,execution);
 
 		}
 		finally {
+			this.runningCounter--;
 			if (execution && execution.isLocked)
 				await this.release(execution);
 		}
@@ -455,12 +522,12 @@ class Engine extends ServerComponent implements IEngine{
 
 	}
 	/**
-	 * 
-	 * signal/message raise a signal or throw a message 
-	 * 
+	 *
+	 * signal/message raise a signal or throw a message
+	 *
 	 * will seach for a matching event/task given the signalId/messageId
-	 * 
-	 * that can be againt a running instance or it may start a new instance 
+	 *
+	 * that can be againt a running instance or it may start a new instance
 	 * ----------------------------------------------------------------------------
 	 * @param messageId		the id of the message or signal as per bpmn definition
 	 * @param matchingQuery	should match the itemKey (if specified)
@@ -482,7 +549,7 @@ class Engine extends ServerComponent implements IEngine{
 			for (var i = 0; i < events.length; i++) {
 				let event = events[i];
 				this.logger.log('..^Action:engine.Throw Signal found target', event.modelName, data, event.elementId);
-				
+
 				var res = await this.start(event.modelName, this.sanitizeData(data), event.elementId, null);
 				this.logger.log('Signal end data',res.instance.data)
 				instances.push(res.instance.id);
@@ -505,7 +572,6 @@ class Engine extends ServerComponent implements IEngine{
 
 			for (var i = 0; i < items.length; i++) {
 				let item = items[i];
-//				console.log(`Throw Signal ${signalId} found target: ${item.processName} ${item.id}`);
 				this.logger.log('..^Action:engine.Throw Signal found target', item.processName,item.id );
 				var res=await this.invoke({ "items.id": item.id }, this.sanitizeData(data));
 				instances.push({instanceId:res.instance.id,itemId:item.id});
@@ -514,25 +580,26 @@ class Engine extends ServerComponent implements IEngine{
 		return instances;
 	}
 	status() {
-		return { running: this.runningCounter, calls: this.callsCounter };
+		return { running: this.runningCounter, calls: this.callsCounter, handedOff: this.workers.size };
 	}
-	
+
 	/**
- * 
- * @param model 
- * @param afterNodeIds
- */
+	 * Points the saved instances of `model` at its current definition source, each under its
+	 * instance lock; with `afterNodeIds`, only the instances that have not reached any of them.
+	 *
+	 * @param model
+	 * @param afterNodeIds
+	 */
     async upgrade(model:string,afterNodeIds:string[]):Promise<string[]|{errors}> {
-    
+
 		let ds=this.server.dataStore;
 
-	//    {"name":"boundary-event","$nor":[{"items":{"$elemMatch":{"elementId":"Reminder-Timer"}}}]}
 		let query={"name":model};
 
 		if (afterNodeIds.length>0) {
 			let nors = [];
 			afterNodeIds.forEach(node=>{
-			nors.push({"items":{"elemMatch":{"elementId":node}}});
+			nors.push({"items":{"$elemMatch":{"elementId":node}}});
 			});
 			query["$nor"]=nors;
 		}
@@ -541,37 +608,66 @@ class Engine extends ServerComponent implements IEngine{
 		let source=await this.server.definitions.getSource(model);
 		this.logger.log(`^Action:engine.upgrade ${model} instances:${insts.length}`);
 		const resIds=[];
-		let self=this;
 		for(let i=0;i<insts.length;i++) {
 
 			let inst=insts[i];
-				await self.lock(inst.id);
+				await this.lock(inst.id);
 				try {
-					await ds.db.update(ds.dbConfiguration.db,ds.dbConfiguration.Instance_collection,
-						{ id: inst.id },
-						{
-							$set: {source}
-						});
+					await ds.updateInstanceSource(inst.id, source);
 					resIds.push(inst.id);
 					}
 				catch(exc) {
 					return {errors:exc};
 				}
 				finally {
-					await self.release(null,inst.id);
-			
+					await this.release(null,inst.id);
+
 				}
 		}
 		return resIds;
 	}
 
-	private async exception(exc,execution) {
+	/** The one item `itemQuery` names; none, or more than one, is an error. */
+	private async findOneItem(itemQuery) {
+		const items = await this.server.dataStore.findItems(itemQuery);
+		if (items.length > 1)
+			throw new Error(`query produced ${items.length} items, expecting only one: ` + JSON.stringify(itemQuery));
+		if (items.length == 0)
+			throw new Error("query produced no items for " + JSON.stringify(itemQuery));
+		return items[0];
+	}
+	private assertOpen() {
+		if (this.closing) throw new Error('BPMN server is shutting down: no new executions');
+	}
+	/** Keeps a handed-off execution's worker until it settles (then its lock is released); its rejection stays on `execution.worker`, for whoever awaits it, and is reported. */
+	private handOff(execution: Execution, run: Promise<unknown>) {
+		const worker = run.finally(() => this.release(execution));
+		execution.worker = worker;
+		this.workers.add(worker);
+		worker.then(() => this.workers.delete(worker), error => { this.workers.delete(worker); this.cache.remove(execution.id); this.report(error); });
+	}
+	private report(error) {
+		if (typeof this.logger.reportError === 'function') this.logger.reportError(error);
+		else console.error(error);
+	}
+	/**
+	 * A failed call: reported, the execution dropped from the cache (its state in memory may be
+	 * part-way; the next call restores it from the store), `process.exception` emitted, and the
+	 * error thrown to the caller as it is (the engine has always thrown here).
+	 */
+	private async exception(exc,execution): Promise<never> {
 
-		this.logger.error(exc);
-		if (execution)
-			await execution.doExecutionEvent(execution,EXECUTION_EVENT.process_exception);
-
-		return this.logger.error(exc);
+		this.report(exc);
+		if (execution) {
+			this.cache.remove(execution.id);
+			try {
+				await execution.doExecutionEvent(execution,EXECUTION_EVENT.process_exception, { error: exc });
+			}
+			catch (listenerError) {
+				this.report(listenerError);
+			}
+		}
+		throw exc;
 
 	}
 	private sanitizeData(data) {
@@ -580,4 +676,4 @@ class Engine extends ServerComponent implements IEngine{
 }
 
 
-export { Engine};
+export { Engine, ItemNotWaitingError, ReentrantCallError };

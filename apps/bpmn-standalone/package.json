@@ -1,1 +1,9 @@
-{"name":"bpmn-standalone-compatibility","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.mjs"}}
+{
+  "name": "bpmn-standalone-compatibility",
+  "private": true,
+  "description": "BPMN Server as a non-MDEX application uses it: the legacy constructor, configuration and delegate, no MDEX dependency.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\""
+  }
+}

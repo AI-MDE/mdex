@@ -49,6 +49,8 @@ import { HandlerConsumer } from "../events/HandlerConsumer.ts";
 import { WebhookConsumer } from "../events/WebhookConsumer.ts";
 import type { EventOutbox } from "../events/EventOutbox.ts";
 import type { Consumer } from "../events/Consumer.ts";
+import { ProcessConsumer } from "../process/ProcessConsumer.ts";
+import type { ProcessEngine } from "../process/ProcessEngine.ts";
 
 /** The names the runtime's components are provided under. */
 export const Component = {
@@ -188,10 +190,12 @@ export class Application implements TransactionObserver {
       try { await fn(); } catch (error) { errors.push(error); }
     };
     await cleanup(() => this.onStop());
+    // The process engine first: it calls the application's API, which closes next.
+    if (made.has(Component.ProcessEngine)) await cleanup(async () => { await this.container.resolved<ProcessEngine>(Component.ProcessEngine).close?.(); });
     if (made.has(Component.Events)) await cleanup(() => this.events.stop());
     if (made.has(Component.Api)) await cleanup(() => this.api.close());
     if (made.has(Component.Store)) await cleanup(() => (this.store as { close?: () => Promise<void> }).close?.());
-    await cleanup(() => this.container.dispose([Component.Events, Component.Api, Component.Pages, Component.Store]));
+    await cleanup(() => this.container.dispose([Component.ProcessEngine, Component.Events, Component.Api, Component.Pages, Component.Store]));
     if (errors.length) throw new AggregateError(errors, "MDE application shutdown encountered errors");
   }
 
@@ -229,7 +233,9 @@ export class Application implements TransactionObserver {
     c.provide(Component.EventOutbox, async (c) => new StoreEventOutbox(await c.get<Store>(Component.Store)));
     c.provide(Component.EventConsumers, async (c) => {
       const config = await c.get<Config>(Component.Config);
-      return [new HandlerConsumer(this), new WebhookConsumer({ setting: (key) => config.get(key) })] as Consumer[];
+      // `do: { process }` reaches the application's process engine, when it provides one (Component.ProcessEngine).
+      const processes = new ProcessConsumer({ engine: () => c.get<ProcessEngine>(Component.ProcessEngine), available: () => c.has(Component.ProcessEngine) });
+      return [new HandlerConsumer(this), new WebhookConsumer({ setting: (key) => config.get(key) }), processes] as Consumer[];
     });
     c.provide(Component.Events, async (c) => {
       const [config, model] = [await c.get<Config>(Component.Config), await c.get<LoadedApplication>(Component.Model)];

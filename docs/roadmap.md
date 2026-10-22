@@ -46,7 +46,7 @@ Application and container (0.5); business events (0.6); work items (0.7); online
 | **File attachments** | Files on records: uploads, and their storage behind a port. |
 | **Import and export** | Records in and out (CSV), through the same authorized operations. |
 | **Multi-tenancy** | When an application serves more than one organization. |
-| **Process mode** | BPMN processes on work items, through an adapter behind the runtime's `ProcessEngine` port ([Process_Management_Architecture.md](Process_Management_Architecture.md)). |
+| **Process mode, finished** | Built on branch `bpmn-integration` (BPMN Server, `@ai-mde/process-bpmn`, the insurance test bed), in review. Then: the Process Management routes, task completion by assignment, the Method's process mode, the upstream pull requests ([what is not done](../vendor/bpmn-server/bpmn-server-architecture-completion.md#not-done)). |
 | **The agent runner** | Work items assigned to an AI agent, which works as its own principal ([case-work.md](case-work.md)). |
 | **Rust or another runtime language** | Not planned: the runtime runs applications' TypeScript (Entity Classes, hooks), so a port would need an embedded JavaScript engine or a different extension model. Revisit only for a measured need (speed, footprint) that a single-file Node build cannot meet. |
 

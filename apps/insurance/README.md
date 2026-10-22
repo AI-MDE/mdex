@@ -1,7 +1,25 @@
-# Insurance process integration test bed
+# Insurance process test bed
 
-This application will test BPMN integration in MDEX alongside the HR prototype.
+An MDE application whose property claims are handled by a BPMN process on its work items: the test bed of process mode ([process management](../../docs/Process_Management_Architecture.md), [@ai-mde/process-bpmn](../../packages/process-bpmn/README.md)), beside HR-Prototypex.
 
-First workflow: Handle Property Claim — receive, assess and settle a property claim.
+**Handle Property Claim** (`app/processes/property-claim.bpmn`): a clerk submits a claim; its process starts (the design's subscription `claim-handling-starts`); it verifies coverage by calling `Claim.verifyCoverage` through the API, as the engine's own user; a covered claim is assessed by an assessor, as a work item in their work (a Candidate assignment to the `assessor` role); completing it advances the process (`process-task-completes`); the clerk's confirmation of the payment ends it (`payment-confirms-claim`), and its work item is completed. An uncovered claim is rejected at once.
 
-The application owns security, activity assignments and business operations. BPMN Server executes workflows through the MDEX process engine adapter.
+| | |
+|---|---|
+| Design | `specs/design/capabilities/claims/design.json` (Claim, and the work-items Feature's concepts), `specs/design/authorization.json` (clerk, assessor, processEngine, admin) |
+| Code | `app/backend/app.ts` (the engine as a plugin; the processes deployed at start), `app/backend/Claim.ts` (`verifyCoverage`) |
+| Data | `app/data/seed.json`: two claims (one over the covered amount), the work item and assignment types, the users |
+| The engine's state | PostgreSQL when `PROCESS_DATABASE_URL` is set (a table `mde_bpmn_documents`), else memory |
+
+The design is the test bed's own, written in the compiled form; the Method's process mode, which would compile it from requirements, is not there yet.
+
+## Run
+
+From the repository's root, after `npm ci` and `npm run build:bpmn`:
+
+```sh
+cd apps/insurance
+cp .env.example .env
+npm start            # the API on MDE_RUNTIME_PORT (3094)
+npm test             # end to end over HTTP; BPMN_TEST_PG_URL=postgres://… for the engine on PostgreSQL
+```

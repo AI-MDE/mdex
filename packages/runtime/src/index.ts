@@ -16,4 +16,6 @@ export { WorkItemClass, WorkItemTypeClass, AssignmentClass, AssignmentTypeClass,
 export type { AdapterPlugin } from "./app/Container.ts";
 export { DefaultEntityClassFactory } from "./entity/EntityClassFactory.ts";
 export type { EntityClassFactory } from "./entity/EntityClassFactory.ts";
-export type { ProcessEngine, ProcessInstance, ProcessStart, ProcessCaller, ProcessMessage, ProcessSignal, ProcessDefinition, BusinessReference } from "./process/ProcessEngine.ts";
+export type { ProcessEngine, ProcessInstance, ProcessStart, ProcessCaller, ProcessMessage, ProcessSignal, ProcessDefinition, BusinessReference, ProcessTaskCompletion, ProcessTaskCompleted, ProcessStatusValue } from "./process/ProcessEngine.ts";
+export { ProcessStatus } from "./process/ProcessEngine.ts";
+export { ProcessConsumer } from "./process/ProcessConsumer.ts";

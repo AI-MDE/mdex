@@ -1,0 +1,1060 @@
+{
+  "type": "capability-design",
+  "capability": "claims",
+  "realizes": "specs/requirements/capabilities/claims/overview.md",
+  "entities": {
+    "Claim": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "title": "Claim",
+      "plural": "Claims",
+      "description": "A policyholder's claim for a loss to a property.",
+      "storage": {
+        "table": "claims"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "number": {
+          "title": "Number",
+          "businessType": "string",
+          "column": "number",
+          "type": "text",
+          "nullable": false
+        },
+        "policyNumber": {
+          "title": "Policy number",
+          "businessType": "string",
+          "column": "policy_number",
+          "type": "text",
+          "nullable": false
+        },
+        "amount": {
+          "title": "Amount",
+          "businessType": "decimal",
+          "column": "amount",
+          "type": "numeric",
+          "nullable": false
+        },
+        "covered": {
+          "title": "Covered",
+          "businessType": "boolean",
+          "column": "covered",
+          "type": "boolean",
+          "nullable": true
+        },
+        "status": {
+          "title": "Status",
+          "businessType": "enum",
+          "column": "status",
+          "type": "text",
+          "nullable": false,
+          "values": [
+            "open",
+            "submitted",
+            "paid"
+          ]
+        }
+      },
+      "relationships": {},
+      "label": [
+        "number"
+      ],
+      "states": {
+        "attribute": "status",
+        "values": [
+          "open",
+          "submitted",
+          "paid"
+        ],
+        "initial": "open",
+        "transitions": [
+          {
+            "from": "open",
+            "to": "submitted",
+            "operation": "submit"
+          },
+          {
+            "from": "submitted",
+            "to": "paid",
+            "operation": "confirmPayment"
+          }
+        ]
+      },
+      "operations": {
+        "create": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "read": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "update": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "submit": {
+          "inputs": [],
+          "outputs": "record",
+          "title": "Submit the claim",
+          "description": "Hands the claim over for handling: its process starts."
+        },
+        "confirmPayment": {
+          "inputs": [],
+          "outputs": "record",
+          "title": "Confirm the payment",
+          "description": "The settlement was paid: the claim's process ends."
+        },
+        "verifyCoverage": {
+          "inputs": [],
+          "outputs": "record",
+          "title": "Verify coverage",
+          "description": "Whether the policy covers the claimed amount; the process engine asks it."
+        }
+      }
+    },
+    "WorkItem": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "provider": {
+        "feature": "work-items",
+        "version": "0.3.147",
+        "options": {
+          "about": {
+            "records": [
+              "Claim"
+            ],
+            "design": []
+          },
+          "workItems": {
+            "maxDepth": 4
+          },
+          "comments": {
+            "records": [
+              "WorkItem",
+              "Claim"
+            ],
+            "design": []
+          },
+          "assignees": {
+            "users": true,
+            "roles": true,
+            "records": []
+          },
+          "lists": {
+            "administeredBy": "admin"
+          }
+        }
+      },
+      "title": "Work item",
+      "description": "Anything that can be acted on, tracked or reclassified, in a hierarchy.",
+      "storage": {
+        "table": "wi_work_item"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "title": {
+          "title": "Title",
+          "businessType": "string",
+          "column": "title",
+          "type": "text",
+          "nullable": false
+        },
+        "description": {
+          "title": "Description",
+          "businessType": "text",
+          "column": "description",
+          "type": "text",
+          "nullable": true
+        },
+        "status": {
+          "title": "Status",
+          "businessType": "enum",
+          "column": "status",
+          "type": "text",
+          "nullable": false,
+          "values": [
+            "open",
+            "completed",
+            "cancelled"
+          ]
+        },
+        "origin": {
+          "title": "Origin",
+          "businessType": "enum",
+          "column": "origin",
+          "type": "text",
+          "nullable": false,
+          "values": [
+            "entered",
+            "website",
+            "workbench",
+            "comment",
+            "process",
+            "import"
+          ]
+        },
+        "originRef": {
+          "title": "Origin reference",
+          "businessType": "string",
+          "column": "origin_ref",
+          "type": "text",
+          "nullable": true
+        },
+        "originalType": {
+          "title": "Original type",
+          "businessType": "string",
+          "column": "original_type",
+          "type": "text",
+          "nullable": false
+        },
+        "originalText": {
+          "title": "Original text",
+          "businessType": "text",
+          "column": "original_text",
+          "type": "text",
+          "nullable": true
+        },
+        "createdAt": {
+          "title": "Created at",
+          "businessType": "datetime",
+          "column": "created_at",
+          "type": "timestamptz",
+          "nullable": false
+        },
+        "createdBy": {
+          "title": "Created by",
+          "businessType": "string",
+          "column": "created_by",
+          "type": "text",
+          "nullable": false
+        },
+        "completedAt": {
+          "title": "Completed at",
+          "businessType": "datetime",
+          "column": "completed_at",
+          "type": "timestamptz",
+          "nullable": true
+        },
+        "process": {
+          "title": "Process",
+          "businessType": "string",
+          "column": "process_ref",
+          "type": "text",
+          "nullable": true
+        },
+        "element": {
+          "title": "Process element",
+          "businessType": "string",
+          "column": "process_element",
+          "type": "text",
+          "nullable": true
+        },
+        "input": {
+          "title": "Input",
+          "businessType": "object",
+          "column": "input",
+          "type": "jsonb",
+          "nullable": true
+        },
+        "output": {
+          "title": "Output",
+          "businessType": "object",
+          "column": "output",
+          "type": "jsonb",
+          "nullable": true
+        }
+      },
+      "relationships": {
+        "parent": {
+          "title": "Parent",
+          "column": "parent_id",
+          "references": "WorkItem",
+          "nullable": true,
+          "onDelete": "restrict"
+        },
+        "type": {
+          "title": "Type",
+          "column": "type_code",
+          "references": "WorkItemType",
+          "nullable": false,
+          "onDelete": "restrict"
+        }
+      },
+      "label": [
+        "title"
+      ],
+      "states": {
+        "attribute": "status",
+        "values": [
+          "open",
+          "completed",
+          "cancelled"
+        ],
+        "initial": "open",
+        "transitions": [
+          {
+            "from": "open",
+            "to": "completed",
+            "operation": "complete"
+          },
+          {
+            "from": "open",
+            "to": "cancelled",
+            "operation": "cancel"
+          },
+          {
+            "from": "completed",
+            "to": "open",
+            "operation": "reopen"
+          },
+          {
+            "from": "cancelled",
+            "to": "open",
+            "operation": "reopen"
+          }
+        ]
+      },
+      "operations": {
+        "create": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "read": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "update": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "reclassify": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "move": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "complete": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "cancel": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "reopen": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "link": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "unlink": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "tree": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "history": {
+          "inputs": [],
+          "outputs": "record"
+        }
+      }
+    },
+    "WorkItemType": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "provider": {
+        "feature": "work-items",
+        "version": "0.3.147",
+        "options": {
+          "about": {
+            "records": [
+              "Claim"
+            ],
+            "design": []
+          },
+          "workItems": {
+            "maxDepth": 4
+          },
+          "comments": {
+            "records": [
+              "WorkItem",
+              "Claim"
+            ],
+            "design": []
+          },
+          "assignees": {
+            "users": true,
+            "roles": true,
+            "records": []
+          },
+          "lists": {
+            "administeredBy": "admin"
+          }
+        }
+      },
+      "title": "Work item type",
+      "description": "What a work item is called.",
+      "storage": {
+        "table": "wi_work_item_type"
+      },
+      "attributes": {
+        "code": {
+          "title": "Code",
+          "businessType": "string",
+          "column": "code",
+          "type": "text",
+          "nullable": false,
+          "key": "primary"
+        },
+        "title": {
+          "title": "Title",
+          "businessType": "string",
+          "column": "title",
+          "type": "text",
+          "nullable": false
+        },
+        "description": {
+          "title": "Description",
+          "businessType": "text",
+          "column": "description",
+          "type": "text",
+          "nullable": true
+        },
+        "active": {
+          "title": "Active",
+          "businessType": "boolean",
+          "column": "active",
+          "type": "boolean",
+          "nullable": false,
+          "default": true
+        },
+        "process": {
+          "title": "Process",
+          "businessType": "string",
+          "column": "process",
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "relationships": {},
+      "label": [
+        "title"
+      ],
+      "states": null,
+      "operations": {
+        "create": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "read": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "update": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "deactivate": {
+          "inputs": [],
+          "outputs": "record"
+        }
+      }
+    },
+    "AssignmentType": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "provider": {
+        "feature": "work-items",
+        "version": "0.3.147",
+        "options": {
+          "about": {
+            "records": [
+              "Claim"
+            ],
+            "design": []
+          },
+          "workItems": {
+            "maxDepth": 4
+          },
+          "comments": {
+            "records": [
+              "WorkItem",
+              "Claim"
+            ],
+            "design": []
+          },
+          "assignees": {
+            "users": true,
+            "roles": true,
+            "records": []
+          },
+          "lists": {
+            "administeredBy": "admin"
+          }
+        }
+      },
+      "title": "Assignment type",
+      "description": "How an assignee is involved.",
+      "storage": {
+        "table": "wi_assignment_type"
+      },
+      "attributes": {
+        "code": {
+          "title": "Code",
+          "businessType": "string",
+          "column": "code",
+          "type": "text",
+          "nullable": false,
+          "key": "primary"
+        },
+        "title": {
+          "title": "Title",
+          "businessType": "string",
+          "column": "title",
+          "type": "text",
+          "nullable": false
+        },
+        "description": {
+          "title": "Description",
+          "businessType": "text",
+          "column": "description",
+          "type": "text",
+          "nullable": true
+        },
+        "active": {
+          "title": "Active",
+          "businessType": "boolean",
+          "column": "active",
+          "type": "boolean",
+          "nullable": false,
+          "default": true
+        }
+      },
+      "relationships": {},
+      "label": [
+        "title"
+      ],
+      "states": null,
+      "operations": {
+        "create": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "read": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "update": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "deactivate": {
+          "inputs": [],
+          "outputs": "record"
+        }
+      }
+    },
+    "Assignment": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "provider": {
+        "feature": "work-items",
+        "version": "0.3.147",
+        "options": {
+          "about": {
+            "records": [
+              "Claim"
+            ],
+            "design": []
+          },
+          "workItems": {
+            "maxDepth": 4
+          },
+          "comments": {
+            "records": [
+              "WorkItem",
+              "Claim"
+            ],
+            "design": []
+          },
+          "assignees": {
+            "users": true,
+            "roles": true,
+            "records": []
+          },
+          "lists": {
+            "administeredBy": "admin"
+          }
+        }
+      },
+      "title": "Assignment",
+      "description": "One assignee involved in a work item.",
+      "storage": {
+        "table": "wi_assignment"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "assignee": {
+          "title": "Assignee",
+          "businessType": "target",
+          "column": "assignee",
+          "type": "target",
+          "nullable": false
+        },
+        "active": {
+          "title": "Active",
+          "businessType": "boolean",
+          "column": "active",
+          "type": "boolean",
+          "nullable": false
+        },
+        "assignedBy": {
+          "title": "Assigned by",
+          "businessType": "string",
+          "column": "assigned_by",
+          "type": "text",
+          "nullable": false
+        },
+        "assignedAt": {
+          "title": "Assigned at",
+          "businessType": "datetime",
+          "column": "assigned_at",
+          "type": "timestamptz",
+          "nullable": false
+        },
+        "endedAt": {
+          "title": "Ended at",
+          "businessType": "datetime",
+          "column": "ended_at",
+          "type": "timestamptz",
+          "nullable": true
+        }
+      },
+      "relationships": {
+        "workItem": {
+          "title": "Work item",
+          "column": "work_item_id",
+          "references": "WorkItem",
+          "nullable": false,
+          "onDelete": "restrict"
+        },
+        "type": {
+          "title": "Type",
+          "column": "type_code",
+          "references": "AssignmentType",
+          "nullable": false,
+          "onDelete": "restrict"
+        }
+      },
+      "label": [
+        "type"
+      ],
+      "states": null,
+      "operations": {
+        "read": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "assign": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "unassign": {
+          "inputs": [],
+          "outputs": "record"
+        }
+      }
+    },
+    "Link": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "provider": {
+        "feature": "work-items",
+        "version": "0.3.147",
+        "options": {
+          "about": {
+            "records": [
+              "Claim"
+            ],
+            "design": []
+          },
+          "workItems": {
+            "maxDepth": 4
+          },
+          "comments": {
+            "records": [
+              "WorkItem",
+              "Claim"
+            ],
+            "design": []
+          },
+          "assignees": {
+            "users": true,
+            "roles": true,
+            "records": []
+          },
+          "lists": {
+            "administeredBy": "admin"
+          }
+        }
+      },
+      "title": "Link",
+      "description": "One thing a work item is about.",
+      "storage": {
+        "table": "wi_link"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "target": {
+          "title": "Target",
+          "businessType": "target",
+          "column": "target",
+          "type": "target",
+          "nullable": false
+        },
+        "name": {
+          "title": "Name",
+          "businessType": "string",
+          "column": "name",
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "relationships": {
+        "workItem": {
+          "title": "Work item",
+          "column": "work_item_id",
+          "references": "WorkItem",
+          "nullable": false,
+          "onDelete": "restrict"
+        }
+      },
+      "label": [
+        "name"
+      ],
+      "states": null,
+      "operations": {
+        "create": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "read": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "delete": {
+          "inputs": [],
+          "outputs": "record"
+        }
+      }
+    },
+    "Comment": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "provider": {
+        "feature": "comments",
+        "version": "0.3.147",
+        "options": {
+          "about": {
+            "records": [
+              "Claim"
+            ],
+            "design": []
+          },
+          "workItems": {
+            "maxDepth": 4
+          },
+          "comments": {
+            "records": [
+              "WorkItem",
+              "Claim"
+            ],
+            "design": []
+          },
+          "assignees": {
+            "users": true,
+            "roles": true,
+            "records": []
+          },
+          "lists": {
+            "administeredBy": "admin"
+          }
+        }
+      },
+      "title": "Comment",
+      "description": "A remark about a record or a design element.",
+      "storage": {
+        "table": "wi_comment"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "about": {
+          "title": "About",
+          "businessType": "target",
+          "column": "about",
+          "type": "target",
+          "nullable": false
+        },
+        "text": {
+          "title": "Text",
+          "businessType": "text",
+          "column": "text",
+          "type": "text",
+          "nullable": false
+        },
+        "createdAt": {
+          "title": "Created at",
+          "businessType": "datetime",
+          "column": "created_at",
+          "type": "timestamptz",
+          "nullable": false
+        },
+        "createdBy": {
+          "title": "Created by",
+          "businessType": "string",
+          "column": "created_by",
+          "type": "text",
+          "nullable": false
+        }
+      },
+      "relationships": {},
+      "label": [
+        "text"
+      ],
+      "states": null,
+      "operations": {
+        "add": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "read": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "promote": {
+          "inputs": [],
+          "outputs": "record"
+        }
+      }
+    }
+  },
+  "rules": {},
+  "useCases": {},
+  "pages": {},
+  "events": {
+    "work-item-created": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "title": "Work Item Created",
+      "subject": "WorkItem",
+      "on": [
+        "WorkItem.create"
+      ],
+      "facts": [
+        "type",
+        "parent"
+      ],
+      "version": 1
+    },
+    "work-item-reclassified": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "title": "Work Item Reclassified",
+      "subject": "WorkItem",
+      "on": [
+        "WorkItem.reclassify"
+      ],
+      "facts": [
+        "type",
+        "parent",
+        "originalType"
+      ],
+      "version": 1
+    },
+    "work-item-moved": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "title": "Work Item Moved",
+      "subject": "WorkItem",
+      "on": [
+        "WorkItem.move"
+      ],
+      "facts": [
+        "type",
+        "parent"
+      ],
+      "version": 1
+    },
+    "work-item-completed": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "title": "Work Item Completed",
+      "subject": "WorkItem",
+      "on": [
+        "WorkItem.complete"
+      ],
+      "facts": [
+        "type",
+        "parent",
+        "output"
+      ],
+      "version": 1
+    },
+    "work-item-cancelled": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "title": "Work Item Cancelled",
+      "subject": "WorkItem",
+      "on": [
+        "WorkItem.cancel"
+      ],
+      "facts": [
+        "type",
+        "parent"
+      ],
+      "version": 1
+    },
+    "work-item-reopened": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "title": "Work Item Reopened",
+      "subject": "WorkItem",
+      "on": [
+        "WorkItem.reopen"
+      ],
+      "facts": [
+        "type",
+        "parent"
+      ],
+      "version": 1
+    },
+    "work-item-assigned": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "title": "Work Item Assigned",
+      "subject": "Assignment",
+      "on": [
+        "Assignment.assign"
+      ],
+      "facts": [
+        "type",
+        "assignee",
+        "workItem"
+      ],
+      "version": 1
+    },
+    "work-item-unassigned": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "title": "Work Item Unassigned",
+      "subject": "Assignment",
+      "on": [
+        "Assignment.unassign"
+      ],
+      "facts": [
+        "type",
+        "assignee",
+        "workItem"
+      ],
+      "version": 1
+    },
+    "comment-added": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "title": "Comment Added",
+      "subject": "Comment",
+      "on": [
+        "Comment.add"
+      ],
+      "facts": [
+        "about"
+      ],
+      "version": 1
+    },
+    "claim-submitted": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "title": "Claim Submitted",
+      "subject": "Claim",
+      "on": [
+        "Claim.submit"
+      ],
+      "facts": [
+        "number",
+        "amount"
+      ],
+      "version": 1
+    },
+    "claim-paid": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "title": "Claim Paid",
+      "subject": "Claim",
+      "on": [
+        "Claim.confirmPayment"
+      ],
+      "facts": [
+        "number"
+      ],
+      "version": 1
+    }
+  },
+  "subscriptions": {
+    "claim-handling-starts": {
+      "title": "A submitted claim is handled",
+      "on": [
+        "claim-submitted"
+      ],
+      "do": {
+        "process": {
+          "start": "property-claim"
+        }
+      }
+    },
+    "process-task-completes": {
+      "title": "A completed task advances its process",
+      "on": [
+        "work-item-completed"
+      ],
+      "do": {
+        "process": {}
+      }
+    },
+    "payment-confirms-claim": {
+      "title": "The payment ends the claim's handling",
+      "on": [
+        "claim-paid"
+      ],
+      "do": {
+        "process": {
+          "message": "PaymentConfirmed",
+          "correlate": "subject"
+        }
+      }
+    }
+  }
+}

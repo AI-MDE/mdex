@@ -1,0 +1,4 @@
+{
+  "$comment": "The processes this application deploys at start: each key, the version deployed, and its BPMN file. A deployed version never changes: a changed definition is a new version.",
+  "property-claim": { "version": "1", "file": "property-claim.bpmn" }
+}

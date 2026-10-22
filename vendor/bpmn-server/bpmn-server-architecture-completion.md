@@ -92,6 +92,6 @@ All of §5 was inspected and is covered by the changes above: `ServerComponent` 
 ## Not done
 
 - The Method: process mode in the work-items Feature (a process work item type's definition, the `process` subscriptions it would contribute), and the meaning of `do.process: {}` (a work item's completion) in the design schema's description.
-- The runtime: Process Management HTTP routes (`/api/process-management/v1`); an `Idempotency-Key` the API honours (the adapter sends one); who may complete a task by its assignments (now by role); external business events from thrown BPMN events.
+- The runtime: external business events from thrown BPMN events. (Done in 0.11.0: process mode installed from settings, the `/processes` routes, the engine's machine principal, task completion by assignment, `Idempotency-Key`.)
 - The engine itself: nothing open. Its remaining architecture issues were fixed on 2026-10-21 (UPSTREAM.md §12–17: the security bypass per user, re-entrant calls refused, services bound, paged search on any store, no barrel imports, the registry of behaviours documented).
 - Scripts in definitions run as JavaScript in the engine's process: accepted (definitions are deployed by the application, on its server; decided 2026-10-21).

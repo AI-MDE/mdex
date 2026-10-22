@@ -11,7 +11,7 @@ import { BpmnProcessEngine, PostgresDocumentStore, Outcome } from "../src/index.
 
 const PG_URL = process.env.BPMN_TEST_PG_URL;
 const skip = !PG_URL && "BPMN_TEST_PG_URL is not set";
-const XML = fs.readFileSync(fileURLToPath(new URL("./fixtures/property-claim.bpmn", import.meta.url)), "utf8");
+const XML = fs.readFileSync(fileURLToPath(new URL("./processes/property-claim.bpmn", import.meta.url)), "utf8");
 const table = () => "bpmn_it_" + randomUUID().slice(0, 8);
 
 test("PostgreSQL store: unique keys, MongoDB-style matching into arrays, dates, updates, upserts, removal", { skip }, async (t) => {

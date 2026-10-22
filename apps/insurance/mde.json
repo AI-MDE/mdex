@@ -1,1 +1,7 @@
-{ "specs": "specs", "app": "app" }
+{
+  "type": "mde",
+  "specs": "./specs",
+  "app": "./app",
+  "work": "./work",
+  "method": "./method"
+}

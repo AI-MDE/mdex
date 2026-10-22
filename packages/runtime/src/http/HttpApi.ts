@@ -14,13 +14,14 @@ import { RuntimeHelp } from "./RuntimeHelp.ts";
 import type { PageServer } from "./PageServer.ts";
 
 /** The runtime's own paths; any other is the application's (its own routes, then its pages). */
-const RUNTIME_PATHS = ["/api", "/auth", "/help", "/model", "/use-cases", "/capabilities", "/history", "/events", "/work", "/health"];
+const RUNTIME_PATHS = ["/api", "/auth", "/help", "/model", "/use-cases", "/capabilities", "/history", "/events", "/work", "/processes", "/health"];
 const isRuntimePath = (pathname: string) => RUNTIME_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
 /** The application's own HTTP routes (`Application.handleRequest`): true when it answered. */
 export type AppRoutes = (req: http.IncomingMessage, res: http.ServerResponse) => Promise<boolean>;
 import { loadCapabilities } from "../meta/requirements/capability.ts";
 import { createRoutes } from "./routes.ts";
+import type { ProcessEngine } from "../process/ProcessEngine.ts";
 
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
@@ -34,7 +35,7 @@ export class HttpApi {
   readonly pages: PageServer | null;
   readonly #appRoutes?: AppRoutes;
 
-  constructor({ config, model, engine, auth, authMode, events, pages = null, appRoutes }: { config: Config; model: LoadedApplication; engine: Engine; auth: RuntimeAuth; authMode: string; events?: BusinessEvents; pages?: PageServer | null; appRoutes?: AppRoutes }) {
+  constructor({ config, model, engine, auth, authMode, events, pages = null, appRoutes, processes }: { config: Config; model: LoadedApplication; engine: Engine; auth: RuntimeAuth; authMode: string; events?: BusinessEvents; pages?: PageServer | null; appRoutes?: AppRoutes; processes?: { engine: () => Promise<ProcessEngine>; available: () => boolean; adminRole?: string } }) {
     this.#config = config;
     this.pages = pages;
     this.#appRoutes = appRoutes;
@@ -43,7 +44,7 @@ export class HttpApi {
     const { entities } = model;
     const requirementsDir = path.join(config.folders.specs, "requirements");
     this.#handle = createRoutes({
-      engine, auth, events, runtimeLogFile: config.folders.logFile, runtimeLogLevel: config.logLevel,
+      engine, auth, events, processes, runtimeLogFile: config.folders.logFile, runtimeLogLevel: config.logLevel,
       help: new RuntimeHelp({ model, engine, appDir: config.folders.app, callerOf: (req) => auth.callerOf(req) }),
       entityFromPath: (segment: string) => {
         const wanted = decodeURIComponent(segment || "").toLowerCase();
@@ -81,7 +82,7 @@ export class HttpApi {
       res.setHeader("Access-Control-Allow-Origin", origin);
       res.setHeader("Vary", "Origin");
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
-      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-role, x-actor");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-role, x-actor, Idempotency-Key");
       // The session cookie travels with a page's `fetch(…, { credentials: "include" })`.
       res.setHeader("Access-Control-Allow-Credentials", "true");
     }

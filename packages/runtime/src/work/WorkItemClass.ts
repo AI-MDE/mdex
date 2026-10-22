@@ -4,10 +4,11 @@
 // deleted: a work item is cancelled. The application's class for it extends this one.
 import type { Context } from "../entity/Context.ts";
 import type { Rec } from "../entity/types.ts";
-import { invalid, conflict } from "../engine/errors.ts";
+import { invalid, conflict, forbidden } from "../engine/errors.ts";
 import { ContributedEntityClass } from "./ContributedEntityClass.ts";
 import { WorkItemsConcept, WorkItemStatus, WorkItemOrigin } from "./WorkItemsConcept.ts";
 import { Target } from "./Target.ts";
+import { Assignee } from "./Assignee.ts";
 
 /** What only the work item's own operations change (an update refuses them). */
 const SYSTEM = ["parent", "type", "origin", "originRef", "originalType", "originalText", "createdAt", "createdBy", "completedAt", "process", "element", "input"];
@@ -55,6 +56,7 @@ export class WorkItemClass extends ContributedEntityClass {
   // ---- the lifecycle ----
 
   async beforeTransition(record: Rec, ctx: Context): Promise<void> {
+    if (record.status === WorkItemStatus.Completed) await this.#assertMayCompleteTask(record, ctx);
     if (record.status === WorkItemStatus.Completed) record.completedAt = this.now();
     if (record.status === WorkItemStatus.Open) record.completedAt = null;
     await super.beforeTransition(record, ctx);
@@ -161,6 +163,20 @@ export class WorkItemClass extends ContributedEntityClass {
     const record = await this.engine.readOne(this.name, id);
     if (!record) throw invalid(`${this.name} ${id} not found`);
     return record;
+  }
+
+  /**
+   * A process's user task (a work item with its process's `element`) is completed by whom it is
+   * assigned to: an active assignment of it to the caller's user, a role they hold, a record that is
+   * them (case-work.md: who may complete is the Candidate and Responsible assignments). The system
+   * and the Workbench's bypass are not held to it; a work item no process runs is not either.
+   */
+  async #assertMayCompleteTask(record: Rec, ctx: Context) {
+    if (!record.process || !record.element || ctx.tx.bypass) return;
+    const id = String(record[this.key]);
+    const assignments = await this.engine.readWhere(this.entityOf(WorkItemsConcept.Assignment), { active: true });
+    const held = assignments.some((a) => String(a.workItem) === id && a.active === true && Assignee.matches(ctx.principal, a.assignee));
+    if (!held) throw forbidden(`${this.name} ${id} is a task of the process ${record.process}: it is completed by whom it is assigned to`);
   }
 
   /** While its process runs, only the process moves or reclassifies a process work item. */

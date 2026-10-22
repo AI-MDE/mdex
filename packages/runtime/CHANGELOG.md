@@ -2,6 +2,16 @@
 
 Earlier versions are described in docs/runtime-application-architecture.md (§25, the status).
 
+## 0.11.0 — 2026-10-21
+
+Process mode in the runtime: an application gets it from its settings and design, with no code.
+
+- `MDE_PROCESSES=bpmn` (or any package or file exporting `createProcessEngine(host)`): the runtime installs the process adapter (`ProcessAdapters`, `ProcessHost`), unless the application provides `Component.ProcessEngine` itself, and deploys `app/processes/processes.json` once it listens (`ProcessDeployer`; a deployed version never changes).
+- The engine's principal: a machine token made at each start (`x-mde-machine-token`), with the role `PROCESS_ENGINE_ROLE` (default `processEngine`); Authorization applies to it; not a bypass, and no password in `.env`.
+- `/processes` routes (`ProcessRoutes`): definitions (list; deploy, the administrator), instances (start, read, cancel, by the grants on the process's work item), messages and signals (the administrator). The port gains `definitions()`.
+- A process's user task is completed only by whom it is assigned to (an active assignment to the caller's user, a role they hold, a record that is them); `Assignee` is the one rule for this and for "my work".
+- `Idempotency-Key` on POST, PATCH and DELETE (`IdempotentRequests`): a repeat by the same caller to the same path gets the first answer (`Idempotent-Replayed: true`), kept in the store for a day.
+
 ## 0.10.0 — 2026-10-21
 
 - Process mode: the `ProcessEngine` port gains `completeTask`; the `process` event consumer (`do: { process }`: `{ start }`, `{ message, correlate }`, `{}` on a work item's completion), built in, to whatever `Component.ProcessEngine` the application provides (@ai-mde/process-bpmn).

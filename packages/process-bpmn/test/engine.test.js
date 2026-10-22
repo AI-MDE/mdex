@@ -9,7 +9,7 @@ import { MemoryDocumentStore } from "@ai-mde/bpmn-server";
 import { ProcessConsumer } from "@ai-mde/runtime";
 import { BpmnProcessEngine, ApplicationApiError, Outcome } from "../src/index.ts";
 
-const XML = fs.readFileSync(fileURLToPath(new URL("./fixtures/property-claim.bpmn", import.meta.url)), "utf8");
+const XML = fs.readFileSync(fileURLToPath(new URL("./processes/property-claim.bpmn", import.meta.url)), "utf8");
 const ADA = { principalId: "ada" };
 
 /** The application, as far as the engine sees it. */

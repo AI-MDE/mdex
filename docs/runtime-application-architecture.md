@@ -1,7 +1,7 @@
 ---
 type: architecture
 title: The MDE runtime and the application
-status: an overview of what is built (@ai-mde/runtime 0.10.0, @ai-mde/auth 0.2.0, @ai-mde/help 0.1.0, @ai-mde/process-bpmn 0.1.0) and what is proposed, each marked
+status: an overview of what is built (@ai-mde/runtime 0.11.0, @ai-mde/auth 0.2.0, @ai-mde/help 0.1.0, @ai-mde/process-bpmn 0.2.0) and what is proposed, each marked
 date: 2026-10-21
 ---
 
@@ -11,7 +11,7 @@ The MDE runtime runs an application from its design, with no generated backend c
 
 This paper is the architectural overview: the components, how the runtime starts, how a request and a transaction flow through it, where the records and the users are kept, how the application's own code is called, how it is tested, and how it is configured. Each part is marked:
 
-- **Built:** in `@ai-mde/runtime` 0.10.0, `@ai-mde/auth` 0.2.0, `@ai-mde/help` 0.1.0 or `@ai-mde/process-bpmn` 0.1.0, tested in their suites and in CI.
+- **Built:** in `@ai-mde/runtime` 0.11.0, `@ai-mde/auth` 0.2.0, `@ai-mde/help` 0.1.0 or `@ai-mde/process-bpmn` 0.2.0, tested in their suites and in CI.
 - **Partly built:** some of it is; the rest is said.
 - **Proposed:** designed here, not built yet.
 
@@ -1030,7 +1030,7 @@ The runtime is one realization of the Method's application architecture; an appl
 | Business events: catalog, recorder, outbox, subscriptions, dispatcher, handler and webhook consumers; outbox and consumers replaceable | Built (0.6; replaceable 0.8); a dedicated PostgreSQL outbox, external events and replay next |
 | Work items (case work, ad-hoc) | Built (0.7); process mode and the agent runner next ([case-work.md](case-work.md)) |
 | Online help (`@ai-mde/help`), on the runtime and in NestJS | Built (0.8); HR-Prototypex has its guide and panel |
-| Process mode: the `ProcessEngine` port (with `completeTask`), the `process` consumer (`start`, `message`, a work item's completion), `@ai-mde/process-bpmn` on BPMN Server (vendored, refactored) | Built (2026-10-21, 0.10.0), on branch `bpmn-integration`, in review; Process Management routes, Idempotency-Key, task completion by assignment next ([completion](../vendor/bpmn-server/bpmn-server-architecture-completion.md)) |
+| Process mode: the `ProcessEngine` port (with `completeTask`), the `process` consumer (`start`, `message`, a work item's completion), `@ai-mde/process-bpmn` on BPMN Server (vendored, refactored) | Built (2026-10-21, 0.10.0; installed from settings, `/processes`, the engine's machine principal, completion by assignment, `Idempotency-Key`: 0.11.0), on branch `bpmn-integration`, in review; the Method's process mode next ([completion](../vendor/bpmn-server/bpmn-server-architecture-completion.md)) |
 | CI: install, build, and every package's tests on each push to `main` | Built (2026-10-20), passing |
 | One process, one port; nothing built to start (the runtime serves the pages; the packages and the tools run from source) | Built (2026-10-21, 0.9.0) |
 | List search | Designed ([list-search.md](list-search.md)) |

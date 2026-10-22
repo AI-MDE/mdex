@@ -11,6 +11,9 @@
     },
     "admin": {
       "title": "Administrator"
+    },
+    "reviewer": {
+      "title": "Reviewer (completes work items it is given)"
     }
   },
   "Claim": {
@@ -40,14 +43,16 @@
   },
   "WorkItem": {
     "create": [
-      "processEngine",
-      "admin"
+      "admin",
+      "clerk",
+      "processEngine"
     ],
     "read": [
-      "clerk",
+      "admin",
       "assessor",
+      "clerk",
       "processEngine",
-      "admin"
+      "reviewer"
     ],
     "update": [
       "assessor",
@@ -62,7 +67,8 @@
     ],
     "complete": [
       "assessor",
-      "processEngine"
+      "processEngine",
+      "reviewer"
     ],
     "cancel": [
       "processEngine",

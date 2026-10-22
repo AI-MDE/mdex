@@ -17,6 +17,8 @@
 //   /events/…, GET /history/<Entity>/<id>/events     the business events (./EventRoutes.ts)
 //   GET    /work[?type=&assignmentType=]             the caller's work: active assignments (work-items)
 //   GET    /help/route?path=…, /help/page/<id>        online help: the user guide's section, and the design's facts (./RuntimeHelp.ts)
+//   /processes/…                                    the processes, when the application has a process engine (./ProcessRoutes.ts)
+// A change sent with an Idempotency-Key is made once: a repeat gets the first answer (./IdempotentRequests.ts).
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Engine } from "../engine/Engine.ts";
 import type { Caller } from "../engine/Caller.ts";
@@ -27,6 +29,10 @@ import { EventRoutes } from "./EventRoutes.ts";
 import { MyWork } from "../work/MyWork.ts";
 import type { BusinessEvents } from "../events/BusinessEvents.ts";
 import type { RuntimeHelp } from "./RuntimeHelp.ts";
+import { ProcessRoutes } from "./ProcessRoutes.ts";
+import { IdempotentRequests } from "./IdempotentRequests.ts";
+import type { ProcessEngine } from "../process/ProcessEngine.ts";
+import { principalOf } from "../engine/Caller.ts";
 
 export const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -40,6 +46,8 @@ type Ctx = {
   events?: BusinessEvents;
   /** Online help (the user guide beside the page); none: no help routes. */
   help?: RuntimeHelp;
+  /** The application's process engine; none: no /processes routes. */
+  processes?: { engine: () => Promise<ProcessEngine>; available: () => boolean; adminRole?: string };
   /** Who is calling; none: the caller names its role (AUTH_MODE=none), as an embedding Workbench serves it. */
   auth?: RuntimeAuth;
   accessLogFile?: string;
@@ -131,6 +139,8 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
 
   const myWork = new MyWork(engine);
   const eventRoutes = ctx.events ? new EventRoutes({ events: ctx.events, engine, send, entityOf: entityOr404 }) : undefined;
+  const processRoutes = ctx.processes ? new ProcessRoutes({ engine, processes: ctx.processes.engine, adminRole: ctx.processes.adminRole, send, readBody: (req) => readBody(req) }) : undefined;
+  const idempotent = new IdempotentRequests(engine.store);
 
   // The records' routes: create, read, update, delete, and operations. A read gives each record its
   // references' display labels (`_labels`), for a client that shows them; one that does not ignores them.
@@ -186,6 +196,7 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
       return send(res, 200, await myWork.of(await callerOf(req), { type: url.searchParams.get("type") ?? undefined, assignmentType: url.searchParams.get("assignmentType") ?? undefined }));
     }
     if (eventRoutes && await eventRoutes.handle(req, res, url, segments, () => callerOf(req))) return;
+    if (processRoutes && ctx.processes!.available() && await processRoutes.handle(req, res, segments, () => callerOf(req))) return;
     if (get && segments[0] === "history" && segments.length === 3) {
       return send(res, 200, await engine.history(entityOr404(segments[1]), decode(segments[2])!, await callerOf(req)));
     }
@@ -196,7 +207,12 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
   // A refusal answers with its status and reason; anything else is a fault: 500, a generic
   // message, and the details in the log.
   async function handleRequest(req: IncomingMessage, res: ServerResponse) {
-    try { await route(req, res); }
+    try {
+      const caller = req.headers["idempotency-key"] ? await auth.callerOf(req).catch(() => null) : null;
+      const key = caller ? IdempotentRequests.keyOf(req, principalOf(caller).id) : null;
+      if (key) await idempotent.run(key, req, res, () => route(req, res));
+      else await route(req, res);
+    }
     catch (error) {
       if (error instanceof RuntimeError) {
         logLine("http", `refused ${error.status} ${error.code}${error.rule ? ` rule=${error.rule}` : ""}: ${error.message}`, "warn");

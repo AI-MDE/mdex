@@ -18,4 +18,7 @@ export { DefaultEntityClassFactory } from "./entity/EntityClassFactory.ts";
 export type { EntityClassFactory } from "./entity/EntityClassFactory.ts";
 export type { ProcessEngine, ProcessInstance, ProcessStart, ProcessCaller, ProcessMessage, ProcessSignal, ProcessDefinition, BusinessReference, ProcessTaskCompletion, ProcessTaskCompleted, ProcessStatusValue } from "./process/ProcessEngine.ts";
 export { ProcessStatus } from "./process/ProcessEngine.ts";
+export type { ProcessDefinitionSummary } from "./process/ProcessEngine.ts";
+export type { ProcessHost, ProcessAdapterModule } from "./process/ProcessHost.ts";
+export { ProcessDeployer } from "./process/ProcessDeployer.ts";
 export { ProcessConsumer } from "./process/ProcessConsumer.ts";

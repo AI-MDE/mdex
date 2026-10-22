@@ -33,6 +33,7 @@ export type ProcessMessage = {
 };
 export type ProcessSignal = { signalKey: string; payload?: Record<string, unknown>; scope?: string };
 export type ProcessDefinition = { processKey: string; version: string; bpmnXml: string };
+export type ProcessDefinitionSummary = { processKey: string; latest: string; versions: { version: string; deployedAt: string }[] };
 /** A user task's completion: the task's work item (its id is the task's), and what it was completed with. */
 export type ProcessTaskCompletion = { taskId: string; output?: Record<string, unknown> };
 /** `advanced`: the instance moved on; false when the task had already been completed (a repeat) or is no process task. */
@@ -48,5 +49,7 @@ export interface ProcessEngine {
   deploy(definition: ProcessDefinition, caller: ProcessCaller): Promise<void>;
   /** Advances the instance past a user task its work item's completion finished; a repeat is not an error (`advanced: false`). */
   completeTask(request: ProcessTaskCompletion, caller: ProcessCaller): Promise<ProcessTaskCompleted>;
+  /** The deployed processes, each with its versions (oldest first) and the latest. */
+  definitions?(): Promise<ProcessDefinitionSummary[]>;
   close?(): Promise<void>;
 }

@@ -55,7 +55,8 @@ export type BpmnProcessEngineOptions = {
 
 export class BpmnProcessEngine implements ProcessEngine {
   readonly server: any;
-  readonly definitions: ProcessDefinitions;
+  /** The deployed revisions, by key and version. */
+  readonly revisions: ProcessDefinitions;
   readonly tasks: TaskSync;
   readonly #api: ApplicationApi;
   readonly #types: WorkItemTypes;
@@ -65,7 +66,7 @@ export class BpmnProcessEngine implements ProcessEngine {
     this.#api = api;
     this.tasks = tasks;
     this.#types = types;
-    this.definitions = new ProcessDefinitions(server);
+    this.revisions = new ProcessDefinitions(server);
   }
 
   /** Builds the embedded engine on `store`, installs its indexes, starts its timers and the task sync. */
@@ -109,7 +110,7 @@ export class BpmnProcessEngine implements ProcessEngine {
   }
 
   async start(request: ProcessStart, caller: ProcessCaller): Promise<ProcessInstance> {
-    const definition = await this.definitions.resolve(request.processKey, request.definitionVersion);
+    const definition = await this.revisions.resolve(request.processKey, request.definitionVersion);
     const key = caller.idempotencyKey;
     if (!key) return this.#start(request, caller, definition);
     const locker = this.server.locker;
@@ -133,7 +134,7 @@ export class BpmnProcessEngine implements ProcessEngine {
       ...(caller.correlationId ? { correlationId: caller.correlationId } : {}),
       ...(caller.idempotencyKey ? { idempotencyKey: caller.idempotencyKey } : {}),
     };
-    if (created) await this.#api.createWorkItem({ id: workItemId, type: this.#types.process(request.processKey), title: definition.title, process: `${request.processKey}@${definition.version}` });
+    if (created) await this.#api.createWorkItem({ id: workItemId, type: await this.#types.process(request.processKey), title: definition.title, process: `${request.processKey}@${definition.version}` });
     for (const [name, ref] of Object.entries(mark.businessRefs)) await this.#api.link(workItemId, name, ref);
     let execution;
     try {
@@ -180,7 +181,7 @@ export class BpmnProcessEngine implements ProcessEngine {
   }
 
   async deploy(definition: ProcessDefinition, caller: ProcessCaller): Promise<void> {
-    await this.definitions.deploy(definition.processKey, definition.version, definition.bpmnXml, caller.principalId);
+    await this.revisions.deploy(definition.processKey, definition.version, definition.bpmnXml, caller.principalId);
   }
 
   async completeTask(request: ProcessTaskCompletion, caller: ProcessCaller): Promise<ProcessTaskCompleted> {
@@ -197,6 +198,11 @@ export class BpmnProcessEngine implements ProcessEngine {
     }
     await this.tasks.kick();
     return { advanced: true, instanceId: item.instanceId };
+  }
+
+  /** The deployed processes, each with its versions and the latest. */
+  async definitions() {
+    return this.revisions.list();
   }
 
   /** Stops the task sync and the engine (its timers, its running calls, its connections). */

@@ -43,6 +43,8 @@ export interface ApplicationApi {
    * recognised. Returns the operation's answer.
    */
   runOperation(entity: string, operation: string, args: Record<string, unknown>, options: { idempotencyKey: string }): Promise<unknown>;
+  /** The work item type that binds a process (its `process` names the key), if the application has one. */
+  processTypeOf?(processKey: string): Promise<string | undefined>;
 }
 
 /** An answer from the application that is not success: its status, and what it said. Only 5xx, 429 and no answer are retried. */

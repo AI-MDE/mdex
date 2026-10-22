@@ -10,14 +10,16 @@ import type { ApplicationApi, WorkItemDraft, Assignee, OutcomeValue, WorkItemTra
 
 export type MachineCredentials =
   | { email: string; password: string }
-  | { actor: string; role: string };
+  | { actor: string; role: string }
+  /** Headers that identify the engine (the runtime's machine token, when the runtime installed the engine). */
+  | { headers: Record<string, string> };
 
 export type HttpApplicationApiOptions = {
-  /** The application's origin and base (`http://127.0.0.1:3092`). */
-  baseUrl: string;
+  /** The application's origin and base (`http://127.0.0.1:3092`), or what gives it when asked (a port known only once it listens). */
+  baseUrl: string | (() => string);
   credentials: MachineCredentials;
   /** The entities of the work-items Feature, as the application names them. */
-  entities?: { workItem?: string; link?: string; assignment?: string };
+  entities?: { workItem?: string; link?: string; assignment?: string; workItemType?: string };
   timeoutMs?: number;
   retries?: number;
   fetchImpl?: typeof fetch;
@@ -27,18 +29,18 @@ type Rec = Record<string, unknown>;
 const OPEN = "open";
 
 export class HttpApplicationApi implements ApplicationApi {
-  readonly #base: string;
+  readonly #base: () => string;
   readonly #credentials: MachineCredentials;
-  readonly #entities: { workItem: string; link: string; assignment: string };
+  readonly #entities: { workItem: string; link: string; assignment: string; workItemType: string };
   readonly #timeoutMs: number;
   readonly #retries: number;
   readonly #fetch: typeof fetch;
   #token: Promise<string> | null = null;
 
   constructor({ baseUrl, credentials, entities = {}, timeoutMs = 10_000, retries = 2, fetchImpl = fetch }: HttpApplicationApiOptions) {
-    this.#base = baseUrl.replace(/\/+$/, "");
+    this.#base = () => (typeof baseUrl === "function" ? baseUrl() : baseUrl).replace(/\/+$/, "");
     this.#credentials = credentials;
-    this.#entities = { workItem: entities.workItem ?? "WorkItem", link: entities.link ?? "Link", assignment: entities.assignment ?? "Assignment" };
+    this.#entities = { workItem: entities.workItem ?? "WorkItem", link: entities.link ?? "Link", assignment: entities.assignment ?? "Assignment", workItemType: entities.workItemType ?? "WorkItemType" };
     this.#timeoutMs = timeoutMs;
     this.#retries = retries;
     this.#fetch = fetchImpl;
@@ -85,6 +87,12 @@ export class HttpApplicationApi implements ApplicationApi {
     return this.#request("POST", `/api/${encodeURIComponent(entity)}/${encodeURIComponent(operation)}`, args, `${entity}.${operation}`, { "Idempotency-Key": idempotencyKey });
   }
 
+  async processTypeOf(processKey: string): Promise<string | undefined> {
+    const types = await this.#request("GET", `/api/${this.#entities.workItemType}`, undefined, "read work item types") as Rec[];
+    const bound = types.find((t) => t.process === processKey && t.active !== false);
+    return bound ? String(bound.code) : undefined;
+  }
+
   async #workItem(id: string): Promise<Rec | null> {
     try { return await this.#request("GET", `/api/${this.#entities.workItem}/${encodeURIComponent(id)}`, undefined, `read work item ${id}`) as Rec; }
     catch (error) { if (error instanceof ApplicationApiError && error.status === 404) return null; throw error; }
@@ -94,7 +102,7 @@ export class HttpApplicationApi implements ApplicationApi {
     for (let attempt = 0; ; attempt++) {
       let res: Response;
       try {
-        res = await this.#fetch(this.#base + path, {
+        res = await this.#fetch(this.#base() + path, {
           method, signal: AbortSignal.timeout(this.#timeoutMs),
           headers: { "Content-Type": "application/json", ...(await this.#identity()), ...headers },
           body: body === undefined ? undefined : JSON.stringify(body),
@@ -120,13 +128,14 @@ export class HttpApplicationApi implements ApplicationApi {
 
   async #identity(): Promise<Record<string, string>> {
     const c = this.#credentials;
+    if ("headers" in c) return c.headers;
     if ("actor" in c) return { "x-actor": c.actor, "x-role": c.role };
     this.#token ??= this.#signIn(c).catch((error) => { this.#token = null; throw error; });
     return { Authorization: `Bearer ${await this.#token}` };
   }
 
   async #signIn({ email, password }: { email: string; password: string }): Promise<string> {
-    const res = await this.#fetch(this.#base + "/auth/login", {
+    const res = await this.#fetch(this.#base() + "/auth/login", {
       method: "POST", signal: AbortSignal.timeout(this.#timeoutMs), headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password, token: true }),
     });

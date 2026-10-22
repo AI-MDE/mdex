@@ -9,7 +9,7 @@ import {
   DefaultAppDelegate, ScriptHandler, MemoryDocumentStore,
 } from '../dist/index.js';
 
-export const FIXTURES = fileURLToPath(new URL('./fixtures/', import.meta.url));
+export const PROCESSES = fileURLToPath(new URL('./processes/', import.meta.url));
 export const quiet = () => new Logger({ toConsole: false });
 
 /** An application delegate whose services the test supplies: each `services[name](input, context)` is a service task's implementation. */
@@ -22,10 +22,10 @@ export class TestDelegate extends DefaultAppDelegate {
   startUp() { }
 }
 
-/** A definitions folder of its own, with the fixtures' models in it. */
+/** A definitions folder of its own, with the test processes in it. */
 export function definitionsFolder() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bpmn-defs-')) + path.sep;
-  for (const file of fs.readdirSync(FIXTURES)) fs.copyFileSync(path.join(FIXTURES, file), dir + file);
+  for (const file of fs.readdirSync(PROCESSES)) fs.copyFileSync(path.join(PROCESSES, file), dir + file);
   return dir;
 }
 

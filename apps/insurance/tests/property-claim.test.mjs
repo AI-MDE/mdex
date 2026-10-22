@@ -4,8 +4,9 @@
 // their work; the application restarts while the process waits for the payment; the clerk confirms
 // the payment and the process ends, completing its work item. An uncovered claim is rejected at once.
 //
-// The engine's state is in memory, kept across the restart, or in PostgreSQL when BPMN_TEST_PG_URL is
-// set (its own table, dropped afterwards). The application's data is a temporary file.
+// The runtime installs the engine itself (MDE_PROCESSES=bpmn) and deploys app/processes. The engine's
+// state is beside the application's data, a temporary folder, or in PostgreSQL when BPMN_TEST_PG_URL is
+// set (its own table, dropped afterwards).
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -14,7 +15,6 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { Component } from "@ai-mde/runtime";
-import { MemoryDocumentStore } from "@ai-mde/bpmn-server";
 import { PostgresDocumentStore } from "@ai-mde/process-bpmn";
 import { InsuranceApplication } from "../app/backend/app.ts";
 
@@ -26,33 +26,28 @@ const TABLE = "bpmn_insurance_" + randomUUID().slice(0, 8);
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "insurance-"));
 const env = {
   ...process.env, NODE_ENV: "test", MDE_LOG_LEVEL: "error", MDE_SERVE_PAGES: "false", AUTH_MODE: "local",
-  AUTH_SECRET: "s".repeat(48), AUTH_ADMIN_ROLE: "admin",
-  PROCESS_ENGINE_EMAIL: "engine@insurance.test", PROCESS_ENGINE_PASSWORD: "engine-password",
+  AUTH_SECRET: "s".repeat(48), AUTH_ADMIN_ROLE: "admin", MDE_PROCESSES: "bpmn", PROCESS_SYNC_SECONDS: "0",
+  ...(PG ? { PROCESS_DATABASE_URL: PG, PROCESS_TABLE: TABLE } : {}),
   MDE_RUNTIME_PATHS: JSON.stringify({ dataFile: path.join(work, "data.json"), logFile: path.join(work, "logs", "runtime.log") }),
 };
-const memory = new MemoryDocumentStore();
-
-/** The application as it runs, on a free port, its engine's state in the store the test keeps. */
-class TestBed extends InsuranceApplication {
-  processStore() { return PG ? new PostgresDocumentStore({ connectionString: PG, table: TABLE }) : memory; }
-}
+/** The application as it runs, on a free port. */
 async function start() {
-  const app = new TestBed({ project: PROJECT, port: 0, env });
+  const app = new InsuranceApplication({ project: PROJECT, port: 0, env });
   await app.start();
   const base = `http://127.0.0.1:${app.port}`;
   const tokens = new Map();
   const as = async (email) => {
     if (!tokens.has(email)) {
-      const res = await fetch(base + "/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password: `${email.split("@")[0] === "ana" ? "assessor" : email.split("@")[0]}-password`, token: true }) });
+      const res = await fetch(base + "/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password: `${({ ana: "assessor", bo: "reviewer" })[email.split("@")[0]] ?? email.split("@")[0]}-password`, token: true }) });
       assert.equal(res.status, 200, `${email} signs in`);
       tokens.set(email, (await res.json()).token);
     }
     return tokens.get(email);
   };
-  const call = async (email, method, url, body) => {
-    const res = await fetch(base + url, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${await as(email)}` }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const call = async (email, method, url, body, headers = {}) => {
+    const res = await fetch(base + url, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${await as(email)}`, ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
     const text = await res.text();
-    return { status: res.status, body: text ? JSON.parse(text) : null };
+    return { status: res.status, body: text ? JSON.parse(text) : null, replayed: res.headers.get("idempotent-replayed") === "true" };
   };
   return { app, call };
 }
@@ -95,6 +90,11 @@ test("a property claim is handled by its process, through the application's API 
   assert.equal(mine.status, 200);
   assert.ok(JSON.stringify(mine.body).includes(task.id), "the task is in Ana's work");
 
+  // Only whom it is assigned to completes it: not Bo, though Bo may complete work items.
+  const refused = await call("bo@insurance.test", "POST", "/api/WorkItem/complete", { id: task.id });
+  assert.equal(refused.status, 403);
+  assert.match(refused.body.message, /completed by whom it is assigned to/);
+
   // Ana completes it, with her assessment: the process advances (after commit) to wait for the payment.
   assert.equal((await call("ana@insurance.test", "PATCH", `/api/WorkItem/${task.id}`, { output: { assessment: "pay" } })).status, 200);
   assert.equal((await call("ana@insurance.test", "POST", "/api/WorkItem/complete", { id: task.id })).status, 200);
@@ -107,6 +107,13 @@ test("a property claim is handled by its process, through the application's API 
   assert.equal(saved.data.assessment, "pay");
   assert.equal(saved.items.filter((i) => i.elementId === "AssessClaim").length, 1, "advanced once");
 
+  // The processes' routes: the deployed definitions, and the instance, for whoever may read its work item.
+  const definitions = await call("ana@insurance.test", "GET", "/processes/definitions");
+  assert.deepEqual(definitions.body.map((d) => [d.processKey, d.latest]), [["property-claim", "1"]]);
+  const viewed = await call("ana@insurance.test", "GET", `/processes/instances/${instance}`);
+  assert.deepEqual([viewed.status, viewed.body.workItemId, viewed.body.status], [200, handling.id, "running"]);
+  assert.equal((await call("ana@insurance.test", "POST", "/processes/messages", { messageKey: "PaymentConfirmed", correlation: { claim: C1 } })).status, 403, "messages are the administrator's");
+
   // The application restarts while the process waits.
   await app.stop();
   ({ app, call } = await start());
@@ -117,10 +124,18 @@ test("a property claim is handled by its process, through the application's API 
   assert.equal((await (await app.get(Component.ProcessEngine)).get(instance, { principalId: "test" })).status, "completed");
   assert.equal((await workItems(call)).find((w) => w.id === task.id).status, "completed");
 
-  // An uncovered claim: rejected by the process at once, no task given to anyone.
-  assert.equal((await call("clerk@insurance.test", "POST", "/api/Claim/submit", { id: C2 })).status, 200);
-  const rejected = await until(async () => (await workItems(call)).find((w) => w.type === "ClaimHandling" && w.id !== handling.id && w.status === "completed"), "the uncovered claim's process to end");
+  // An uncovered claim, started through the processes' route, twice with one Idempotency-Key: one
+  // instance, rejected by the process at once, no task given to anyone.
+  const start2 = { processKey: "property-claim", businessRefs: { claim: { entity: "Claim", id: C2 } } };
+  const first = await call("clerk@insurance.test", "POST", "/processes/instances", start2, { "Idempotency-Key": "claim-2" });
+  const again = await call("clerk@insurance.test", "POST", "/processes/instances", start2, { "Idempotency-Key": "claim-2" });
+  assert.equal(first.status, 201);
+  assert.deepEqual([again.status, again.body.instanceId, again.replayed], [201, first.body.instanceId, true]);
+  assert.equal(first.body.status, "completed");
+  const rejected = (await workItems(call)).find((w) => w.id === first.body.workItemId);
+  await until(async () => (await workItems(call)).find((w) => w.id === first.body.workItemId)?.status === "completed", "the uncovered claim's work item to be completed");
   assert.equal((await workItems(call)).filter((w) => w.parent === rejected.id).length, 0);
+  assert.equal((await workItems(call)).filter((w) => w.type === "ClaimHandling").length, 2, "one work item per process, the repeat made none");
   assert.equal((await call("clerk@insurance.test", "GET", `/api/Claim/${C2}`)).body.covered, false);
   await app.stop();
 });

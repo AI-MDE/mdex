@@ -193,3 +193,20 @@ test("work-items: its business events are recorded as the design declares them",
 test("work-items: the application's class for a contributed entity extends the runtime's", async () => {
   await assert.rejects(setup({ appClasses: { WorkItem: class WorkItem { create() {} } } }), /extends the runtime's WorkItemClass/);
 });
+
+test("work-items: a process's user task is completed by whom it is assigned to; the system is not held to it", async () => {
+  const allowAll = { authorize: () => ({ allowed: true }) };
+  const { item, op, store, engine } = await setup({ authorizer: allowAll });
+  const w = await item({ id: "pt", type: "Task", title: "Approve" });
+  await store.put("WorkItem", "pt", { ...w, process: "purchase@1", element: "Approve" });
+  await op("Assignment", "assign", { workItem: "pt", type: "Candidate", assignee: { kind: "role", id: "manager" } });
+  const as = (id, roles) => ({ principal: { id, name: id, roles } });
+  await assert.rejects(op("WorkItem", "complete", { id: "pt" }, as("u1", ["clerk"])), /completed by whom it is assigned to/);
+  const done = await op("WorkItem", "complete", { id: "pt" }, as("u2", ["manager"]));
+  assert.equal(done.status, "completed");
+  const adhoc = await item({ id: "ah", type: "Task", title: "Ad hoc" });
+  assert.equal((await op("WorkItem", "complete", { id: adhoc.id }, as("u1", ["clerk"]))).status, "completed", "a work item no process runs is not held to it");
+  const other = await item({ id: "p2", type: "Task", title: "Approve again" });
+  await store.put("WorkItem", "p2", { ...other, process: "purchase@1", element: "Approve" });
+  assert.equal((await engine.run("WorkItem", "complete", { id: "p2" }, SYSTEM)).status, "completed");
+});

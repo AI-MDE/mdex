@@ -60,6 +60,12 @@ export class ProcessDefinitions {
     return { model, version: chosen, title: record?.processes?.[0]?.name ?? processKey };
   }
 
+  /** Every deployed process: its key, its latest version, and its versions (oldest first). */
+  async list(): Promise<{ processKey: string; latest: string; versions: { version: string; deployedAt: string }[] }[]> {
+    const docs = await this.#store.find(this.#database, VERSIONS, {}, null);
+    return docs.map((d: VersionsDoc) => ({ processKey: d.id, latest: d.latest, versions: d.versions.map((r) => ({ version: r.version, deployedAt: r.deployedAt })) }));
+  }
+
   /** The deployed revisions of a key, oldest first. */
   async versions(processKey: string): Promise<Revision[]> {
     return (await this.#versions(processKey))?.versions ?? [];

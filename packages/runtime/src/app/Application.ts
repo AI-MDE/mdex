@@ -18,7 +18,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
 import os from "node:os";
-import { Auth, AuthSettings } from "@ai-mde/auth";
+import { Auth, AuthSettings, Principal as AuthPrincipal } from "@ai-mde/auth";
 import { Container } from "./Container.ts";
 import { Config } from "./Config.ts";
 import { Logger } from "../services/Logger.ts";
@@ -51,6 +51,10 @@ import type { EventOutbox } from "../events/EventOutbox.ts";
 import type { Consumer } from "../events/Consumer.ts";
 import { ProcessConsumer } from "../process/ProcessConsumer.ts";
 import type { ProcessEngine } from "../process/ProcessEngine.ts";
+import type { ProcessHost } from "../process/ProcessHost.ts";
+import { ProcessAdapters } from "../process/ProcessAdapters.ts";
+import { ProcessDeployer } from "../process/ProcessDeployer.ts";
+import { MACHINE_HEADER, type MachineIdentity } from "../auth/RuntimeAuth.ts";
 
 /** The names the runtime's components are provided under. */
 export const Component = {
@@ -70,6 +74,8 @@ export class Application implements TransactionObserver {
   entityClasses?: EntityClasses;
   #started = false;
   #port?: number;
+  /** The runtime's own principal for the components that call its API (the process engine): a new token each start. */
+  #machine?: MachineIdentity;
 
   constructor(options: ApplicationOptions = {}) {
     this.options = options;
@@ -148,6 +154,11 @@ export class Application implements TransactionObserver {
         c.selectPlugin(capability, id);
       }
     }
+    // MDE_PROCESSES installs a process adapter, unless the application provides its own engine.
+    const processes = config.get("MDE_PROCESSES");
+    if (processes && !c.has(Component.ProcessEngine)) {
+      c.provide(Component.ProcessEngine, async () => (await ProcessAdapters.load(processes, config.folders.app)).createProcessEngine(this.#processHost(config)));
+    }
     await c.get(Component.Log);
     const engine = await c.get<Engine>(Component.Engine);
     const store = await c.get<Store>(Component.Store);
@@ -168,6 +179,11 @@ export class Application implements TransactionObserver {
     await events.start({ intervalSeconds: config.number("EVENT_DISPATCH_INTERVAL_SECONDS", 30), warn: (m) => this.log.warn(m) });
     const api = await c.get<HttpApi>(Component.Api);
     this.#port = await api.listen(config.port, config.host);
+    // The processes, once the API answers (the engine calls it): the engine made, app/processes deployed.
+    if (c.has(Component.ProcessEngine)) {
+      const deployed = await ProcessDeployer.deploy(await c.get<ProcessEngine>(Component.ProcessEngine), path.join(config.folders.app, "processes"), SYSTEM_PRINCIPAL.id);
+      if (deployed.length) this.log.info(`processes deployed: ${deployed.map((d) => `${d.processKey}@${d.version}`).join(", ")}`);
+    }
     const model = this.model;
     this.log.info(`MDE runtime for ${config.project} at http://${config.host}:${this.#port} (model: ${model.source}, ${model.entities.size} entities; persistence: ${config.persistence}; auth: ${auth.settings.mode}${auth.settings.bypass ? " with bypass" : ""}; log level ${config.logLevel})`);
     console.log(`MDE runtime for ${config.project} at http://${config.host}:${this.#port} (model: ${model.source}, ${model.entities.size} entities; persistence: ${config.persistence}; auth: ${auth.settings.mode}; log: ${config.folders.logFile}, level ${config.logLevel})`);
@@ -273,7 +289,7 @@ export class Application implements TransactionObserver {
     });
     c.provide(Component.Authenticator, async (c) => {
       const config = await c.get<Config>(Component.Config);
-      return new RuntimeAuth({ auth: await c.get<Auth>(Component.Auth), workbenchToken: Application.#writeWorkbenchToken(config.folders.logFile) });
+      return new RuntimeAuth({ auth: await c.get<Auth>(Component.Auth), workbenchToken: Application.#writeWorkbenchToken(config.folders.logFile), machine: this.#machineOf(config) });
     });
     // The application's pages on the runtime's port (docs/start-without-building.md): app/frontend/,
     // through Vite in development, built in production; none when it has no frontend, or MDE_SERVE_PAGES=false.
@@ -292,7 +308,34 @@ export class Application implements TransactionObserver {
       events: await c.get<BusinessEvents>(Component.Events).then((e) => (e.catalog.empty ? undefined : e)),
       pages: await c.get<PageServer | null>(Component.Pages),
       appRoutes: (req, res) => this.handleRequest(req, res),
+      processes: { engine: () => c.get<ProcessEngine>(Component.ProcessEngine), available: () => c.has(Component.ProcessEngine), adminRole: (await c.get<Auth>(Component.Auth)).settings.adminRole },
     }));
+  }
+
+  /** The id of the process engine's principal (its work items' `createdBy`, its assignments' `assignedBy`). */
+  static readonly ENGINE_PRINCIPAL_ID = "process-engine";
+
+  /** The machine identity of this start, made once, whichever asks first (the authentication, a process adapter). */
+  #machineOf(config: Config): MachineIdentity {
+    return this.#machine ??= {
+      token: randomBytes(32).toString("base64url"),
+      principal: new AuthPrincipal({ id: Application.ENGINE_PRINCIPAL_ID, name: "Process engine", roles: [config.get("PROCESS_ENGINE_ROLE") || "processEngine"] }),
+    };
+  }
+
+  /** What a process adapter the runtime installs is given (process/ProcessHost.ts). */
+  #processHost(config: Config): ProcessHost {
+    const log = this.log.for("process");
+    const loopback = ["0.0.0.0", "::", "[::]"].includes(config.host) ? "127.0.0.1" : config.host;
+    return {
+      apiUrl: () => `http://${loopback}:${this.#port ?? config.port}`,
+      headers: { [MACHINE_HEADER]: this.#machineOf(config).token },
+      principal: { id: Application.ENGINE_PRINCIPAL_ID, role: this.#machineOf(config).principal.roles[0] },
+      environment: config.environment, persistence: config.persistence,
+      folders: { app: config.folders.app, dataFile: config.folders.dataFile },
+      serverId: config.get("EVENT_SENDER_ID") || `${os.hostname()}:${process.pid}`,
+      log: { info: (m) => log.info(m), warn: (m) => log.warn(m), error: (m) => log.error(m), debug: (m) => log.debug(m) },
+    };
   }
 
   /**

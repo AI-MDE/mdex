@@ -7,7 +7,7 @@ import { principalOf } from "../engine/Caller.ts";
 import type { Rec } from "../entity/types.ts";
 import { WorkItemsSettings } from "./WorkItemsSettings.ts";
 import { WorkItemsConcept } from "./WorkItemsConcept.ts";
-import { TargetKind } from "./TargetKind.ts";
+import { Assignee } from "./Assignee.ts";
 
 export type WorkFilter = { type?: string; assignmentType?: string };
 
@@ -26,15 +26,7 @@ export class MyWork {
   async of(caller: Caller, filter: WorkFilter = {}): Promise<{ assignment: Rec; workItem: Rec; root: Rec }[]> {
     const principal = principalOf(caller);
     const assignment = this.#settings.required(WorkItemsConcept.Assignment), workItem = this.#settings.required(WorkItemsConcept.WorkItem);
-    const mine = (a: Rec) => {
-      const t = (a.assignee ?? {}) as Rec;
-      switch (t.kind) {
-        case TargetKind.User: case TargetKind.Agent: return t.id === principal.id;
-        case TargetKind.Role: return principal.roles.some((r) => r.toLowerCase() === String(t.id).toLowerCase());
-        case TargetKind.Record: return (principal.records ?? []).some((r) => r.entity === t.entity && String(r.id) === String(t.id));
-        default: return false;
-      }
-    };
+    const mine = (a: Rec) => Assignee.matches(principal, a.assignee);
     const out = [];
     for (const a of await this.#engine.readWhere(assignment, { active: true })) {
       if (a.active !== true || !mine(a) || (filter.assignmentType && a.type !== filter.assignmentType)) continue;

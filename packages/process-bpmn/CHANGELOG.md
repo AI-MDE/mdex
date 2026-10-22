@@ -1,5 +1,11 @@
 # Changelog: @ai-mde/process-bpmn
 
+## 0.2.0 — 2026-10-21
+
+- `createProcessEngine(host)` (`RuntimeProcesses`): the adapter as the runtime installs it (`MDE_PROCESSES=bpmn`). The engine's state in the application's database: its PostgreSQL, or `process-engine.json` beside its JSON data (`FileDocumentStore`); `PROCESS_DATABASE_URL`, `PROCESS_TABLE`, `PROCESS_STORE=memory`. The application reached as the runtime's machine principal. A process's work item type: the `WorkItemType` whose `process` is its key; settings `PROCESS_WORK_ITEM_TYPE`, `PROCESS_TASK_TYPE`, `PROCESS_RESPONSIBLE_TYPE`, `PROCESS_CANDIDATE_TYPE`, `PROCESS_SYNC_SECONDS`.
+- `definitions()` on the engine (the port's); its revisions are `engine.revisions`.
+- `HttpApplicationApi`: identifying headers as credentials, a base URL known late, `processTypeOf`; `PostgresDocumentStore` takes a pg configuration.
+
 ## 0.1.0 — 2026-10-21
 
 First release: the runtime's `ProcessEngine` port on BPMN Server (vendored, `@ai-mde/bpmn-server`).

@@ -6,10 +6,11 @@ An MDE application whose property claims are handled by a BPMN process on its wo
 
 | | |
 |---|---|
-| Design | `specs/design/capabilities/claims/design.json` (Claim, and the work-items Feature's concepts), `specs/design/authorization.json` (clerk, assessor, processEngine, admin) |
-| Code | `app/backend/app.ts` (the engine as a plugin; the processes deployed at start), `app/backend/Claim.ts` (`verifyCoverage`) |
-| Data | `app/data/seed.json`: two claims (one over the covered amount), the work item and assignment types, the users |
-| The engine's state | PostgreSQL when `PROCESS_DATABASE_URL` is set (a table `mde_bpmn_documents`), else memory |
+| Design | `specs/design/capabilities/claims/design.json` (Claim, and the work-items Feature's concepts), `specs/design/authorization.json` (clerk, assessor, reviewer, processEngine, admin) |
+| Processes | `MDE_PROCESSES=bpmn`: the runtime installs the engine and deploys `app/processes/processes.json` (`property-claim`, version 1); the engine acts with the role `processEngine` |
+| Code | `app/backend/Claim.ts` (`verifyCoverage`); `app/backend/app.ts` only names it |
+| Data | `app/data/seed.json`: two claims (one over the covered amount), the work item and assignment types (`ClaimHandling` binds the process), the users (a clerk, an assessor, a reviewer, an administrator) |
+| The engine's state | `app/data/process-engine.json`, beside the data; PostgreSQL when `PROCESS_DATABASE_URL` is set |
 
 The design is the test bed's own, written in the compiled form; the Method's process mode, which would compile it from requirements, is not there yet.
 

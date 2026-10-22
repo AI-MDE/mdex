@@ -7,6 +7,10 @@
 //   AUTH_MODE=local  the session (cookie or bearer token) gives the principal; none is null (401).
 //                    The bypass is honoured only with the Workbench's token, the one the runtime
 //                    wrote at start (server.ts), never with a value any caller may send.
+//
+// In either mode, a component of the runtime itself that calls the API (the process engine) sends
+// the machine token made at this start (`x-mde-machine-token`): it is its own principal, with the
+// role the application grants it, and Authorization applies to it as to anyone. Not a bypass.
 import { timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { Auth, AuthSettings, AuthMode, MemoryUserStore, Principal } from "@ai-mde/auth";
@@ -14,6 +18,10 @@ import { NodeAuthRoutes } from "@ai-mde/auth/node";
 import type { Caller } from "../engine/Caller.ts";
 
 export const BYPASS_HEADER = "x-mde-bypass-authorization";
+export const MACHINE_HEADER = "x-mde-machine-token";
+
+/** A component of the runtime that calls the API as itself: its token for this start, and who it is. */
+export type MachineIdentity = { token: string; principal: Principal };
 
 const sameText = (a: string, b: string) => {
   const x = Buffer.from(a), y = Buffer.from(b);
@@ -28,11 +36,13 @@ export class RuntimeAuth {
   readonly auth: Auth;
   readonly #routes: NodeAuthRoutes;
   readonly #workbenchToken?: string;
+  readonly #machine?: MachineIdentity;
 
-  constructor({ auth, workbenchToken }: { auth: Auth; workbenchToken?: string }) {
+  constructor({ auth, workbenchToken, machine }: { auth: Auth; workbenchToken?: string; machine?: MachineIdentity }) {
     this.auth = auth;
     this.#routes = new NodeAuthRoutes(auth);
     this.#workbenchToken = workbenchToken || undefined;
+    this.#machine = machine;
   }
 
   /** No logins: the caller names its role (an engine served without an Auth, as the Workbench embeds it). */
@@ -44,6 +54,8 @@ export class RuntimeAuth {
 
   /** The caller, or null when a login is needed and the request carries none. */
   async callerOf(req: IncomingMessage): Promise<Caller | null> {
+    const machine = header(req, MACHINE_HEADER);
+    if (machine && this.#machine && sameText(machine, this.#machine.token)) return { principal: this.#machine.principal };
     const principal = await this.auth.authenticate({ headers: req.headers });
     if (this.#bypassed(req)) return { principal: principal ?? Principal.named(header(req, "x-actor") || undefined, header(req, "x-role") || undefined), bypass: true };
     return principal ? { principal } : null;

@@ -32,10 +32,10 @@ export class PostgresDocumentStore {
   #installed: Promise<void> | null = null;
 
   /** `pool`: the application's pg Pool (or a connection string); `table`: where the documents go. */
-  constructor({ pool, connectionString, table = "mde_bpmn_documents" }: { pool?: pg.Pool; connectionString?: string; table?: string }) {
+  constructor({ pool, connectionString, connection, table = "mde_bpmn_documents" }: { pool?: pg.Pool; connectionString?: string; connection?: pg.PoolConfig; table?: string }) {
     if (!/^[a-z_][a-z0-9_]*$/.test(table)) throw new Error(`Not a table name: ${table}`);
     this.#ownsPool = !pool;
-    this.#pool = pool ?? new pg.Pool({ connectionString });
+    this.#pool = pool ?? new pg.Pool(connection ?? { connectionString });
     this.#table = table;
   }
 

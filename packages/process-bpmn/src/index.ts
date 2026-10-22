@@ -14,3 +14,5 @@ export { ServiceTasks } from "./ServiceTasks.ts";
 export { TaskSync } from "./TaskSync.ts";
 export type { WorkItemTypes, AssignmentTypes } from "./TaskSync.ts";
 export { PostgresDocumentStore } from "./PostgresDocumentStore.ts";
+export { FileDocumentStore } from "./FileDocumentStore.ts";
+export { RuntimeProcesses, createProcessEngine } from "./RuntimeProcesses.ts";

@@ -54,20 +54,20 @@
       "password": "assessor-password"
     },
     {
-      "email": "engine@insurance.test",
-      "name": "Process engine",
-      "roles": [
-        "processEngine"
-      ],
-      "password": "engine-password"
-    },
-    {
       "email": "admin@insurance.test",
       "name": "Admin",
       "roles": [
         "admin"
       ],
       "password": "admin-password"
+    },
+    {
+      "email": "bo@insurance.test",
+      "name": "Bo Reviewer",
+      "roles": [
+        "reviewer"
+      ],
+      "password": "reviewer-password"
     }
   ]
 }

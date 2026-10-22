@@ -15,7 +15,9 @@ The MDE runtime's process engine port (`ProcessEngine`), carried out by BPMN Ser
 
 ## Use
 
-In the application's `configure(c)`:
+**With the MDE runtime, no code:** in the application's `.env`, `MDE_PROCESSES=bpmn`; its processes in `app/processes/`, with a manifest, `processes.json` (`{ "<key>": { "version": "1", "file": "<key>.bpmn" } }`); in its authorization, the grants of the role `processEngine`, the engine's (create, link, assign and cancel work items; the operations its service tasks call). The runtime installs the engine, deploys the processes when it starts, and serves `/processes`. The engine's state is in the application's database: its PostgreSQL, or `app/data/process-engine.json` beside its JSON data (the settings: `src/RuntimeProcesses.ts`).
+
+**By hand**, in the application's `configure(c)` (another store, other credentials):
 
 ```ts
 import { BpmnProcessPlugin, HttpApplicationApi, PostgresDocumentStore } from "@ai-mde/process-bpmn";
@@ -37,7 +39,7 @@ Deploy each definition (a version never changes; a changed definition is a new v
 }
 ```
 
-The engine's user needs the grants its work takes: create, link, cancel and complete work items, assign them, and the operations its service tasks call. [apps/insurance](../../apps/insurance) is the whole of it, tested end to end.
+[apps/insurance](../../apps/insurance) is the whole of it, with no code but its Entity Class, tested end to end.
 
 ## Guarantees
 

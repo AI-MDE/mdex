@@ -1,3 +1,4 @@
 .env
 app/data/data.json
 app/logs/
+app/data/process-engine.json

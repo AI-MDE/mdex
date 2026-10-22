@@ -18,9 +18,9 @@ const ENDED = ["end", "terminated", "cancelled", "discard"];
 
 export type WorkItemTypes = {
   /** The work item type of a process's own work item. */
-  process: (processKey: string) => string;
+  process: (processKey: string) => string | Promise<string>;
   /** The work item type of its user tasks. */
-  task: (processKey: string, elementId: string) => string;
+  task: (processKey: string, elementId: string) => string | Promise<string>;
 };
 export type AssignmentTypes = { responsible: string; candidate: string };
 
@@ -94,7 +94,7 @@ export class TaskSync {
     if (!mark) return;
     await this.#once(`task:${item.id}:opened`, async () => {
       await this.#api.createWorkItem({
-        id: item.id, type: this.#types.task(mark.processKey, item.elementId), title: item.name || item.elementId,
+        id: item.id, type: await this.#types.task(mark.processKey, item.elementId), title: item.name || item.elementId,
         parent: mark.workItemId, process: `${mark.processKey}@${mark.definitionVersion}`, element: item.elementId,
         input: ProcessRecord.businessData(item.instanceData),
       });

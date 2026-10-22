@@ -27,7 +27,10 @@ This folder is a copy of [bpmnServer/bpmn-server](https://github.com/bpmnServer/
 15. **Paged search on any store.** `DataStore.find` on an adapter other than MongoDB answers as the aggregation does (`DocumentPager`); the aggregation now uses the instances' database (it named the server configuration's `db`, which does not exist, so it used the URL's default database), and no longer prints its pipeline.
 16. **No barrel imports inside the engine.** Each module imports what it uses from the module that defines it, not through `index.js` files (the cycles through the barrels are gone); the barrels remain the package's public entry points. An unused module-level sort, with its shared maps, is removed from `Definition`.
 17. **Behaviours** (`BehaviourLoader.register`) are documented as the library's, for every server in the process, as a moddle extension is.
-18. **Configuration.** A factory not given keeps its default (the upstream's constructor set it to `undefined`); new settings: `documentStore`, `locker`, `serverId`, `locks`, `shutdownTimeout`, `timers.pollInterval`.
+18. **A message's one receiver comes first.** `throwMessage` delivers to a waiting instance before trying the start events (the upstream tried the start events first, so a waiting instance could be passed over for a new one); it passed the element id as the starting user. `waitingFor(kind, name, query)` is every item waiting for a message or signal.
+19. **Signal throws are awaited.** The signal behaviour called `appDelegate.signalThrown` without awaiting it, unlike the message's: the delegate's work could finish after the instance was saved, and its failure was unhandled.
+20. **Item queries.** `QueryTranslator` threw on a dotted path (`items.a.b`) into an item without `a`; its `$exists: false` never held.
+21. **Configuration.** A factory not given keeps its default (the upstream's constructor set it to `undefined`); new settings: `documentStore`, `locker`, `serverId`, `locks`, `shutdownTimeout`, `timers.pollInterval`.
 
 ## Tests
 

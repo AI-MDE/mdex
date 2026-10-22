@@ -273,3 +273,31 @@ test('security rules: the environment\'s bypass is each user\'s own, not latched
   }
   finally { if (before === undefined) delete process.env.ENFORCE_SECURITY; else process.env.ENFORCE_SECURITY = before; }
 });
+
+test('a message goes to the instance waiting for it, not to a start event; with none waiting, it starts one', async () => {
+  const { server, store } = await makeServer({ services: coverage(true) });
+  const claim = await server.engine.start('property-claim', {});
+  await server.engine.invoke({ 'items.id': claim.instance.items.find(i => i.elementId === 'AssessClaim').id }, {});
+  const delivered = await server.engine.throwMessage('PaymentConfirmed', { paid: 10 }, { id: claim.id });
+  assert.equal(delivered.id, claim.id);
+  assert.equal(delivered.instance.status, 'end');
+  assert.equal((await store.find('bpmn_test', 'wf_instances', { name: 'payment-intake' })).length, 0, 'no instance started over the waiting one');
+  const started = await server.engine.throwMessage('PaymentConfirmed', { paid: 20 }, {});
+  assert.equal(started.instance.name, 'payment-intake', 'none waits: the start event takes it');
+  assert.equal(started.instance.data.paid, 20);
+  await server.shutdown();
+});
+
+test('a message has one receiver; a signal reaches every instance waiting for it', async () => {
+  const { server } = await makeServer({ services: coverage(true) });
+  const waiting = [];
+  for (let i = 0; i < 2; i++) {
+    const c = await server.engine.start('property-claim', {});
+    await server.engine.invoke({ 'items.id': c.instance.items.find(x => x.elementId === 'AssessClaim').id }, {});
+    waiting.push(c.id);
+  }
+  await server.engine.throwMessage('PaymentConfirmed', {}, {});
+  const still = await server.engine.waitingFor('messageId', 'PaymentConfirmed');
+  assert.equal(still.length, 1, 'one of the two received it');
+  await server.shutdown();
+});

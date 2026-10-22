@@ -1,7 +1,9 @@
 // The engine's state, made the application's work (docs/case-work.md, Process): each user task that
 // waits is a child work item of its process's work item, with its assignments; a task that ends
 // other than by its work item's completion (cancelled, interrupted) cancels its work item; a process
-// that ends completes its work item, one cancelled cancels it.
+// that ends completes its work item, one cancelled cancels it; a throw the delegate marked for the
+// application (ProcessAppDelegate) is reported to it as a business event, about the process's
+// business reference of the event's subject.
 //
 // The source of truth is the engine's saved state, read again on every run: a run kicked after each
 // engine call, and one every `interval`. So nothing is lost when a call to the application fails or
@@ -11,6 +13,7 @@
 import type { ApplicationApi, Assignee } from "./ApplicationApi.ts";
 import { WorkItemTransition } from "./ApplicationApi.ts";
 import { ProcessRecord } from "./ProcessRecord.ts";
+import { OUTBOUND } from "./ProcessAppDelegate.ts";
 
 const DELIVERIES = "mde_process_deliveries";
 const USER_TASK = "bpmn:UserTask";
@@ -85,7 +88,22 @@ export class TaskSync {
     const ds = this.#server.dataStore;
     for (const item of await ds.findItems({ "items.type": USER_TASK, "items.status": "wait" })) await this.#opened(item);
     for (const item of await ds.findItems({ "items.type": USER_TASK, "items.status": { $in: ENDED } })) await this.#ended(item);
+    for (const item of await ds.findItems({ [`items.statusDetails.${OUTBOUND}.type`]: { $exists: true } })) await this.#thrown(item);
     for (const instance of await ds.findInstances({ status: { $in: ["end", "terminated"] } }, { projection: { id: 1, status: 1, data: 1 } })) await this.#finished(instance);
+  }
+
+  /** A throw for the application: reported, once (the Idempotency-Key names the throw), about the process's reference of the event's subject. */
+  async #thrown(item: any) {
+    const mark = ProcessRecord.markOf(item.instanceData);
+    const out = item.statusDetails?.[OUTBOUND];
+    if (!mark || !out) return;
+    await this.#once(`thrown:${item.id}`, async () => {
+      const ref = Object.values(mark.businessRefs ?? {}).find((r) => r.entity === out.subject);
+      if (!ref) { this.#log.warn(`${out.type}, thrown by ${mark.processKey} (${item.elementId}), is about a ${out.subject}, which the process has no reference to: not reported`); return; }
+      if (!this.#api.recordEvent) { this.#log.warn(`${out.type}: the application API reports no events: not reported`); return; }
+      const key = `${item.instanceId}:${item.id}`;
+      await this.#api.recordEvent({ type: out.type, version: out.version, subject: { entity: ref.entity, id: ref.id }, data: out.data ?? {}, correlationId: mark.correlationId ?? item.instanceId, causationId: key }, { idempotencyKey: key });
+    });
   }
 
   /** A waiting task: its work item, under its process's, with its assignments. */

@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Handle Property Claim. A property claim: coverage is verified by a service, a covered claim is assessed by a person,
-     then waits for the payment's confirmation (a message); an uncovered claim is rejected. -->
+     tells the application it is assessed (claim-assessed, a business event the design declares), then waits for the
+     payment's confirmation (a message); an uncovered claim is rejected. -->
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="property-claim-definitions" targetNamespace="http://ai-mde.dev/bpmn/test">
   <bpmn:message id="PaymentConfirmedMessage" name="PaymentConfirmed" />
+  <bpmn:message id="ClaimAssessedMessage" name="claim-assessed" />
   <bpmn:process id="PropertyClaim" name="Property claim" isExecutable="true">
     <bpmn:startEvent id="ClaimReceived" name="Claim received">
       <bpmn:outgoing>toVerify</bpmn:outgoing>
@@ -18,8 +20,13 @@
     </bpmn:exclusiveGateway>
     <bpmn:userTask id="AssessClaim" name="Assess claim" camunda:candidateGroups="assessor">
       <bpmn:incoming>covered</bpmn:incoming>
-      <bpmn:outgoing>toPayment</bpmn:outgoing>
+      <bpmn:outgoing>toTell</bpmn:outgoing>
     </bpmn:userTask>
+    <bpmn:intermediateThrowEvent id="TellAssessed" name="Tell the claim is assessed">
+      <bpmn:incoming>toTell</bpmn:incoming>
+      <bpmn:outgoing>toPayment</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="ClaimAssessedMessage" />
+    </bpmn:intermediateThrowEvent>
     <bpmn:intermediateCatchEvent id="PaymentConfirmed" name="Payment confirmed">
       <bpmn:incoming>toPayment</bpmn:incoming>
       <bpmn:outgoing>toSettled</bpmn:outgoing>
@@ -37,7 +44,8 @@
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">$(data.covered === true)</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="notCovered" sourceRef="Covered" targetRef="Rejected" />
-    <bpmn:sequenceFlow id="toPayment" sourceRef="AssessClaim" targetRef="PaymentConfirmed" />
+    <bpmn:sequenceFlow id="toTell" sourceRef="AssessClaim" targetRef="TellAssessed" />
+    <bpmn:sequenceFlow id="toPayment" sourceRef="TellAssessed" targetRef="PaymentConfirmed" />
     <bpmn:sequenceFlow id="toSettled" sourceRef="PaymentConfirmed" targetRef="Settled" />
   </bpmn:process>
 </bpmn:definitions>

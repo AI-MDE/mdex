@@ -60,7 +60,8 @@ class SignalEventBehaviour extends Behaviour {
             const output = await this.node.getOutput(item);
             const matchingKey = item.context.messageMatchingKey;
             item.token.log(`.Throwing Signal <${this.signalId}> - output: ${JSON.stringify(output)} - matching key : ${JSON.stringify(matchingKey)}`);
-            item.context.appDelegate.signalThrown(this.signalId, output, matchingKey, item);
+            // Awaited, as a message's is: the delegate's decision is part of the step, and its failure the step's.
+            await item.context.appDelegate.signalThrown(this.signalId, output, matchingKey, item);
         }
 
 

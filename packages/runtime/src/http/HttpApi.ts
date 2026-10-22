@@ -22,6 +22,7 @@ export type AppRoutes = (req: http.IncomingMessage, res: http.ServerResponse) =>
 import { loadCapabilities } from "../meta/requirements/capability.ts";
 import { createRoutes } from "./routes.ts";
 import type { ProcessEngine } from "../process/ProcessEngine.ts";
+import type { Caller } from "../engine/Caller.ts";
 
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
@@ -35,7 +36,7 @@ export class HttpApi {
   readonly pages: PageServer | null;
   readonly #appRoutes?: AppRoutes;
 
-  constructor({ config, model, engine, auth, authMode, events, pages = null, appRoutes, processes }: { config: Config; model: LoadedApplication; engine: Engine; auth: RuntimeAuth; authMode: string; events?: BusinessEvents; pages?: PageServer | null; appRoutes?: AppRoutes; processes?: { engine: () => Promise<ProcessEngine>; available: () => boolean; adminRole?: string } }) {
+  constructor({ config, model, engine, auth, authMode, events, pages = null, appRoutes, processes, mayReportEvents }: { config: Config; model: LoadedApplication; engine: Engine; auth: RuntimeAuth; authMode: string; events?: BusinessEvents; pages?: PageServer | null; appRoutes?: AppRoutes; processes?: { engine: () => Promise<ProcessEngine>; available: () => boolean; adminRole?: string }; mayReportEvents?: (caller: Caller) => boolean }) {
     this.#config = config;
     this.pages = pages;
     this.#appRoutes = appRoutes;
@@ -44,7 +45,7 @@ export class HttpApi {
     const { entities } = model;
     const requirementsDir = path.join(config.folders.specs, "requirements");
     this.#handle = createRoutes({
-      engine, auth, events, processes, runtimeLogFile: config.folders.logFile, runtimeLogLevel: config.logLevel,
+      engine, auth, events, processes, mayReportEvents, runtimeLogFile: config.folders.logFile, runtimeLogLevel: config.logLevel,
       help: new RuntimeHelp({ model, engine, appDir: config.folders.app, callerOf: (req) => auth.callerOf(req) }),
       entityFromPath: (segment: string) => {
         const wanted = decodeURIComponent(segment || "").toLowerCase();

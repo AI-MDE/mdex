@@ -7,12 +7,16 @@ import { randomUUID } from "node:crypto";
 import type { EntityMap } from "../meta/model-types.ts";
 import type { Rec, TransactionData, TransactionOperationData } from "../entity/types.ts";
 import { whenHolds } from "../meta/conditions.ts";
+import { invalid } from "../contracts/errors.ts";
 import type { EventCatalog } from "./EventCatalog.ts";
 import type { EventOutbox } from "./EventOutbox.ts";
 import type { EventDefinition, Occurrence, Raised } from "./types.ts";
 
 /** A record's label, for the subject and for a reference carried as a fact (`{ id, label }`); the subject's record is given (a deleted one is no longer stored). */
 export type LabelOf = (entity: string, id: string, record?: Rec) => Promise<string>;
+
+/** What a reporter sends: the event's type (its id), version, subject, facts, and the keys that trace it. */
+export type ExternalEvent = { type: string; version?: number; subject: { entity: string; id: string }; data?: Rec; correlationId?: string; causationId?: string };
 
 export class EventRecorder {
   readonly #catalog: EventCatalog;
@@ -70,6 +74,30 @@ export class EventRecorder {
       await add(e, r.record, `code:${r.entity}.${r.operation}`, this.#now().toISOString(), r.facts);
     }
     return recorded;
+  }
+
+  /**
+   * An event another system (or the process engine) reports (docs/business-events.md §7): only one the
+   * design declares `source: external`, about a record of its subject that exists, with only its
+   * declared facts (one not given is the record's). Appended to the outbox; the caller commits it.
+   */
+  async recordExternal(given: ExternalEvent, record: Rec | undefined, actor: { id: string; name: string } | null): Promise<Occurrence> {
+    const e = this.#catalog.event(String(given.type ?? ""));
+    if (!e) throw invalid(`${given.type} is not an event the design declares`);
+    if (e.source !== "external") throw invalid(`${e.id} is produced by the application itself, not reported (its declaration is not source: external)`);
+    if (given.version !== undefined && Number(given.version) !== e.version) throw invalid(`${e.id} is at version ${e.version}, not ${given.version}`);
+    if (!given.subject || given.subject.entity !== e.subject || !given.subject.id) throw invalid(`${e.id} is about a ${e.subject}: subject { entity: "${e.subject}", id }`);
+    if (!record) throw invalid(`${e.subject} ${given.subject.id} does not exist`);
+    const facts = given.data ?? {};
+    const undeclared = Object.keys(facts).filter((f) => !e.facts.includes(f));
+    if (undeclared.length) throw invalid(`${e.id} declares no ${undeclared.join(", ")}: its facts are ${e.facts.join(", ") || "none"}`);
+    const at = this.#now().toISOString();
+    const occurrence = await this.#occurrence(e, record, facts, {
+      data: { id: "external", principal: actor ?? undefined, operations: [] } as unknown as TransactionData, at,
+      cause: given.causationId ?? "external", correlationId: given.correlationId,
+    });
+    occurrence.seq = await this.#outbox.append(occurrence);
+    return occurrence;
   }
 
   /** Whether the event happened on this operation: its `when` holds on the record as written; on an update, a `changed` attribute changed. */

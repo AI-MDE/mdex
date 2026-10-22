@@ -1,7 +1,7 @@
 ---
 type: design
 title: Business events
-status: built and wired (@ai-mde/runtime 0.6.0; the outbox and the consumers replaceable components since 0.8, `Component.EventOutbox`, `Component.EventConsumers`): the model loads `events` and `subscriptions`; the engine records in each outermost transaction's beforeCommit (and `ctx.events.record` for code); the Application holds the `events` component and starts delivery; the outbox is the store's documents (undone with the transaction on JSON and PostgreSQL); the read, retry and per-record routes of §7. The `process` consumer is built (0.10.0, branch `bpmn-integration`, src/process/ProcessConsumer.ts). Next: a dedicated PostgreSQL outbox, `POST /api/business-events` (external events), replay, and the notify/case consumers; the design's `events` and `subscriptions` in the Method (0.3.145)
+status: built and wired (@ai-mde/runtime 0.6.0; the outbox and the consumers replaceable components since 0.8, `Component.EventOutbox`, `Component.EventConsumers`): the model loads `events` and `subscriptions`; the engine records in each outermost transaction's beforeCommit (and `ctx.events.record` for code); the Application holds the `events` component and starts delivery; the outbox is the store's documents (undone with the transaction on JSON and PostgreSQL); the read, retry and per-record routes of §7. The `process` consumer is built (0.10.0, branch `bpmn-integration`, src/process/ProcessConsumer.ts). `POST /api/business-events` (external events) and `GET /events/types` are built (0.12.0): the process engine reports its throw events through it. Next: a dedicated PostgreSQL outbox, replay, and the notify/case consumers; the design's `events` and `subscriptions` in the Method (0.3.145)
 date: 2026-10-18
 ---
 
@@ -333,7 +333,7 @@ A subscription's `do` names one action; the runtime has one handler per action, 
 | `GET /events?type=&subject=&from=&to=&correlation=` | occurrences in the outbox, newest first, paged | the roles the design grants `events: read` (and the administrator) |
 | `GET /events/<id>` | one occurrence, with its deliveries | the same |
 | `GET /history/<Entity>/<id>/events` | the occurrences about one record | anyone who may read the record |
-| `POST /api/business-events` `{ type, version, subject, data, correlationId?, causationId? }` | records an **external** event (`source: external`) another system reports; validated against its declaration, then delivered like any other; `Idempotency-Key` required, so a retried post records once | a principal granted `<type>: record` (a machine user of the other system) |
+| `POST /api/business-events` `{ type, version, subject, data, correlationId?, causationId? }` | records an **external** event (`source: external`) another system reports; validated against its declaration, then delivered like any other; `Idempotency-Key` required, so a retried post records once | built (0.12.0): the process engine's principal and the administrator; a grant per event type (`<type>: record`, for another system's machine user) is next |
 | `POST /events/subscriptions/<id>/deliveries/<event>/retry` | retries a dead delivery | the administrator |
 | `GET /events/subscriptions`, `POST /events/subscriptions/<id>/replay { fromSeq }` | the subscriptions and their backlog; replay from a position | the administrator |
 

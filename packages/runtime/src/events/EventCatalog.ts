@@ -55,6 +55,8 @@ export class EventCatalog {
       if (!subject) { problems.push(`event ${e.id}: its subject ${e.subject} is not a designed entity`); continue; }
       for (const on of e.on) {
         if (on.startsWith("use-case:")) { if (!this.#useCaseIds.has(on.slice(9))) problems.push(`event ${e.id}: on ${on}, which is not a designed use case`); continue; }
+        // A process reports it, from a throw event: through POST /api/business-events, so it is external.
+        if (on.startsWith("process:")) { if (e.source !== "external") problems.push(`event ${e.id}: on ${on}: a process reports it, so it is source: external`); continue; }
         const [entity, operation] = on.split(".");
         const def = entities.get(entity);
         if (!def) problems.push(`event ${e.id}: on ${on}, whose entity is not designed`);

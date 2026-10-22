@@ -6,7 +6,7 @@
 // engine's role is granted what the design gives it.
 import type { BusinessReference } from "@ai-mde/runtime";
 import { ApplicationApiError, Outcome } from "./ApplicationApi.ts";
-import type { ApplicationApi, WorkItemDraft, Assignee, OutcomeValue, WorkItemTransitionValue } from "./ApplicationApi.ts";
+import type { ApplicationApi, WorkItemDraft, Assignee, OutcomeValue, WorkItemTransitionValue, ApplicationEventType, ReportedEvent } from "./ApplicationApi.ts";
 
 export type MachineCredentials =
   | { email: string; password: string }
@@ -91,6 +91,15 @@ export class HttpApplicationApi implements ApplicationApi {
     const types = await this.#request("GET", `/api/${this.#entities.workItemType}`, undefined, "read work item types") as Rec[];
     const bound = types.find((t) => t.process === processKey && t.active !== false);
     return bound ? String(bound.code) : undefined;
+  }
+
+  async eventTypes(): Promise<ApplicationEventType[]> {
+    return await this.#request("GET", "/events/types", undefined, "read the business events") as ApplicationEventType[];
+  }
+
+  async recordEvent(event: ReportedEvent, { idempotencyKey }: { idempotencyKey: string }): Promise<OutcomeValue> {
+    await this.#request("POST", "/api/business-events", event, `report ${event.type}`, { "Idempotency-Key": idempotencyKey });
+    return Outcome.Done;
   }
 
   async #workItem(id: string): Promise<Rec | null> {

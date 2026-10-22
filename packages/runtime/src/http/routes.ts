@@ -18,6 +18,9 @@
 //   GET    /work[?type=&assignmentType=]             the caller's work: active assignments (work-items)
 //   GET    /help/route?path=…, /help/page/<id>        online help: the user guide's section, and the design's facts (./RuntimeHelp.ts)
 //   /processes/…                                    the processes, when the application has a process engine (./ProcessRoutes.ts)
+//   POST   /api/business-events  { type, version?, subject, data?, correlationId?, causationId? }
+//                                                   an event another system or the process engine reports (declared source: external),
+//                                                   with an Idempotency-Key; by whom the application lets report (the administrator, the engine)
 // A change sent with an Idempotency-Key is made once: a repeat gets the first answer (./IdempotentRequests.ts).
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Engine } from "../engine/Engine.ts";
@@ -46,6 +49,8 @@ type Ctx = {
   events?: BusinessEvents;
   /** Online help (the user guide beside the page); none: no help routes. */
   help?: RuntimeHelp;
+  /** Who may report an external event (POST /api/business-events); none: the bypass alone. */
+  mayReportEvents?: (caller: Caller) => boolean;
   /** The application's process engine; none: no /processes routes. */
   processes?: { engine: () => Promise<ProcessEngine>; available: () => boolean; adminRole?: string };
   /** Who is calling; none: the caller names its role (AUTH_MODE=none), as an embedding Workbench serves it. */
@@ -199,6 +204,14 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
     if (processRoutes && ctx.processes!.available() && await processRoutes.handle(req, res, segments, () => callerOf(req))) return;
     if (get && segments[0] === "history" && segments.length === 3) {
       return send(res, 200, await engine.history(entityOr404(segments[1]), decode(segments[2])!, await callerOf(req)));
+    }
+    if (req.method === "POST" && segments[0] === "api" && segments[1] === "business-events" && segments.length === 2) {
+      if (!ctx.events) throw new HttpRefusal(404, "The design declares no business events");
+      if (!String(req.headers["idempotency-key"] ?? "").trim()) throw new HttpRefusal(400, "Report an event with an Idempotency-Key, so a retried post records it once");
+      const caller = await callerOf(req);
+      if (!caller.bypass && !ctx.mayReportEvents?.(caller)) throw new HttpRefusal(403, "Not allowed to report business events");
+      const principal = principalOf(caller);
+      return send(res, 201, await ctx.events.recordExternal(await readBody(req) as never, { id: principal.id, name: principal.name }));
     }
     if (segments[0] === "api") return crud(req, res, url, segments);
     return send(res, 404, { error: "Not found" });

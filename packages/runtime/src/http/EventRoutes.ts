@@ -4,6 +4,7 @@
 //
 //   GET  /events?type=&entity=&subject=&correlation=&after=&limit=   occurrences, newest first
 //   GET  /events/<id>                                                 one, with its deliveries and attempts
+//   GET  /events/types                                                the declared events (any signed-in caller: the design's)
 //   GET  /events/subscriptions                                        each subscription, with its backlog
 //   POST /events/subscriptions/<id>/deliveries/<event>/retry          a dead delivery made due again
 //   GET  /history/<Entity>/<id>/events                                one record's occurrences
@@ -41,6 +42,7 @@ export class EventRoutes {
       return true;
     }
     if (segments[0] !== "events") return false;
+    if (get && segments.length === 2 && segments[1] === "types") { await caller(); this.#send(res, 200, this.#events.types()); return true; }
     this.#administer(await caller());
     const outbox = this.#events.outbox;
     if (get && segments.length === 1) {

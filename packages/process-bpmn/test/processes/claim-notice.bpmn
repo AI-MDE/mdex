@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Throws twice: claim-assessed, a business event the application declares (so it is reported to the
+     application), then internal-ping, a name only the engine knows (so it stays inside it). -->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="claim-notice-definitions" targetNamespace="http://ai-mde.dev/bpmn/test">
+  <bpmn:message id="ClaimAssessedMessage" name="claim-assessed" />
+  <bpmn:message id="InternalPingMessage" name="internal-ping" />
+  <bpmn:process id="ClaimNotice" name="Claim notice" isExecutable="true">
+    <bpmn:startEvent id="Start">
+      <bpmn:outgoing>toNotice</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:intermediateThrowEvent id="TellAssessed" name="Tell the claim is assessed">
+      <bpmn:incoming>toNotice</bpmn:incoming>
+      <bpmn:outgoing>toPing</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="ClaimAssessedMessage" />
+    </bpmn:intermediateThrowEvent>
+    <bpmn:intermediateThrowEvent id="Ping" name="Ping">
+      <bpmn:incoming>toPing</bpmn:incoming>
+      <bpmn:outgoing>toEnd</bpmn:outgoing>
+      <bpmn:messageEventDefinition messageRef="InternalPingMessage" />
+    </bpmn:intermediateThrowEvent>
+    <bpmn:endEvent id="End">
+      <bpmn:incoming>toEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="toNotice" sourceRef="Start" targetRef="TellAssessed" />
+    <bpmn:sequenceFlow id="toPing" sourceRef="TellAssessed" targetRef="Ping" />
+    <bpmn:sequenceFlow id="toEnd" sourceRef="Ping" targetRef="End" />
+  </bpmn:process>
+</bpmn:definitions>

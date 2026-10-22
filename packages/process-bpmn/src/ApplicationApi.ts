@@ -4,6 +4,12 @@
 // imports the application's code or writes its tables; its HTTP implementation is HttpApplicationApi.
 import type { BusinessReference } from "@ai-mde/runtime";
 
+/** A business event the application declares: what a throw event may report. */
+export type ApplicationEventType = { id: string; subject: string; facts: string[]; version: number; source: string };
+
+/** An event a process reports to the application (POST /api/business-events). */
+export type ReportedEvent = { type: string; version?: number; subject: { entity: string; id: string }; data?: Record<string, unknown>; correlationId?: string; causationId?: string };
+
 /** A work item the engine creates: a process's own (`parent` none), or a user task's (under the process's). */
 export type WorkItemDraft = {
   id: string;
@@ -45,6 +51,10 @@ export interface ApplicationApi {
   runOperation(entity: string, operation: string, args: Record<string, unknown>, options: { idempotencyKey: string }): Promise<unknown>;
   /** The work item type that binds a process (its `process` names the key), if the application has one. */
   processTypeOf?(processKey: string): Promise<string | undefined>;
+  /** The business events the application declares. */
+  eventTypes?(): Promise<ApplicationEventType[]>;
+  /** Reports a business event a process threw; `idempotencyKey` names the throw, so a repeat records it once. */
+  recordEvent?(event: ReportedEvent, options: { idempotencyKey: string }): Promise<OutcomeValue>;
 }
 
 /** An answer from the application that is not success: its status, and what it said. Only 5xx, 429 and no answer are retried. */

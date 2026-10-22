@@ -1,6 +1,6 @@
 {
   "name": "@ai-mde/process-bpmn",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The MDE runtime's process engine port carried out by BPMN Server: processes run on the application's work items, reach the application only through its API, and keep the engine's state in the application's database (PostgreSQL, MongoDB, or memory).",
   "type": "module",
   "license": "MIT",
@@ -34,7 +34,7 @@
     "pg": "^8.23.0"
   },
   "peerDependencies": {
-    "@ai-mde/runtime": ">=0.11.0"
+    "@ai-mde/runtime": ">=0.12.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.3",

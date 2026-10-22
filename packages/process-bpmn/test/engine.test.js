@@ -10,11 +10,14 @@ import { ProcessConsumer } from "@ai-mde/runtime";
 import { BpmnProcessEngine, ApplicationApiError, Outcome } from "../src/index.ts";
 
 const XML = fs.readFileSync(fileURLToPath(new URL("./processes/property-claim.bpmn", import.meta.url)), "utf8");
+const NOTICE = fs.readFileSync(fileURLToPath(new URL("./processes/claim-notice.bpmn", import.meta.url)), "utf8");
 const ADA = { principalId: "ada" };
 
 /** The application, as far as the engine sees it. */
 class FakeApi {
-  constructor(operations = {}) { this.workItems = new Map(); this.links = []; this.assignments = []; this.calls = []; this.operations = operations; }
+  constructor(operations = {}) { this.workItems = new Map(); this.links = []; this.assignments = []; this.calls = []; this.events = []; this.operations = operations; }
+  async eventTypes() { return [{ id: "claim-assessed", subject: "Claim", facts: ["number"], version: 1, source: "external" }, { id: "claim-submitted", subject: "Claim", facts: ["number"], version: 1, source: "internal" }]; }
+  async recordEvent(event, options) { this.events.push({ event, options }); return Outcome.Done; }
   async createWorkItem(draft) { if (this.workItems.has(draft.id)) return Outcome.Already; this.workItems.set(draft.id, { ...draft, status: "open" }); return Outcome.Done; }
   async link(workItemId, name, ref) { this.links.push({ workItemId, name, ref }); return Outcome.Done; }
   async assign(workItemId, type, assignee) { this.assignments.push({ workItemId, type, assignee }); return Outcome.Done; }
@@ -157,5 +160,31 @@ test("an uncovered claim ends at once: its work item is completed, no task made"
   await engine.tasks.kick();
   assert.equal(api.childrenOf(started.workItemId).length, 0);
   assert.equal(api.workItems.get(started.workItemId).status, "completed");
+  await engine.close();
+});
+
+test("a throw named after a business event the application declares is reported to it, once, after the save; any other stays in the engine", async () => {
+  const { api, engine } = await setup();
+  await engine.deploy({ processKey: "claim-notice", version: "1", bpmnXml: NOTICE }, ADA);
+  const started = await engine.start({ processKey: "claim-notice", businessRefs: claim("C-5"), input: { number: "C-1005", other: "not a fact" } }, { ...ADA, correlationId: "corr-7" });
+  assert.equal(started.status, "completed", "the engine's own throw (internal-ping) went nowhere and did not stop it");
+  await engine.tasks.kick();
+  await engine.tasks.kick();
+  assert.equal(api.events.length, 1);
+  const [{ event, options }] = api.events;
+  assert.deepEqual([event.type, event.version, event.subject, event.data, event.correlationId], ["claim-assessed", 1, { entity: "Claim", id: "C-5" }, { number: "C-1005" }, "corr-7"]);
+  assert.match(options.idempotencyKey, new RegExp(`^${started.instanceId}:`));
+  assert.equal(event.causationId, options.idempotencyKey);
+  await engine.close();
+});
+
+test("a message has one receiver: a correlation naming two waiting instances is refused; naming one, it reaches that one", async () => {
+  const { api, engine } = await setup();
+  const one = await engine.start({ processKey: "property-claim", businessRefs: claim("C-1") }, ADA);
+  const two = await engine.start({ processKey: "property-claim", businessRefs: claim("C-1") }, ADA);
+  for (const s of [one, two]) await engine.completeTask({ taskId: api.childrenOf(s.workItemId)[0].id }, ADA);
+  await assert.rejects(engine.message({ messageKey: "PaymentConfirmed", correlation: { claim: "C-1" } }, ADA), /correlates 2 waiting instances/);
+  assert.deepEqual(await engine.message({ messageKey: "PaymentConfirmed", correlation: { instanceId: two.instanceId } }, ADA), [two.instanceId]);
+  assert.equal((await engine.get(one.instanceId, ADA)).status, "running", "the other still waits");
   await engine.close();
 });

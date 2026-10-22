@@ -10,7 +10,8 @@ The MDE runtime's process engine port (`ProcessEngine`), carried out by BPMN Ser
 | a user task | a **child work item** (its id is the task's), `element` the BPMN id, `input` the process data; a **Candidate** assignment for each candidate group (a role) and user, **Responsible** for its assignee |
 | completing a user task | the work item's `complete` (with its `output`): its *Work Item Completed*, delivered to the runtime's `process` consumer after commit, advances the instance once |
 | a service task | an application operation: `implementation="<Entity>.<operation>"`, `POST /api/<Entity>/<operation>` with the instance's reference of that entity as `id`; an object answer merged into the process data |
-| a message | `message({ messageKey, correlation })`, or a subscription `do: { process: { message, correlate } }` |
+| a message | `message({ messageKey, correlation })`, or a subscription `do: { process: { message, correlate } }`: one receiver, the waiting instance the correlation names (several: refused), else a start event's |
+| a throw event | named after a business event the application declares as reported (`source: external`, `on: ["process:<key>"]`): reported to the application after the save (`POST /api/business-events`), about the process's reference of the event's subject; any other name: the engine's own, to the processes that catch it |
 | the end, a cancellation | the process work item completed, or cancelled with its open tasks |
 
 ## Use

@@ -8,7 +8,7 @@ import type { Store } from "../store/Store.ts";
 import { EventCatalog } from "./EventCatalog.ts";
 import type { EventOutbox } from "./EventOutbox.ts";
 import { StoreEventOutbox } from "./StoreEventOutbox.ts";
-import { EventRecorder, type LabelOf } from "./EventRecorder.ts";
+import { EventRecorder, type LabelOf, type ExternalEvent } from "./EventRecorder.ts";
 import { Subscriptions } from "./Subscriptions.ts";
 import { Dispatcher, type DispatchOptions } from "./Dispatcher.ts";
 import { HandlerConsumer } from "./HandlerConsumer.ts";
@@ -42,9 +42,11 @@ export class BusinessEvents {
   readonly recorder: EventRecorder;
   readonly subscriptions: Subscriptions;
   readonly dispatcher: Dispatcher;
+  readonly #store: Store;
   #recordedSince = false;
 
   constructor(options: BusinessEventsOptions) {
+    this.#store = options.store;
     this.catalog = new EventCatalog({ events: options.events, subscriptions: options.subscriptions, entities: options.entities, useCases: options.useCases });
     this.outbox = options.outbox ?? new StoreEventOutbox(options.store);
     this.recorder = new EventRecorder({ catalog: this.catalog, outbox: this.outbox, entities: options.entities, source: options.source, labelOf: options.labelOf, now: options.dispatch.now });
@@ -66,6 +68,22 @@ export class BusinessEvents {
     const recorded = await this.recorder.record(data, raised, context);
     if (recorded.length) this.#recordedSince = true;
     return recorded;
+  }
+
+  /**
+   * Records an event another system, or the process engine, reports (`source: external`), in a
+   * transaction of its own, and delivers it soon.
+   */
+  async recordExternal(given: ExternalEvent, actor: { id: string; name: string } | null): Promise<Occurrence> {
+    const entity = String(given.subject?.entity ?? ""), id = String(given.subject?.id ?? "");
+    const occurrence = await this.#store.transaction(async () => this.recorder.recordExternal(given, entity && id ? await this.#store.get(entity, id) : undefined, actor));
+    this.dispatcher.wake();
+    return occurrence;
+  }
+
+  /** The declared events, for a client that reports or reads them: id, title, subject, facts, version, source. */
+  types() {
+    return [...this.catalog.events.values()].map((e) => ({ id: e.id, title: e.title, subject: e.subject, facts: e.facts, version: e.version, source: e.source ?? "internal" }));
   }
 
   /** After a commit: deliver soon, when it recorded something. */

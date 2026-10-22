@@ -1021,6 +1021,19 @@
         "number"
       ],
       "version": 1
+    },
+    "claim-assessed": {
+      "realizes": "specs/requirements/capabilities/claims/overview.md",
+      "title": "Claim Assessed",
+      "subject": "Claim",
+      "on": [
+        "process:property-claim"
+      ],
+      "facts": [
+        "number"
+      ],
+      "version": 1,
+      "source": "external"
     }
   },
   "subscriptions": {

@@ -203,3 +203,21 @@ test("subscriptions: a new one begins at the end (or the start); an unrealized a
   await assert.rejects(broken.be.start(), /the handler missing is not a method/);
   void be;
 });
+
+test("external events: a process reports one its design declares (source: external, on process:<key>); anything else is refused", async () => {
+  const declared = { ...events, "claim-assessed": { title: "Assessed", subject: "Employee", on: ["process:property-claim"], facts: ["fullName"], version: 2, source: "external" } };
+  assert.throws(() => new EventCatalog({ entities, useCases, events: { x: { title: "X", subject: "Employee", on: ["process:p"], facts: [], version: 1 } } }), /a process reports it, so it is source: external/);
+  const store = new JsonStore({ entities }, null);
+  const be = new BusinessEvents({ events: declared, subscriptions: {}, entities, useCases, store, source: "test-app", labelOf: async (e, id) => `${e} ${id}`, dispatch: { sender: "s1", settleMs: 0 } });
+  await store.transaction(async () => store.put("Employee", "e1", { id: "e1", fullName: "Ana Lima" }));
+  const actor = { id: "process-engine", name: "Process engine" };
+  const recorded = await be.recordExternal({ type: "claim-assessed", version: 2, subject: { entity: "Employee", id: "e1" }, correlationId: "c-9", causationId: "i1:t1" }, actor);
+  assert.deepEqual([recorded.type, recorded.subject.id, recorded.data.fullName, recorded.actor.id, recorded.correlationId, recorded.causationId], ["claim-assessed", "e1", "Ana Lima", "process-engine", "c-9", "i1:t1"], "a fact not given is the record's");
+  assert.equal((await be.outbox.occurrences({ type: "claim-assessed" })).length, 1);
+  await assert.rejects(be.recordExternal({ type: "assignment-made", subject: { entity: "Assignment", id: "a1" } }, actor), /produced by the application itself/);
+  await assert.rejects(be.recordExternal({ type: "claim-assessed", version: 1, subject: { entity: "Employee", id: "e1" } }, actor), /at version 2, not 1/);
+  await assert.rejects(be.recordExternal({ type: "claim-assessed", subject: { entity: "Employee", id: "nobody" } }, actor), /does not exist/);
+  await assert.rejects(be.recordExternal({ type: "claim-assessed", subject: { entity: "Employee", id: "e1" }, data: { salary: 1 } }, actor), /declares no salary/);
+  assert.deepEqual(be.types().find((t) => t.id === "claim-assessed"), { id: "claim-assessed", title: "Assessed", subject: "Employee", facts: ["fullName"], version: 2, source: "external" });
+  be.dispatcher.stop?.();
+});

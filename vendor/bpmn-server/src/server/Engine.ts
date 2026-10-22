@@ -477,49 +477,44 @@ class Engine extends ServerComponent implements IEngine{
 		}
 
 	}
+	/**
+	 * A message has one receiver (a signal is the broadcast): the first waiting item the matching
+	 * query finds (an instance waiting for it: a catch event, a receive task, a boundary event), else,
+	 * when none waits, a definition whose start event it is, started. A waiting instance is never
+	 * passed over for a new one (the upstream tried the start events first).
+	 *
+	 * @param messageId		the message's name
+	 * @param matchingQuery	what narrows the waiting instances (their id, their data)
+	 */
 	async throwMessage(messageId, data = {}, matchingQuery = {}): Promise<Execution> {
 
 		this.logger.log('..^Action:engine.throwMessage ', messageId,this.sanitizeData(data),matchingQuery);
 
 		if (!messageId)
 			return null;
-		// need to load instance first
-		const eventsQuery = { "events.messageId": messageId };
-		const events = await this.definitions.findEvents(eventsQuery);
-
-		this.logger.log('..findEvents ' + events.length);
-		if (events.length > 0) {
-
-			const event = events[0];
-			this.logger.log('..^Action:engine.throwMessage found target event ', event.modelName, JSON.stringify(data), event.elementId, event.elementId);
-			let ret = await this.start(event.modelName, data, event.elementId, event.elementId);
-			this.logger.log('..^Action:engine.throwMessage ended', event.modelName, JSON.stringify(data), event.elementId, event.elementId);
-			return ret;
-		}
-		let itemsQuery = {};
-		if (matchingQuery)
-			itemsQuery = Object.assign({}, matchingQuery);
-
-		itemsQuery["items.messageId"] = messageId;
-		itemsQuery["items.status"] = 'wait';
-
-
-		const items = await this.dataStore.findItems(itemsQuery);
-
+		const items = await this.waitingFor('messageId', messageId, matchingQuery);
 		if (items.length > 0) {
-
 			const item = items[0];
-			this.logger.log(`Throw Signal ${messageId} found target: ${item.processName} ${item.id}`);
-
 			this.logger.log('..^Action:engine.throwMessage found target ', item.processName, item.id);
 			return await this.invoke({ "items.id": item.id }, this.sanitizeData(data));
 		}
-		else {
-			this.logger.log('** engine.throwMessage failed to find a target for ',JSON.stringify(itemsQuery));
-
-        }
+		const events = await this.definitions.findEvents({ "events.messageId": messageId });
+		this.logger.log('..findEvents ' + events.length);
+		if (events.length > 0) {
+			const event = events[0];
+			this.logger.log('..^Action:engine.throwMessage starts ', event.modelName, event.elementId);
+			return await this.start(event.modelName, data, event.elementId, null);
+		}
+		this.logger.log('** engine.throwMessage found no instance waiting and no start event for ', messageId, JSON.stringify(matchingQuery));
 		return null;
 
+	}
+	/** The items waiting for a message or signal (`kind`: messageId or signalId), the matching query narrowing their instances. */
+	async waitingFor(kind: 'messageId' | 'signalId', name: string, matchingQuery = {}) {
+		const query = Object.assign({}, matchingQuery ?? {});
+		query["items." + kind] = name;
+		query["items.status"] = 'wait';
+		return this.dataStore.findItems(query);
 	}
 	/**
 	 *

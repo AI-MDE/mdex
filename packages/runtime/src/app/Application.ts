@@ -309,6 +309,12 @@ export class Application implements TransactionObserver {
       pages: await c.get<PageServer | null>(Component.Pages),
       appRoutes: (req, res) => this.handleRequest(req, res),
       processes: { engine: () => c.get<ProcessEngine>(Component.ProcessEngine), available: () => c.has(Component.ProcessEngine), adminRole: (await c.get<Auth>(Component.Auth)).settings.adminRole },
+      // External events are reported by the process engine (its own principal) and the administrator.
+      mayReportEvents: (caller) => {
+        const principal = caller.principal;
+        const admin = this.auth.settings.adminRole?.toLowerCase();
+        return principal?.id === Application.ENGINE_PRINCIPAL_ID || (!!admin && !!principal?.roles.some((r) => r.toLowerCase() === admin));
+      },
     }));
   }
 

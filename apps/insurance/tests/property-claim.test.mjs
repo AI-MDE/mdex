@@ -72,7 +72,7 @@ test("a property claim is handled by its process, through the application's API 
   // The clerk submits the claim: the subscription starts its process.
   assert.equal((await call("clerk@insurance.test", "POST", "/api/Claim/submit", { id: C1 })).status, 200);
   const handling = await until(async () => (await workItems(call)).find((w) => w.type === "ClaimHandling" && w.status === "open"), "the claim's process work item");
-  assert.equal(handling.process, "property-claim@1");
+  assert.equal(handling.process, "property-claim@2");
   assert.equal(handling.origin, "process");
   const links = (await call("admin@insurance.test", "GET", "/api/Link")).body.filter((l) => l.workItem === handling.id);
   assert.deepEqual(links.map((l) => [l.name, l.target.entity, l.target.id]), [["claim", "Claim", C1]]);
@@ -109,7 +109,15 @@ test("a property claim is handled by its process, through the application's API 
 
   // The processes' routes: the deployed definitions, and the instance, for whoever may read its work item.
   const definitions = await call("ana@insurance.test", "GET", "/processes/definitions");
-  assert.deepEqual(definitions.body.map((d) => [d.processKey, d.latest]), [["property-claim", "1"]]);
+  assert.deepEqual(definitions.body.map((d) => [d.processKey, d.latest]), [["property-claim", "2"]]);
+
+  // The process told the application the claim is assessed: a business event, reported once, about the claim.
+  const assessed = await until(async () => {
+    const found = (await call("admin@insurance.test", "GET", "/events?type=claim-assessed")).body;
+    return found.length ? found : null;
+  }, "the claim-assessed event");
+  assert.equal(assessed.length, 1);
+  assert.deepEqual([assessed[0].subject.entity, assessed[0].subject.id, assessed[0].data.number, assessed[0].actor.id], ["Claim", C1, "C-1001", "process-engine"]);
   const viewed = await call("ana@insurance.test", "GET", `/processes/instances/${instance}`);
   assert.deepEqual([viewed.status, viewed.body.workItemId, viewed.body.status], [200, handling.id, "running"]);
   assert.equal((await call("ana@insurance.test", "POST", "/processes/messages", { messageKey: "PaymentConfirmed", correlation: { claim: C1 } })).status, 403, "messages are the administrator's");

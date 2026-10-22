@@ -9,8 +9,8 @@
 //   get       the instance as the port names it
 //   cancel    terminates the instance (kept, never deleted); its open task work items and its own
 //             work item are cancelled by the task sync
-//   message   to the waiting instances its correlation names (business references by name, or
-//             instanceId / workItemId); the instances it reached
+//   message   to the one waiting instance its correlation names (business references by name, or
+//             instanceId / workItemId; several is ambiguous, refused), else a start event's new one
 //   signal    to every instance waiting for it (or one, `scope`: an instance id)
 //   deploy    a new immutable revision (ProcessDefinitions)
 //   completeTask  past the user task a completed work item stands for; a repeat, or a work item
@@ -29,9 +29,10 @@ import { ProcessDefinitions } from "./ProcessDefinitions.ts";
 import { ProcessRecord, MARK } from "./ProcessRecord.ts";
 import type { ProcessMark } from "./ProcessRecord.ts";
 import { ServiceTasks } from "./ServiceTasks.ts";
+import { ApplicationEvents } from "./ApplicationEvents.ts";
 import { TaskSync } from "./TaskSync.ts";
 import type { WorkItemTypes, AssignmentTypes } from "./TaskSync.ts";
-import { notFoundError } from "./ProcessErrors.ts";
+import { notFoundError, conflictError } from "./ProcessErrors.ts";
 
 export type BpmnProcessEngineOptions = {
   /** The application, as the engine reaches it. */
@@ -75,6 +76,7 @@ export class BpmnProcessEngine implements ProcessEngine {
     const log = options.log ?? { warn: (m: string) => console.warn(m) };
     const logger = new Logger({ toConsole: false, callback: (message: string, type: string) => { if (type === "error") log.warn(`bpmn: ${message}`); } } as any);
     const services = new ServiceTasks(options.api);
+    const events = new ApplicationEvents(options.api);
     const configuration = new Configuration({
       timers: { pollInterval: options.timerPollInterval ?? 60_000 },
       database: { MongoDB: { db_url: "", db: options.database ?? "bpmn" } },
@@ -82,7 +84,7 @@ export class BpmnProcessEngine implements ProcessEngine {
       documentStore: () => store,
       definitions: (s: unknown) => new ModelsDatastoreDB(s as any),
       dataStore: (s: unknown) => new DataStore(s as any),
-      appDelegate: (s: unknown) => new ProcessAppDelegate(s, services),
+      appDelegate: (s: unknown) => new ProcessAppDelegate(s, services, events),
       scriptHandler: () => new ScriptHandler(),
       cacheManager: (s: unknown) => new NoCacheManager(s as any),
     });
@@ -160,19 +162,19 @@ export class BpmnProcessEngine implements ProcessEngine {
     await this.tasks.kick();
   }
 
+  /**
+   * A message has one receiver (a signal is the broadcast): the instance its correlation names, waiting
+   * for it; a correlation that names several waiting instances is ambiguous, and refused. With none
+   * waiting, a definition whose start event it is starts one. The instance reached, or none.
+   */
   async message(request: ProcessMessage, _caller: ProcessCaller): Promise<string[]> {
-    const reached: string[] = [];
     const query = this.#correlate(request.correlation);
-    // The engine delivers to one waiting instance per call (or starts one, on a message start event):
-    // a correlated message is delivered again until no instance it names still waits for it.
-    for (let i = 0; i < 1000; i++) {
-      const execution = await this.server.engine.throwMessage(request.messageKey, request.payload ?? {}, query);
-      if (!execution || reached.includes(execution.id)) break;
-      reached.push(execution.id);
-      if (execution.operation === "start" || Object.keys(query).length === 0) break;
-    }
-    if (reached.length) await this.tasks.kick();
-    return reached;
+    const waiting = new Set((await this.server.engine.waitingFor("messageId", request.messageKey, query)).map((i: any) => i.instanceId));
+    if (waiting.size > 1) throw conflictError(`${request.messageKey} correlates ${waiting.size} waiting instances: a message has one receiver; correlate it by what names one`);
+    const execution = await this.server.engine.throwMessage(request.messageKey, request.payload ?? {}, query);
+    if (!execution) return [];
+    await this.tasks.kick();
+    return [execution.id];
   }
 
   async signal(request: ProcessSignal, _caller: ProcessCaller): Promise<void> {

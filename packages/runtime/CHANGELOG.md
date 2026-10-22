@@ -2,6 +2,12 @@
 
 Earlier versions are described in docs/runtime-application-architecture.md (§25, the status).
 
+## 0.12.0 — 2026-10-22
+
+- `POST /api/business-events`: an event another system or the process engine reports, one the design declares `source: external`; checked against its declaration (its version, its subject's record, its facts; a fact not given is the record's), recorded in the outbox and delivered like any other. An `Idempotency-Key` is required, so a retried report records once; the engine's principal and the administrator may report (`BusinessEvents.recordExternal`).
+- `GET /events/types`: the declared events (id, subject, facts, version, source), for any signed-in caller.
+- An event's `on` may name `process:<key>`, the process that reports it from a throw event (it is then `source: external`), as the Method's design schema now allows.
+
 ## 0.11.0 — 2026-10-21
 
 Process mode in the runtime: an application gets it from its settings and design, with no code.

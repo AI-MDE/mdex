@@ -6,7 +6,7 @@ The MDE runtime's process engine port (`ProcessEngine`), carried out by BPMN Ser
 
 | BPMN | The application |
 |---|---|
-| an instance | a **work item** of the process's type (`process: <key>@<version>`), its business references as named **links**; made by `start`, or given (`workItemId`) |
+| an instance | a **work item** of the process's type (`process: <key>@<version>`), **the same id** as the instance, its business references as named **links**; made by `start`, or given (`workItemId`; a work item runs one process) |
 | a user task | a **child work item** (its id is the task's), `element` the BPMN id, `input` the process data; a **Candidate** assignment for each candidate group (a role) and user, **Responsible** for its assignee |
 | completing a user task | the work item's `complete` (with its `output`): its *Work Item Completed*, delivered to the runtime's `process` consumer after commit, advances the instance once |
 | a service task | an application operation: `implementation="<Entity>.<operation>"`, `POST /api/<Entity>/<operation>` with the instance's reference of that entity as `id`; an object answer merged into the process data |

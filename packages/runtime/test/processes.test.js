@@ -63,3 +63,17 @@ test("Idempotency-Key: a repeat by the same caller to the same path gets the fir
   assert.equal(JSON.parse((await call("ana", "/processes/messages")).body).run, 3, "another path is another request");
   assert.equal(IdempotentRequests.keyOf({ method: "GET", url: "/x", headers: { "idempotency-key": "k" } }, "ana"), null, "a read has none");
 });
+
+test("processes: the design's processes are deployed (each capability's processes, its file beside its design); app/processes wins for a key", () => {
+  const specs = path.join(tmp(), "specs"), cap = path.join(specs, "design", "capabilities", "claims");
+  fs.mkdirSync(path.join(cap, "processes"), { recursive: true });
+  fs.writeFileSync(path.join(cap, "processes", "handle-claim.bpmn"), "<a/>");
+  fs.writeFileSync(path.join(cap, "design.json"), JSON.stringify({ processes: { "handle-claim": { realizes: "x", title: "X", version: "3", file: "processes/handle-claim.bpmn" } } }));
+  assert.deepEqual(ProcessDeployer.deploymentsOfDesign(specs).map((d) => [d.processKey, d.version]), [["handle-claim", "3"]]);
+  const app = tmp();
+  fs.writeFileSync(path.join(app, "h.bpmn"), "<b/>");
+  fs.writeFileSync(path.join(app, "processes.json"), JSON.stringify({ "handle-claim": { version: "4", file: "h.bpmn" } }));
+  assert.deepEqual(ProcessDeployer.deployments(specs, app).map((d) => [d.processKey, d.version]), [["handle-claim", "4"]]);
+  fs.writeFileSync(path.join(cap, "design.json"), JSON.stringify({ processes: { gone: { version: "1", file: "processes/gone.bpmn" } } }));
+  assert.throws(() => ProcessDeployer.deploymentsOfDesign(specs), /gone's file processes\/gone.bpmn does not exist/);
+});

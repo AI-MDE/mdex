@@ -86,6 +86,8 @@ class Engine extends ServerComponent implements IEngine{
 			const source = await definitions.getSource(name);
 
 			execution = new Execution(this.server,name, source);
+			// The caller may name the instance (an application whose record of it shares its id); unique, as any id.
+			if (options['instanceId']) execution.instance.id = String(options['instanceId']);
 			execution.svg = await definitions.getSVG(name);
 
 			if (options['parentItemId']) {

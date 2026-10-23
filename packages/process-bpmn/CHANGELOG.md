@@ -1,5 +1,9 @@
 # Changelog: @ai-mde/process-bpmn
 
+## 0.4.0 — 2026-10-22
+
+- The instance is its work item: a process instance's id is its process work item's (`start` names it, the engine's `instanceId`), as a task's work item's id is its item's. Each side reaches the other by the one id; a work item runs one process (a second start on it is refused, 409).
+
 ## 0.3.0 — 2026-10-22
 
 - Throw events: the delegate (`ProcessAppDelegate.messageThrown` / `signalThrown`) decides each one. Named after a business event the application declares as reported (`ApplicationEvents`, from `GET /events/types`), it is the application's: the item is marked, and the task sync reports it after the instance is saved (`POST /api/business-events`, `Idempotency-Key` `<instance>:<item>`), about the process's reference of the event's subject, with the event's declared facts. Named otherwise, it is the engine's own, delivered to the processes that catch it.

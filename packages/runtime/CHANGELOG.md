@@ -2,6 +2,10 @@
 
 Earlier versions are described in docs/runtime-application-architecture.md (§25, the status).
 
+## 0.13.0 — 2026-10-22
+
+- The processes the design names are deployed at start (`ProcessDeployer.deploymentsOfDesign`): each capability's `design.json` `processes`, its BPMN file beside the design (the Method's Executable workflow Feature); `app/processes/processes.json` still deploys, and wins for the same key.
+
 ## 0.12.0 — 2026-10-22
 
 - `POST /api/business-events`: an event another system or the process engine reports, one the design declares `source: external`; checked against its declaration (its version, its subject's record, its facts; a fact not given is the record's), recorded in the outbox and delivered like any other. An `Idempotency-Key` is required, so a retried report records once; the engine's principal and the administrator may report (`BusinessEvents.recordExternal`).

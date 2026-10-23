@@ -30,7 +30,8 @@ This folder is a copy of [bpmnServer/bpmn-server](https://github.com/bpmnServer/
 18. **A message's one receiver comes first.** `throwMessage` delivers to a waiting instance before trying the start events (the upstream tried the start events first, so a waiting instance could be passed over for a new one); it passed the element id as the starting user. `waitingFor(kind, name, query)` is every item waiting for a message or signal.
 19. **Signal throws are awaited.** The signal behaviour called `appDelegate.signalThrown` without awaiting it, unlike the message's: the delegate's work could finish after the instance was saved, and its failure was unhandled.
 20. **Item queries.** `QueryTranslator` threw on a dotted path (`items.a.b`) into an item without `a`; its `$exists: false` never held.
-21. **Configuration.** A factory not given keeps its default (the upstream's constructor set it to `undefined`); new settings: `documentStore`, `locker`, `serverId`, `locks`, `shutdownTimeout`, `timers.pollInterval`.
+21. **A named instance.** `engine.start` takes `options.instanceId`: the caller may name the instance, so an application's own record of it (MDE's work item) shares its id.
+22. **Configuration.** A factory not given keeps its default (the upstream's constructor set it to `undefined`); new settings: `documentStore`, `locker`, `serverId`, `locks`, `shutdownTimeout`, `timers.pollInterval`.
 
 ## Tests
 

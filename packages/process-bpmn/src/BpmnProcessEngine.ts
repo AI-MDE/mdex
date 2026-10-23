@@ -4,7 +4,8 @@
 // locks, timers) is in the store the adapter is given, the application's database.
 //
 //   start     creates the process work item (or uses the one given) with its business references as
-//             named links, then starts the instance on it, at the version asked for or the latest;
+//             named links, then starts the instance on it, at the version asked for or the latest; the
+//             instance's id is its work item's (a work item runs one process);
 //             with an idempotency key, a repeat answers the instance the first start made
 //   get       the instance as the port names it
 //   cancel    terminates the instance (kept, never deleted); its open task work items and its own
@@ -136,11 +137,14 @@ export class BpmnProcessEngine implements ProcessEngine {
       ...(caller.correlationId ? { correlationId: caller.correlationId } : {}),
       ...(caller.idempotencyKey ? { idempotencyKey: caller.idempotencyKey } : {}),
     };
+    // The instance is its work item: the same id, both ways (as each task's work item is its item's).
+    const [ran] = await this.server.dataStore.findInstances({ id: workItemId }, { projection: { id: 1, name: 1 } });
+    if (ran) throw conflictError(`Work item ${workItemId} already runs (or ran) a process: start this one on another work item`);
     if (created) await this.#api.createWorkItem({ id: workItemId, type: await this.#types.process(request.processKey), title: definition.title, process: `${request.processKey}@${definition.version}` });
     for (const [name, ref] of Object.entries(mark.businessRefs)) await this.#api.link(workItemId, name, ref);
     let execution;
     try {
-      execution = await this.server.engine.start(definition.model, { ...(request.input ?? {}), [MARK]: mark }, null, caller.principalId);
+      execution = await this.server.engine.start(definition.model, { ...(request.input ?? {}), [MARK]: mark }, null, caller.principalId, { instanceId: workItemId });
     }
     catch (error) {
       // Nothing runs on it: the work item made for it is cancelled (best effort; it says the start failed).

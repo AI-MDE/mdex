@@ -74,7 +74,7 @@ test("a property claim is handled by its process, through the application's API 
   const handling = await until(async () => (await workItems(call)).find((w) => w.type === "ClaimHandling" && w.status === "open"), "the claim's process work item");
   assert.equal(handling.process, "property-claim@2");
   assert.equal(handling.origin, "process");
-  const links = (await call("admin@insurance.test", "GET", "/api/Link")).body.filter((l) => l.workItem === handling.id);
+  const links = await until(async () => { const l = (await call("admin@insurance.test", "GET", "/api/Link")).body.filter((x) => x.workItem === handling.id); return l.length ? l : null; }, "the process work item's link");
   assert.deepEqual(links.map((l) => [l.name, l.target.entity, l.target.id]), [["claim", "Claim", C1]]);
 
   // The assessment is a child work item, for the assessors (a Candidate assignment to the role), in Ana's work.
@@ -103,6 +103,7 @@ test("a property claim is handled by its process, through the application's API 
     const [item] = await engine.server.dataStore.findItems({ "items.elementId": "PaymentConfirmed", "items.status": "wait" });
     return item?.instanceId;
   }, "the process to wait for the payment");
+  assert.equal(instance, handling.id, "the instance is its work item: one id");
   const [saved] = await engine.server.dataStore.findInstances({ id: instance }, "full");
   assert.equal(saved.data.assessment, "pay");
   assert.equal(saved.items.filter((i) => i.elementId === "AssessClaim").length, 1, "advanced once");

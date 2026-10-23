@@ -160,7 +160,7 @@ A rule names types by their `code`, which never changes. A type the rules name i
 
 | BPMN | Case work |
 |---|---|
-| process instance | a **work item** of a process type: the type binds the definition, and the work item keeps the version it started with (`process`); starting the process creates it (or attaches the process to one the user picks) |
+| process instance | a **work item** of a process type, **with the instance's id** (one id for both, as a task's work item has its item's): the type binds the definition, and the work item keeps the version it started with (`process`); starting the process creates it (or attaches the process to one the user picks: a work item runs one process) |
 | the instance's business references (`businessRefs`) | the work item's **links**, each with a `name` |
 | user task | a **child** of the process work item: `type` the task's type (from the definition), `element` its BPMN id, the task's form input in `input` |
 | a sub-process | a child work item of its own process type, whose children are its tasks |

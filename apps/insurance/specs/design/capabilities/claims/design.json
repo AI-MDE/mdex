@@ -1069,5 +1069,13 @@
         }
       }
     }
+  },
+  "processes": {
+    "property-claim": {
+      "realizes": "specs/requirements/capabilities/claims/workflows/property-claim.md",
+      "title": "Handle Property Claim",
+      "version": "2",
+      "file": "processes/property-claim.bpmn"
+    }
   }
 }

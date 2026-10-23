@@ -181,7 +181,7 @@ export class Application implements TransactionObserver {
     this.#port = await api.listen(config.port, config.host);
     // The processes, once the API answers (the engine calls it): the engine made, app/processes deployed.
     if (c.has(Component.ProcessEngine)) {
-      const deployed = await ProcessDeployer.deploy(await c.get<ProcessEngine>(Component.ProcessEngine), path.join(config.folders.app, "processes"), SYSTEM_PRINCIPAL.id);
+      const deployed = await ProcessDeployer.deploy(await c.get<ProcessEngine>(Component.ProcessEngine), path.join(config.folders.app, "processes"), SYSTEM_PRINCIPAL.id, config.folders.specs);
       if (deployed.length) this.log.info(`processes deployed: ${deployed.map((d) => `${d.processKey}@${d.version}`).join(", ")}`);
     }
     const model = this.model;

@@ -301,3 +301,12 @@ test('a message has one receiver; a signal reaches every instance waiting for it
   assert.equal(still.length, 1, 'one of the two received it');
   await server.shutdown();
 });
+
+test('start may name the instance (instanceId); the id is unique, as any', async () => {
+  const { server } = await makeServer({ services: coverage(true) });
+  const named = await server.engine.start('property-claim', {}, null, null, { instanceId: 'wi-42' });
+  assert.equal(named.id, 'wi-42');
+  assert.equal((await server.dataStore.findInstance({ id: 'wi-42' }, 'summary')).name, 'property-claim');
+  await assert.rejects(server.engine.start('property-claim', {}, null, null, { instanceId: 'wi-42' }));
+  await server.shutdown();
+});

@@ -52,6 +52,7 @@ test("start: the process work item with its links, the service through the API, 
   const started = await engine.start({ processKey: "property-claim", businessRefs: claim(), input: { amount: 1200 } }, { ...ADA, idempotencyKey: "req-1" });
   assert.equal(started.status, "running");
   assert.equal(started.definitionVersion, "1");
+  assert.equal(started.instanceId, started.workItemId, "the instance is its work item: one id");
   const own = api.workItems.get(started.workItemId);
   assert.deepEqual([own.type, own.process, own.parent ?? null], ["ClaimHandling", "property-claim@1", null]);
   assert.deepEqual(api.links, [{ workItemId: started.workItemId, name: "claim", ref: { entity: "Claim", id: "C-1" } }]);
@@ -186,5 +187,12 @@ test("a message has one receiver: a correlation naming two waiting instances is 
   await assert.rejects(engine.message({ messageKey: "PaymentConfirmed", correlation: { claim: "C-1" } }, ADA), /correlates 2 waiting instances/);
   assert.deepEqual(await engine.message({ messageKey: "PaymentConfirmed", correlation: { instanceId: two.instanceId } }, ADA), [two.instanceId]);
   assert.equal((await engine.get(one.instanceId, ADA)).status, "running", "the other still waits");
+  await engine.close();
+});
+
+test("a work item runs one process: starting another on it is refused", async () => {
+  const { api, engine } = await setup();
+  const first = await engine.start({ processKey: "property-claim", businessRefs: claim() }, ADA);
+  await assert.rejects(engine.start({ processKey: "property-claim", workItemId: first.workItemId, businessRefs: claim() }, ADA), /already runs \(or ran\) a process/);
   await engine.close();
 });

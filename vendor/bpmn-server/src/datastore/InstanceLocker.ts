@@ -26,11 +26,14 @@ export type InstanceLockerOptions = {
  * contention; any other failure (a lost connection) is thrown, not retried as if the lock were
  * busy. A lock is released only by its owner, and one older than `staleAfter` is taken over.
  *
- * Legacy form: `new InstanceLocker(dataStore)`, using the data store's `db` and database.
+ * Legacy form: `new InstanceLocker(dataStore)`, using the data store's `db` and database. The store
+ * may be given as a function, read on each use (the data store gives its current `db`).
  */
 class InstanceLocker implements ILockManager {
     readonly owner: string;
-    private readonly store: IDocumentStore;
+    /** The store, read when used: a data store's `db` replaced after it was made (an in-memory one, in a test) is the one locked in. */
+    private readonly storeOf: () => IDocumentStore;
+    private get store(): IDocumentStore { return this.storeOf(); }
     private readonly database: string;
     private readonly collection: string;
     private readonly retryDelay: number;
@@ -38,9 +41,9 @@ class InstanceLocker implements ILockManager {
     private readonly staleAfter: number;
     private readonly logger;
 
-    constructor(store: IDocumentStore | { db: IDocumentStore; dbConfiguration: { db: string; Locks_collection?: string }; logger? }, options?: Partial<InstanceLockerOptions>) {
-        const legacy = !options && 'db' in store && 'dbConfiguration' in store;
-        this.store = legacy ? (store as any).db : store as IDocumentStore;
+    constructor(store: IDocumentStore | (() => IDocumentStore) | { db: IDocumentStore; dbConfiguration: { db: string; Locks_collection?: string }; logger? }, options?: Partial<InstanceLockerOptions>) {
+        const legacy = !options && typeof store === 'object' && 'db' in store && 'dbConfiguration' in store;
+        this.storeOf = legacy ? () => (store as any).db : typeof store === 'function' ? store as () => IDocumentStore : () => store as IDocumentStore;
         const o: Partial<InstanceLockerOptions> = legacy ? { database: (store as any).dbConfiguration.db, collection: (store as any).dbConfiguration.Locks_collection, logger: (store as any).logger } : options ?? {};
         this.database = o.database ?? 'bpmn';
         this.collection = o.collection ?? COLLECTION;

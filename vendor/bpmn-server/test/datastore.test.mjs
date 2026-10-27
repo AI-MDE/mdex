@@ -91,3 +91,13 @@ test('paged search on a store that is not MongoDB: pages by a cursor, items unwo
   }
   await server.shutdown();
 });
+
+test('a data store whose db is replaced after it was made locks in the replacement (as a test, or an application, may replace it)', async () => {
+  const { server } = await makeServer();
+  const replacement = new MemoryDocumentStore();
+  server.dataStore.db = replacement;
+  await server.dataStore.locker.lock('i-1');
+  assert.equal((await replacement.find('bpmn_test', 'wf_locks', { id: 'i-1' })).length, 1);
+  await server.dataStore.locker.release('i-1');
+  await server.shutdown();
+});

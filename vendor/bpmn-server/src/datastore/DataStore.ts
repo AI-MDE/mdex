@@ -51,7 +51,7 @@ class DataStore extends ServerComponent  implements IDataStore {
 		this.ownsDb = !server.documentStore;
 		this.db = server.documentStore ?? new MongoDB(this.dbConfiguration, this.logger);
 		const locks = this.configuration.locks ?? {};
-		this.locker = new InstanceLocker(this.db, { database: this.dbConfiguration.db, collection: this.dbConfiguration.Locks_collection,
+		this.locker = new InstanceLocker(() => this.db, { database: this.dbConfiguration.db, collection: this.dbConfiguration.Locks_collection,
 			owner: this.configuration.serverId, retryDelay: locks.retryDelay, maxTries: locks.maxTries, staleAfter: locks.staleAfter, logger: this.logger });
 
 	}

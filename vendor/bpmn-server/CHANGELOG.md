@@ -39,6 +39,7 @@ Each change is described, as a future upstream pull request, in [UPSTREAM.md](UP
 
 ### Fixed
 - A message goes to the instance waiting for it before a start event: a waiting instance is never passed over for a new one (`throwMessage`; `waitingFor(kind, name, query)` finds every waiting item). A message start no longer passes the element id as the user.
+- A data store's `db` replaced after it was made (an in-memory one, in a test) is the one its locker uses.
 - `signalThrown` is awaited, as `messageThrown` is: the delegate's decision and its failure are part of the step.
 - Queries on items: a dotted path into an item without its parent is no value (it threw); `$exists: false` holds (it never did).
 - A called process ending advances its caller before returning (the CallTask race).

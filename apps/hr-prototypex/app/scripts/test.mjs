@@ -6,7 +6,7 @@ const started=Date.now(),raw=path.join(evidence,'tests/raw');fs.mkdirSync(raw,{r
 for(const file of ['api.json','browser.json','scenarios.json'])if(fs.existsSync(path.join(raw,file)))fs.unlinkSync(path.join(raw,file));
 // The business-rule scenarios (tests/features/*.feature) first: the MDE runtime's scenario runner,
 // on JSON and, when .env names a database, on PostgreSQL; its report is merged into the one below.
-const commands=[['--test','tests/case-activities.test.mjs'],['node_modules/@ai-mde/runtime/dist/testing/cli.js','..','--report','../evidence/tests/raw/scenarios.json'],['node_modules/vitest/vitest.mjs','run','--reporter=default','--reporter=json','--outputFile=../evidence/tests/raw/api.json'],['node_modules/playwright/cli.js','test']];
+const commands=[['--test','tests/case-activities.test.mjs'],['node_modules/@ai-mde/runtime/src/testing/cli.ts','..','--report','../evidence/tests/raw/scenarios.json'],['node_modules/vitest/vitest.mjs','run','--reporter=default','--reporter=json','--outputFile=../evidence/tests/raw/api.json'],['node_modules/playwright/cli.js','test']];
 const runs=commands.map(args=>{const r=spawnSync(process.execPath,args,{cwd:appDir,encoding:'utf8',windowsHide:true,maxBuffer:16*1024*1024});process.stdout.write(r.stdout||'');process.stderr.write(r.stderr||'');return {args,code:r.status??1,output:(r.stdout||'')+(r.stderr||'')+(r.error?.message||'')};});
 function readCurrent(file){const p=path.join(raw,file);if(!fs.existsSync(p)||fs.statSync(p).mtimeMs<started)return null;try{return JSON.parse(fs.readFileSync(p,'utf8'));}catch{return null;}}
 const api=readCurrent('api.json'),browser=readCurrent('browser.json');

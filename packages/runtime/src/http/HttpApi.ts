@@ -11,6 +11,14 @@ import type { RuntimeAuth } from "../auth/RuntimeAuth.ts";
 import type { Config } from "../app/Config.ts";
 import type { BusinessEvents } from "../events/BusinessEvents.ts";
 import { RuntimeHelp } from "./RuntimeHelp.ts";
+import type { PageServer } from "./PageServer.ts";
+
+/** The runtime's own paths; any other is the application's (its own routes, then its pages). */
+const RUNTIME_PATHS = ["/api", "/auth", "/help", "/model", "/use-cases", "/capabilities", "/history", "/events", "/work", "/health"];
+const isRuntimePath = (pathname: string) => RUNTIME_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
+
+/** The application's own HTTP routes (`Application.handleRequest`): true when it answered. */
+export type AppRoutes = (req: http.IncomingMessage, res: http.ServerResponse) => Promise<boolean>;
 import { loadCapabilities } from "../meta/requirements/capability.ts";
 import { createRoutes } from "./routes.ts";
 
@@ -22,9 +30,14 @@ export class HttpApi {
   readonly #model: LoadedApplication;
   readonly #authMode: string;
   readonly #handle: (req: http.IncomingMessage, res: http.ServerResponse) => Promise<unknown>;
+  /** The application's pages on this port; none: the API alone. */
+  readonly pages: PageServer | null;
+  readonly #appRoutes?: AppRoutes;
 
-  constructor({ config, model, engine, auth, authMode, events }: { config: Config; model: LoadedApplication; engine: Engine; auth: RuntimeAuth; authMode: string; events?: BusinessEvents }) {
+  constructor({ config, model, engine, auth, authMode, events, pages = null, appRoutes }: { config: Config; model: LoadedApplication; engine: Engine; auth: RuntimeAuth; authMode: string; events?: BusinessEvents; pages?: PageServer | null; appRoutes?: AppRoutes }) {
     this.#config = config;
+    this.pages = pages;
+    this.#appRoutes = appRoutes;
     this.#model = model;
     this.#authMode = authMode;
     const { entities } = model;
@@ -42,13 +55,17 @@ export class HttpApi {
     this.server = http.createServer((req, res) => { void this.#serve(req, res); });
   }
 
-  /** Listens; the port actually bound (0 asks for any free one). */
+  /** Listens, with the pages ready on the same server; the port actually bound (0 asks for any free one). */
   async listen(port: number, host: string): Promise<number> {
+    if (this.pages) await this.pages.start(this.server);
     await new Promise<void>((resolve, reject) => { this.server.once("error", reject); this.server.listen(port, host, () => resolve()); });
     return (this.server.address() as AddressInfo).port;
   }
 
-  close(): Promise<void> { return new Promise((resolve) => this.server.close(() => resolve())); }
+  async close(): Promise<void> {
+    await this.pages?.close();
+    await new Promise<void>((resolve) => { this.server.close(() => resolve()); this.server.closeAllConnections?.(); });
+  }
 
   /** A browser origin allowed to call it, with its cookie: the local ones, or those MDE_RUNTIME_ORIGINS names. */
   allowedOrigin(origin: string | undefined): string | null {
@@ -79,6 +96,15 @@ export class HttpApi {
         source: this.#model.source, persistence: this.#config.persistence, entities: this.#model.entities.size, auth: this.#authMode,
       }));
       return;
+    }
+    // One port: the runtime's API first, then the application's own routes, then its pages.
+    if (!isRuntimePath(url.pathname)) {
+      if (this.#appRoutes && await this.#appRoutes(req, res)) return;
+      if (this.pages) {
+        // The pages live under their base; the bare root goes there.
+        if (url.pathname === "/" && this.pages.base !== "/") { res.writeHead(302, { Location: this.pages.base }); res.end(); return; }
+        if (this.pages.owns(url.pathname)) return this.pages.handle(req, res);
+      }
     }
     await this.#handle(req, res);
   }

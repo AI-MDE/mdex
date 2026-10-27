@@ -7,7 +7,7 @@
       "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
       "provider": {
         "feature": "work-items",
-        "version": "0.3.152",
+        "version": "0.3.153",
         "options": {
           "about": {
             "records": [
@@ -318,7 +318,7 @@
       "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
       "provider": {
         "feature": "work-items",
-        "version": "0.3.152",
+        "version": "0.3.153",
         "options": {
           "about": {
             "records": [
@@ -426,7 +426,7 @@
       "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
       "provider": {
         "feature": "work-items",
-        "version": "0.3.152",
+        "version": "0.3.153",
         "options": {
           "about": {
             "records": [
@@ -527,7 +527,7 @@
       "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
       "provider": {
         "feature": "work-items",
-        "version": "0.3.152",
+        "version": "0.3.153",
         "options": {
           "about": {
             "records": [
@@ -668,7 +668,7 @@
       "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
       "provider": {
         "feature": "work-items",
-        "version": "0.3.152",
+        "version": "0.3.153",
         "options": {
           "about": {
             "records": [
@@ -766,7 +766,7 @@
       "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
       "provider": {
         "feature": "comments",
-        "version": "0.3.152",
+        "version": "0.3.153",
         "options": {
           "about": {
             "records": [

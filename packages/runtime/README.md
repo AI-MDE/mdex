@@ -14,9 +14,14 @@ const model = await loadApplication("path/to/app/specs", { methodDir: "path/to/m
 await startRuntime({ project: "path/to/app", port: 3092, methodDir: "path/to/mde/method" });
 ```
 
+An application with code of its own extends `Application` in `app/backend/app.ts` (its Entity Classes, its components, its transaction hooks), and the runtime runs that class: see [§13 of the overview](../../docs/runtime-application-architecture.md#13-how-it-starts).
+
 | Import | What |
 |---|---|
-| `@ai-mde/runtime` | what an application's own code extends: `EntityClass`, `Context`, `Feature` |
+| `@ai-mde/runtime` | what an application's own code extends and uses: `Application`, `EntityClass`, `Context`, `Feature`, `GrantAuthorizer`, the work-item classes, `BusinessEvents` |
+| `@ai-mde/runtime/app` | `Application`, `Component`, `Container` (components and adapter plugins), `Config` |
+| `@ai-mde/runtime/events` | the business events' parts: catalog, recorder, outbox, subscriptions, dispatcher, consumers |
+| `@ai-mde/runtime/work` | the work-item concepts' Entity Classes, `Target`, `MyWork` |
 | `@ai-mde/runtime/meta` | the meta component: `loadApplication`, `loadModel`, the rule conditions |
 | `@ai-mde/runtime/engine` | `Engine` (`createEngine`), `EntityClass`, `loadSeed` |
 | `@ai-mde/runtime/store` | `createStore` (JSON or PostgreSQL), `JsonStore`, `PostgresStore`, `runtimeEnvironmentOf` |
@@ -61,7 +66,7 @@ Columns are attribute names or titles. A reference is its record's label or id, 
 
 ## Develop
 
-- `npm install`, then `npm run build`: compiles the TypeScript source to `dist/` (JS and types), which is what the package exports. `npm run watch` rebuilds on change.
+- From the repository's root, `npm ci` (which builds every package), then `npm run build` after a change: compiles the TypeScript source to `dist/` (JS and types), which is what the package exports. `npm run watch` rebuilds on change.
 - `npm test`: runs the tests on the source.
 - `npm run typecheck`.
 

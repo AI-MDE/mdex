@@ -12,7 +12,14 @@ test.beforeAll(async()=>{
  const types:Record<string,string>={'.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.html':'text/html'};
  server=http.createServer((req,res)=>{
   const pathname=new URL(req.url!,'http://localhost').pathname;
-  if(pathname==='/hrproto/config.json'){res.setHeader('content-type','application/json');return res.end(JSON.stringify({source:'runtime',runtime:f.url,project:f.project}));}
+  // One origin, as on the runtime's one port: its paths go to the fixture's runtime, the rest are the built pages.
+  if(!pathname.startsWith('/hrproto/')){
+   const chunks:Buffer[]=[];req.on('data',c=>chunks.push(c));req.on('end',async()=>{
+    const headers:Record<string,string>={};for(const [k,v] of Object.entries(req.headers))if(typeof v==='string'&&!['host','connection','content-length'].includes(k))headers[k]=v;
+    const r=await fetch(f.url+req.url,{method:req.method,headers,body:chunks.length?Buffer.concat(chunks):undefined});
+    res.statusCode=r.status;const type=r.headers.get('content-type');if(type)res.setHeader('content-type',type);res.end(Buffer.from(await r.arrayBuffer()));
+   });return;
+  }
   const file=path.resolve(dist,pathname.replace(/^\/hrproto\//,''));
   const target=file.startsWith(dist+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile()?file:path.join(dist,'index.html');
   res.setHeader('content-type',types[path.extname(target)]||'application/octet-stream');res.end(fs.readFileSync(target));

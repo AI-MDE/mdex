@@ -10,12 +10,12 @@
   ],
   "scripts": {
     "install:all": "npm install && cd apps/hr-prototypex/app && npm install",
-    "postinstall": "npm run build",
     "build": "npm run build -w packages/auth && npm run build -w packages/help && npm run build -w packages/runtime",
     "test": "npm test -w packages/auth && npm test -w packages/help && npm test -w packages/runtime",
-    "scenarios": "node packages/runtime/dist/testing/cli.js apps/hr-prototypex",
+    "scenarios": "node packages/runtime/src/testing/cli.ts apps/hr-prototypex",
     "publish:auth": "npm publish -w packages/auth --access public",
     "publish:help": "npm publish -w packages/help --access public",
-    "publish:runtime": "npm publish -w packages/runtime --access public"
+    "publish:runtime": "npm publish -w packages/runtime --access public",
+    "typecheck": "npm run typecheck -w packages/auth && npm run typecheck -w packages/help && npm run typecheck -w packages/runtime"
   }
 }

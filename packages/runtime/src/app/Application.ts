@@ -41,6 +41,8 @@ import { RuntimeUserStore } from "../auth/RuntimeUserStore.ts";
 import { UserAccountMappings } from "../auth/UserAccountMappings.ts";
 import { UserAccountReconciler } from "../auth/UserAccountReconciler.ts";
 import { HttpApi } from "../http/HttpApi.ts";
+import { PageServer } from "../http/PageServer.ts";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { BusinessEvents } from "../events/BusinessEvents.ts";
 import { StoreEventOutbox } from "../events/StoreEventOutbox.ts";
 import { HandlerConsumer } from "../events/HandlerConsumer.ts";
@@ -51,7 +53,7 @@ import type { Consumer } from "../events/Consumer.ts";
 /** The names the runtime's components are provided under. */
 export const Component = {
   Config: "config", Log: "log", Model: "model", Store: "store", Users: "users", Auth: "auth",
-  Features: "features", EntityFactory: "entityFactory", Authorizer: "authorizer", ProcessEngine: "processEngine", Events: "events", EventOutbox: "eventOutbox", EventConsumers: "eventConsumers", Engine: "engine", Authenticator: "authenticator", Api: "api",
+  Features: "features", EntityFactory: "entityFactory", Authorizer: "authorizer", ProcessEngine: "processEngine", Events: "events", EventOutbox: "eventOutbox", EventConsumers: "eventConsumers", Engine: "engine", Authenticator: "authenticator", Pages: "pages", Api: "api",
 } as const;
 
 export type ApplicationOptions = { project?: string; port?: number; host?: string; methodDir?: string; env?: Record<string, string | undefined> };
@@ -86,6 +88,14 @@ export class Application implements TransactionObserver {
   async afterCommit(_data: TransactionData, _ctx: Context): Promise<void> {}
   async afterRollback(_data: TransactionData, _ctx: Context, _error: unknown): Promise<void> {}
   async afterTransaction(_data: TransactionData, _ctx: Context, _outcome: "committed" | "rolledBack"): Promise<void> {}
+
+  /**
+   * The application's own HTTP routes, on the runtime's port: asked for every request that is not
+   * the runtime's (its API, /auth, /help, …), before the pages. True when it answered; none by default.
+   * Its own code is responsible for who may call it: the runtime's authentication and Authorization
+   * apply to the runtime's routes, not to these.
+   */
+  async handleRequest(_req: IncomingMessage, _res: ServerResponse): Promise<boolean> { return false; }
 
   // ---- the components, once started ----
 
@@ -181,7 +191,7 @@ export class Application implements TransactionObserver {
     if (made.has(Component.Events)) await cleanup(() => this.events.stop());
     if (made.has(Component.Api)) await cleanup(() => this.api.close());
     if (made.has(Component.Store)) await cleanup(() => (this.store as { close?: () => Promise<void> }).close?.());
-    await cleanup(() => this.container.dispose([Component.Events, Component.Api, Component.Store]));
+    await cleanup(() => this.container.dispose([Component.Events, Component.Api, Component.Pages, Component.Store]));
     if (errors.length) throw new AggregateError(errors, "MDE application shutdown encountered errors");
   }
 
@@ -259,11 +269,23 @@ export class Application implements TransactionObserver {
       const config = await c.get<Config>(Component.Config);
       return new RuntimeAuth({ auth: await c.get<Auth>(Component.Auth), workbenchToken: Application.#writeWorkbenchToken(config.folders.logFile) });
     });
+    // The application's pages on the runtime's port (docs/start-without-building.md): app/frontend/,
+    // through Vite in development, built in production; none when it has no frontend, or MDE_SERVE_PAGES=false.
+    c.provide(Component.Pages, async (c) => {
+      const config = await c.get<Config>(Component.Config);
+      return PageServer.forApp(config.folders.app, {
+        serve: !["false", "0", "no", "off"].includes(String(config.get("MDE_SERVE_PAGES") ?? "").trim().toLowerCase()),
+        production: config.get("NODE_ENV") === "production",
+        log: (await c.get<Logger>(Component.Log)).for("pages"),
+      });
+    });
     c.provide(Component.Api, async (c) => new HttpApi({
       config: await c.get<Config>(Component.Config), model: await c.get<LoadedApplication>(Component.Model),
       engine: await c.get<Engine>(Component.Engine), auth: await c.get<RuntimeAuth>(Component.Authenticator),
       authMode: (await c.get<Auth>(Component.Auth)).settings.mode,
       events: await c.get<BusinessEvents>(Component.Events).then((e) => (e.catalog.empty ? undefined : e)),
+      pages: await c.get<PageServer | null>(Component.Pages),
+      appRoutes: (req, res) => this.handleRequest(req, res),
     }));
   }
 

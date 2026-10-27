@@ -26,7 +26,7 @@ test('Fresh database start, repeat start, health and foreign-port refusal',async
   expect(run('stop').status).toBe(0);
   foreign=net.createServer();await new Promise<void>((resolve,reject)=>{foreign!.once('error',reject);foreign!.listen(0,'127.0.0.1',resolve);});
   const port=(foreign.address() as net.AddressInfo).port;
-  const refused=run('start',{...env,WEB_PORT:String(port)});
+  const refused=run('start',{...env,MDE_RUNTIME_PORT:String(port)});
   expect(refused.status).toBe(1);expect(refused.stdout).toContain('occupied by another process');expect(foreign.listening).toBe(true);
  } finally {
   if(foreign)await new Promise<void>(resolve=>foreign!.close(()=>resolve()));

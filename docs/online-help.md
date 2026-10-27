@@ -1,7 +1,7 @@
 ---
 type: proposal
 title: Online help, beside the page
-status: built (Method 0.3.151, @ai-mde/help 0.1.0, @ai-mde/runtime 0.8.0); HR-Prototypex's user guide and panel next (the app agent)
+status: built (Method 0.3.151, @ai-mde/help 0.1.0, @ai-mde/runtime 0.8); HR-Prototypex has its user guide (all 17 pages) and the panel, proven by its UI tests
 date: 2026-10-20
 ---
 

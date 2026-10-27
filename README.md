@@ -4,28 +4,36 @@ The MDE runtime and the applications that run on it, in one repository.
 
 | Folder | What | Published |
 |---|---|---|
-| [packages/runtime](packages/runtime) | `@ai-mde/runtime`: runs an application from its design (model, engine, store, HTTP API, scenarios) | yes, to npm |
-| [apps/hr-prototypex](apps/hr-prototypex) | HR-Prototype on the runtime: React and Carbon pages, an Entity Class, business-rule scenarios | no |
+| [packages/runtime](packages/runtime) | `@ai-mde/runtime`: runs an application from its design (model, engine, stores, HTTP API, business events, work items, scenarios) | not yet |
+| [packages/auth](packages/auth) | `@ai-mde/auth`: users linked to the records that are people, login, sessions; Node and NestJS adapters | not yet |
+| [packages/help](packages/help) | `@ai-mde/help`: online help, the user guide beside the page; Node and NestJS adapters, a React panel | not yet |
+| [apps/hr-prototypex](apps/hr-prototypex) | HR-Prototype on the runtime: React and Carbon pages, Entity Classes, scenarios, its user guide | no |
 
 ## Docs
 
-- [The runtime and the application](docs/runtime-application-architecture.md): the proposal, with the Application as the seed object, components, the base EntityClass, the context, transactions, and how it realizes the lifecycle contract.
-- [Portable application lifecycle contract](docs/portable-application-lifecycle.md): what must happen at each lifecycle point, in what order, on any stack (MDEX, NestJS, …).
-- [Case work, ad-hoc and process](docs/case-work.md): cases, linked business records, assigned activities and comments as a runtime component an application enables; ad-hoc and BPMN modes; users.
-- [Business events](docs/business-events.md): declared in the design, recorded in the transaction that produced them, delivered to notifications, the process engine, case work and other systems after commit.
+- [The runtime and the application](docs/runtime-application-architecture.md): the architectural overview, what is built and what is proposed: the processes, the components, the model, the engine and Entity Classes, transactions, storage, authentication, the API, how it starts, and the status.
+- [Architecture principles](docs/architecture-review-principles.md) and [findings](docs/architecture-review-findings.md): the rules the runtime is held to, and where it stands against them.
+- [Portable application lifecycle contract](docs/portable-application-lifecycle.md): what must happen at each lifecycle point, in what order, on any stack.
 - [Authentication and users](docs/authentication.md): `@ai-mde/auth`, users linked to the records that are people, sessions, the NestJS adapter.
-
-The packages are published, `@ai-mde/auth` first (`npm run publish:auth`, then `npm run publish:runtime`). The root package and the applications are private.
+- [Business events](docs/business-events.md): declared in the design, recorded in the transaction that produced them, delivered after commit.
+- [Case work and work items](docs/case-work.md): work items in a hierarchy, typed assignments, links and comments, contributed by the `work-items` Feature; ad-hoc and process modes.
+- [Process management](docs/Process_Management_Architecture.md): BPMN processes on work items, behind the runtime's `ProcessEngine` port.
+- [Online help](docs/online-help.md): the user guide beside each page.
+- [List search](docs/list-search.md): proposed: searching a list by field, with the sort in the same box.
+- [Roadmap](docs/roadmap.md): what is next: related records in one read, multi-record transactions, OpenAPI, list search, and, to consider, GraphQL beside REST.
 
 ## Work in it
 
 ```sh
-npm run install:all     # the packages' dependencies (npm workspaces, which also builds them) and the app's
-npm run build           # compile @ai-mde/auth, then the runtime (packages/*/dist), which the app and the MDE tools import
-npm test                # the packages' tests (auth, then the runtime)
-npm run scenarios       # the app's business-rule scenarios, on JSON (and PostgreSQL when its .env names a database)
+npm ci                  # the packages' dependencies (npm workspaces); nothing is built
+npm test                # every package's tests: auth, help, the runtime
+npm run typecheck       # the type check (CI runs it, with the build)
+npm run build           # dist/, only to publish (npm pack runs it); nothing else needs it
+npm run scenarios       # HR-Prototypex's scenarios, on JSON (and PostgreSQL when its .env names a database)
 ```
 
-The app depends on the runtime by path (`file:../../../packages/runtime`), so a change to the runtime reaches it after `npm run build`. The app is not an npm workspace: its scripts use the tools in its own `node_modules`.
+**Nothing is built to run.** The packages' `exports` name their source (`src/`), which Node runs by stripping the types; a package packed for npm (`npm pack`, `npm publish`) is built and names `dist/` instead ([start-without-building.md](docs/start-without-building.md)). An application is not a workspace: install it on its own (`cd apps/hr-prototypex/app && npm ci`, or `npm run mde:install` there, which adds Playwright's browser), after the root, since it uses the packages by path (`file:../../../packages/runtime`, `…/help`); a change to a package reaches it at once. On a server, `npm ci` in both places after every pull, so a new dependency is installed.
 
-The MDE tools (the `mde` CLI and the Workbench, in the `mde` repository) depend on `packages/runtime` the same way.
+The MDE tools (the `mde` CLI and the Workbench, in the `mde` repository) use `packages/runtime` the same way, by path: a deployment of the tools brings this repository beside them (the `mde` repository's `render.yaml`).
+
+CI ([architecture-ci.yml](.github/workflows/architecture-ci.yml)) installs, builds and tests every package on each push to `main`.

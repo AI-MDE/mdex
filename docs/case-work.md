@@ -1,7 +1,7 @@
 ---
 type: proposal
 title: Case work, ad-hoc and process
-status: ad-hoc mode built: the Method's `work-items` Feature (0.3.146), its compilation into the design (0.3.147), the runtime (@ai-mde/runtime 0.7.0); HR-Prototype onto it next (the app agent); process mode later
+status: ad-hoc mode built: the Method's `work-items` Feature (0.3.146), its compilation into the design (0.3.147), the runtime (@ai-mde/runtime 0.7.0); HR-Prototypex on it (2026-10-20, its cases and tasks are work items); process mode later (the runtime's `ProcessEngine` port exists, no adapter)
 date: 2026-10-19
 ---
 
@@ -322,7 +322,7 @@ The runtime realizes what is generic, bound to the design's entities by their `p
 1. ✅ **The Method's definition** (0.3.146): the `work-items` and `comments` Features, the lists, the Target type, the hierarchy, the rule for Features that contribute concepts, extending a contributed concept, the conditions of §3.
 2. ✅ **The compilation** (0.3.147; MDE tools 0.3.216): the design expands an applied Feature into its entities, with `provider`, `realizes` and the Feature's version; the checks.
 3. ✅ **The runtime's generic pieces, ad-hoc mode** (@ai-mde/runtime 0.7.0, `src/work/`): the Target type (as columns on PostgreSQL), the hierarchy, history, the operations of §2, the `comments` Feature, the Feature's Entity Classes (bound by `provider`; an application's own extends them), "my work" (`GET /work`), case work's business events; proven on a compiled fixture (`test/fixtures/work-items/design.json`, `test/work-items.test.js`). Not yet: the agent runner, the process facade, a design-element title for pages and roles (not in the loaded model), an artifact's existence check.
-4. **HR-Prototype onto it** (the app agent): its `ad-hoc-work` requirements apply the Feature, with HR's choices, initial lists and rules; *Coordinate case work* is kept, written against the Feature's concepts; its records move (a Case becomes a work item with no parent, an Activity its child, its assignee an assignment of type `Responsible`; a CaseObject a link; an ActivityComment a comment about its work item; ids kept); `CaseActivities.ts` and HR's tables go only once the moved records and HR's tests pass.
+4. ✅ **HR-Prototype onto it** (2026-10-20): its `ad-hoc-work` requirements apply the Feature, with HR's choices, initial lists and rules; *Coordinate case work* is kept, written against the Feature's concepts; its records move (a Case becomes a work item with no parent, an Activity its child, its assignee an assignment of type `Responsible`; a CaseObject a link; an ActivityComment a comment about its work item; ids kept); `CaseActivities.ts` and HR's tables go only once the moved records and HR's tests pass.
 5. **The Workbench's notes onto case work**, then **AI assist as the agent runner**.
 6. **Process mode**, with the process-management work.
 

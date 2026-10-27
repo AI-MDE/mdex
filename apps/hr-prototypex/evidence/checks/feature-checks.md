@@ -39,8 +39,8 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `business-requirements-use-case/use-cases-real` | business-requirements | ✅ passed |
 | `okf-compliance/okf-requirements` | business-requirements | ✅ passed: 42 files conform |
 | `dev-setup-readiness-logs/readiness-logs-present` | dev-setup | ❌ failed: env-check.log: missing `env-check.log`: nothing proves configuration resolved; db-connect.log: missing `db-connect.log`: nothing proves the database is reachable; smoke.log: missing `smoke.log`: nothing proves the smoke test passed; teardown.log: missing `teardown.log`: nothing proves what was started was stopped |
-| `env-contract/env-declares-source` | dev-setup | ✅ passed: SERVER_SOURCE=runtime, API_BASE=/hrproto/api |
-| `env-contract/config-declared` | dev-setup | ❌ failed: .env: `SERVER_SOURCE` is not listed in .env.example; .env: `API_PORT` is not listed in .env.example; .env: `API_BASE` is not listed in .env.example |
+| `env-contract/env-declares-source` | dev-setup | ✅ passed: SERVER_SOURCE=runtime |
+| `env-contract/config-declared` | dev-setup | ❌ failed: .env: `SERVER_SOURCE` is not listed in .env.example |
 | `user-guide/guides-written` | documentation | 🟡 partial: the admin-guide is not written yet (app/docs/admin-guide.md) |
 | `user-guide/guide-page-sections` | documentation | ✅ passed |
 | `runnable-migrate-seed/migrations-run` | persistence | ✅ passed: The last run passed |
@@ -52,8 +52,8 @@ Each Check of the Features, proved as its route says: `check` by its steps over 
 | `prototype/authorization-current` | prototype | ✅ passed |
 | `app-runtime-scripts/roles-declared` | run-app | ✅ passed: 5 roles declared |
 | `app-start-contract/start-logged` | run-app | ✅ passed: started; health names the application and its dependencies |
-| `build-and-regression/build-log-present` | run-app | ✅ passed: exit 0, 13.3s · built shared model (app/dist, 2 files), frontend (app/frontend/dist, 93 files) |
-| `build-and-regression/test-log-present` | run-app | ✅ passed: exit 0, 63.2s · 22 of 22 tests passed (api) · 8 of 8 tests passed (browser) · 22 of 22 scenarios passed (scenarios) |
+| `build-and-regression/build-log-present` | run-app | ✅ passed: exit 0, 14.7s · built shared model (app/dist, 2 files), frontend (app/frontend/dist, 93 files) |
+| `build-and-regression/test-log-present` | run-app | ✅ passed: exit 0, 79.2s · 22 of 22 tests passed (api) · 8 of 8 tests passed (browser) · 22 of 22 scenarios passed (scenarios) |
 | `capability-vertical-slices/slices-live` | server | ➖ missing: no backend source yet |
 | `stack-conformant-source/stack-dependencies` | server | ➖ missing: no backend source yet |
 | `coverage-threshold/backend-exercised` | testing | ➖ missing: not measured (want 80%) |

@@ -10,6 +10,8 @@ export async function fixture(){
  const project=fs.mkdtempSync(path.join(os.tmpdir(),'hr-case-'));
  for(const dir of ['specs','method'])fs.cpSync(path.join(source,dir),path.join(project,dir),{recursive:true});
  fs.mkdirSync(path.join(project,'app'),{recursive:true});fs.cpSync(path.join(source,'app/backend'),path.join(project,'app/backend'),{recursive:true});
+ // Its package.json too: the application's code is ES modules ("type": "module").
+ fs.copyFileSync(path.join(source,'app/package.json'),path.join(project,'app/package.json'));
  // The Entity Classes import the runtime (@ai-mde/runtime): the copy finds it in the application's own packages.
  fs.symlinkSync(path.join(source,'app/node_modules'),path.join(project,'app/node_modules'),'junction');
  fs.mkdirSync(path.join(project,'app/data'),{recursive:true});

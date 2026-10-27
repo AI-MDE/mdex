@@ -1,12 +1,14 @@
 ---
 type: proposal
 title: Unified managed-item hierarchy — case work, comments, ad-hoc and process
-status: revised draft for discussion; runtime implications and migration proposed, not implemented
+status: superseded by case-work.md (2026-10-19), which carries these decisions as built; kept for its reasoning
 original_date: 2026-10-19
 date: 2026-10-19
 ---
 
 # Unified managed-item hierarchy
+
+> **Superseded.** The managed item became the `work-items` Feature's **WorkItem**, and this revision's decisions (one concept at every level, reclassification and moves keeping identity, typed assignments, comments apart and promoted into work) are in [case-work.md](case-work.md), which is current and describes what is built. Read that one; this is kept for its reasoning.
 
 ## Decision and purpose
 

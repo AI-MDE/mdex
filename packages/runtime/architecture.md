@@ -1,5 +1,7 @@
 # The MDE runtime
 
+> A short map of the source, by layer. The full architectural overview, current and kept up to date (the processes, the components, the Application and its container, business events, work items, online help, the status), is [docs/runtime-application-architecture.md](../../docs/runtime-application-architecture.md); where the two differ, it is right.
+
 The runtime runs an application from its model, with no generated code: it loads the application's design (the requirements, for an application not yet designed), and serves its records over HTTP. A prototype is usable as soon as its sample data exists; the Workbench's Entity Data window and an application's generated pages are its clients.
 
 ## Layers

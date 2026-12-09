@@ -4,6 +4,27 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/runtime 0.16.0 (2026-12-09)
+
+**The application's API as OpenAPI 3.1**, served at `GET /meta/api`. This is the roadmap's "OpenAPI from the design"
+and the Method's `openapi-contract` Feature, for an application on the runtime.
+
+- **Generated from the model on each request** (`meta/OpenApiDocument.ts`), never written, so it cannot drift from
+  what runs. It covers every route the runtime serves for the model: list (attributes as filters), get, create,
+  update, delete, and each transition or custom operation (`POST /api/<Entity>/<operation> { id, … }`).
+- **Each operation** carries:
+  - its id, `<Entity>.<operation>`, and its title;
+  - the rules it can refuse with (`x-mde-rules`, and a `422`);
+  - the roles the access control gives it (`x-mde-roles`);
+  - the runtime's refusal body for every 4xx.
+- **A record and its input:**
+  - a record shows what the runtime sets (the key, a Feature's fields) as read-only;
+  - an input leaves those out, and requires only what the runtime cannot fill (no default, not the state).
+- **The sessions:** the `mde_session` cookie, or the bearer token.
+- **`/meta`'s fifth part, `api`:** its schema is OpenAPI 3.1's own, named (`/meta/api/schema` refers to it) and not
+  shipped.
+- Tests: `test/openapi.test.js`; `test/runtime-schemas.test.js` updated.
+
 ## @ai-mde/runtime 0.15.0 (2026-12-09)
 
 `/meta` is complete for the four parts that exist, **reusing what the Method and the runtime already defined**

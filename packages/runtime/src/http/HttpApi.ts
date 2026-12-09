@@ -26,6 +26,7 @@ import { UiDefinition } from "../meta/UiDefinition.ts";
 import { MetaApi } from "./MetaApi.ts";
 import { RuntimeSchemas, RuntimeSchema } from "../meta/RuntimeSchemas.ts";
 import { ModelError } from "../meta/ModelError.ts";
+import { OpenApiDocument } from "../meta/OpenApiDocument.ts";
 
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
@@ -52,6 +53,8 @@ export class HttpApi {
     // The access control (specs/design/authorization.json), checked against its runtime schema now, as the UI is.
     const authorizationFile = path.join(config.folders.specs, "design", "authorization.json");
     const readJson = (file: string) => JSON.parse(fs.readFileSync(file, "utf8"));
+    // The application's own version, for its API's description: its package.json's, when it has one.
+    const appVersion = (() => { try { return String(readJson(path.join(config.project, "package.json")).version ?? "0.0.0"); } catch { return "0.0.0"; } })();
     if (fs.existsSync(authorizationFile)) {
       const problems = RuntimeSchemas.validate(RuntimeSchema.AccessControl, readJson(authorizationFile));
       if (problems.length) throw new ModelError(problems.map((p) => `${authorizationFile}: ${p || "(the access control)"}`));
@@ -64,6 +67,7 @@ export class HttpApi {
         dataModel: () => ({ designs: designs().map(({ capability, design }) => ({ capability, design: { ...design, useCases: undefined, pages: undefined } })) }),
         useCases: () => ({ designs: designs().map(({ capability, design }) => ({ capability, useCases: design.useCases ?? {} })) }),
         accessControl: () => (fs.existsSync(authorizationFile) ? readJson(authorizationFile) : null),
+        api: () => OpenApiDocument.build(entities, { title: path.basename(config.project), version: appVersion }).toJSON(),
       },
     });
     this.#handle = createRoutes({

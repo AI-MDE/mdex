@@ -15,6 +15,9 @@ export const RuntimeSchema = Object.freeze({
   UseCases: { part: "use-cases", file: "capability-design.schema.json", about: "use cases: goal, steps, actors, operations (the capability designs)" },
   AccessControl: { part: "access-control", file: "access-control.schema.json", about: "the roles, and who may run each operation (specs/design/authorization.json)" },
   Ui: { part: "ui", file: "ui.schema.json", about: "style, navigation, profile overrides, pages (specs/design/ui.json)" },
+  // The application's API, as OpenAPI 3.1, generated from the model (OpenApiDocument): its schema is OpenAPI's own,
+  // published by the OpenAPI Initiative, named here and not shipped.
+  Api: { part: "api", file: null, external: "https://spec.openapis.org/oas/3.1/schema/2022-10-07", about: "the API every operation is served at, as OpenAPI 3.1 (generated from the model)" },
 } as const);
 export type RuntimeSchemaPart = (typeof RuntimeSchema)[keyof typeof RuntimeSchema];
 
@@ -23,11 +26,15 @@ export class RuntimeSchemas {
 
   static byPart(part: string): RuntimeSchemaPart | undefined { return RuntimeSchemas.all().find((s) => s.part === part); }
 
-  /** The schema's id, as a definition names it in `$schema`. */
-  static id(s: RuntimeSchemaPart): string { return `@ai-mde/runtime/schemas/${s.file}`; }
+  /** The schema's id, as a definition names it in `$schema`: a shipped schema's, or the external standard's URL. */
+  static id(s: RuntimeSchemaPart): string { return "external" in s ? s.external : `@ai-mde/runtime/schemas/${s.file}`; }
 
-  static schema(s: RuntimeSchemaPart): Record<string, unknown> { return JSON.parse(fs.readFileSync(path.join(FOLDER, s.file), "utf8")); }
+  /** A shipped schema itself; for an external standard, a reference to it. */
+  static schema(s: RuntimeSchemaPart): Record<string, unknown> {
+    if ("external" in s) return { $ref: s.external, description: `${s.about}: its schema is the external standard's.` };
+    return JSON.parse(fs.readFileSync(path.join(FOLDER, s.file), "utf8"));
+  }
 
-  /** The problems of a value against a part's schema; none: []. */
-  static validate(s: RuntimeSchemaPart, value: unknown): string[] { return validateJson(value, RuntimeSchemas.schema(s)); }
+  /** The problems of a value against a shipped part's schema; none: [] (an external standard's is not checked here). */
+  static validate(s: RuntimeSchemaPart, value: unknown): string[] { return "external" in s ? [] : validateJson(value, RuntimeSchemas.schema(s)); }
 }

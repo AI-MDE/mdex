@@ -7,7 +7,7 @@
 //   - access control is specs/design/authorization.json, the Method's format, now with its schema.
 //
 //   GET /meta                     { application, runtime, parts: [{ part, about, schema, url, schemaUrl }] }
-//   GET /meta/<part>              the part: data-model, use-cases, access-control, ui
+//   GET /meta/<part>              the part: data-model, use-cases, access-control, ui, api (OpenAPI 3.1)
 //   GET /meta/<part>/schema       its runtime schema
 //   GET /meta/ui/catalog          the page catalog: the UI's pages resolved against the data model and access control
 import fs from "node:fs";
@@ -27,6 +27,8 @@ export type MetaSources = {
   dataModel: () => unknown;
   useCases: () => unknown;
   accessControl: () => unknown;
+  /** The application's API, as OpenAPI 3.1 (meta/OpenApiDocument.ts). */
+  api: () => unknown;
 };
 
 export class MetaApi {
@@ -55,6 +57,7 @@ export class MetaApi {
       case "data-model": return this.#sources.dataModel();
       case "use-cases": return this.#sources.useCases();
       case "access-control": return this.#sources.accessControl() ?? { roles: {} };
+      case "api": return this.#sources.api();
       case "ui": return this.#ui.toJSON();
       default: return undefined;
     }

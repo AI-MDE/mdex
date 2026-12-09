@@ -17,6 +17,7 @@ export { deriveRelationships } from "./relationships.ts";
 export { PageCatalog } from "./PageCatalog.ts";
 export { UiDefinition, UI_SCHEMA_ID } from "./UiDefinition.ts";
 export { RuntimeSchemas, RuntimeSchema } from "./RuntimeSchemas.ts";
+export { OpenApiDocument } from "./OpenApiDocument.ts";
 export type { CatalogEntry, CatalogServe, CatalogLink } from "./PageCatalog.ts";
 // The application's other knowledge: architecture, roles' specs, the optional Feature catalog.
 export { loadArchitecture, loadRoles, validateArchitecture, loadFeatureCatalog, featuresFor } from "./knowledge.ts";

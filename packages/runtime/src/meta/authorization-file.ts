@@ -27,7 +27,8 @@ export function applyAuthorizationFile(entities: Map<string, EntityDefinition>, 
       if (!Array.isArray(roles) || roles.some((r) => typeof r !== "string")) throw new Error(`${file}: ${entityName}.${operation} must list role names`);
       // Read covers get and list; an operation split by target state (close -> closeCompleted,
       // closeCancelled) takes the grants of its name — the same rule as the spec's own table.
-      const split = known.filter((o) => o !== operation && o.startsWith(operation) && /^[A-Z]/.test(o.slice(operation.length)));
+      const made = (o: string) => (entity.transitions?.[o] as { operation?: string } | undefined)?.operation;
+      const split = known.filter((o) => o !== operation && (made(o) ? made(o) === operation : o.startsWith(operation) && /^[A-Z]/.test(o.slice(operation.length))));
       const targets = operation === "read" ? ["get", "list"] : split.length && !known.includes(operation) ? split : [operation];
       for (const target of targets) {
         authorization[target] ??= {};

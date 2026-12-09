@@ -12,6 +12,7 @@
 // An invalid design does not load: loadModel throws a ModelError listing every problem, by file.
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { EntityDefinition, EntityMap, ModelField, SourceMap, UseCaseDefinition } from "./model-types.ts";
 import type { RuleDefinition } from "./RuleDefinition.ts";
 import type { Realization } from "./Realization.ts";
@@ -22,11 +23,21 @@ import { ModelError } from "./ModelError.ts";
 import { validateJson } from "./json-schema.js";
 import { applyFeatureContributions } from "./features.ts";
 import { deriveRelationships } from "./relationships.ts";
+import { transitionsOf } from "./transitions.ts";
 import { applyAuthorizationFile } from "./authorization-file.ts";
 import { featureRegistry } from "../features/FeatureRegistry.ts";
 
-const SCHEMA = path.join("method", "metamodel", "design", "capability-design.schema.json");
+// Where a Method copy keeps the design schema: since Method 0.6.0 under model/, before it one level up.
+const SCHEMA_PATHS = [
+  path.join("method", "metamodel", "design", "model", "capability-design.schema.json"),
+  path.join("method", "metamodel", "design", "capability-design.schema.json"),
+];
 const FEATURE_CATALOG = path.join("method", "optional-features", "catalog.json");
+// The design format is the runtime's contract (mde specs/architecture/framework-first.md): the runtime
+// ships the schema and the Feature catalog it was built for (its runtime schemas, schemas/), used when neither the application nor the
+// caller gives a Method copy (an application started by its own `npm start`).
+const SCHEMAS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "schemas");
+const SHIPPED = { schema: path.join(SCHEMAS, "capability-design.schema.json"), catalog: path.join(SCHEMAS, "feature-catalog.json") };
 
 // The runtime's attribute types for each business type (the requirement's Type).
 const RUNTIME_TYPE: Record<string, string> = {
@@ -53,24 +64,24 @@ function capabilityFiles(specsDir: string): string[] {
     .map((d) => path.join(root, d.name, "design.json")).filter((f) => fs.existsSync(f)).sort();
 }
 
-// A Method file: the application's own Method copy's (<project>/method/…), else the one in
-// `methodDir`, the Method folder the caller names (the MDE tools pass the one they ship).
-function methodFile(specsDir: string, file: string, methodDir?: string): string | null {
-  const own = path.join(path.dirname(path.resolve(specsDir)), file);
-  if (fs.existsSync(own)) return own;
-  if (!methodDir) return null;
-  const given = path.join(methodDir, path.relative("method", file));
-  return fs.existsSync(given) ? given : null;
+// A Method file, the first found of `files`: in the application's own Method copy (<project>/method/…),
+// else in `methodDir`, the Method folder the caller names (the MDE tools pass the one they ship), else
+// the copy the runtime ships (`shipped`).
+function methodFile(specsDir: string, files: string[], methodDir?: string, shipped?: string): string | null {
+  const project = path.dirname(path.resolve(specsDir));
+  for (const file of files) { const own = path.join(project, file); if (fs.existsSync(own)) return own; }
+  if (methodDir) for (const file of files) { const given = path.join(methodDir, path.relative("method", file)); if (fs.existsSync(given)) return given; }
+  return shipped && fs.existsSync(shipped) ? shipped : null;
 }
 function findSchema(specsDir: string, methodDir?: string): string {
-  const found = methodFile(specsDir, SCHEMA, methodDir);
-  if (!found) throw new ModelError([`no ${SCHEMA.split(path.sep).join("/")} to validate the design against`]);
+  const found = methodFile(specsDir, SCHEMA_PATHS, methodDir, SHIPPED.schema);
+  if (!found) throw new ModelError([`no ${SCHEMA_PATHS[0].split(path.sep).join("/")} to validate the design against`]);
   return found;
 }
 
 // Each Feature id and alias, to its canonical id (method/optional-features/catalog.json).
 function featureIds(specsDir: string, methodDir?: string): Map<string, string> {
-  const file = methodFile(specsDir, FEATURE_CATALOG, methodDir);
+  const file = methodFile(specsDir, [FEATURE_CATALOG], methodDir, SHIPPED.catalog);
   const ids = new Map<string, string>();
   if (!file) return ids;
   const catalog = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -206,21 +217,10 @@ function entityFrom(name: string, e: any, capability: string, rules: Map<string,
   }
   // A to-one relationship is a reference attribute, by the relationship's name.
   for (const [rel, r] of Object.entries<any>(e.relationships || {})) {
-    attributes[rel] = { type: "reference", entity: r.references, label: r.title ?? r.references, column: r.column, ...(r.nullable ? {} : { required: true }), ...(r.description ? { description: r.description } : {}) };
+    attributes[rel] = { type: "reference", entity: r.references, label: r.title ?? r.references, column: r.column, ...(r.nullable ? {} : { required: true }), ...(r.description ? { description: r.description } : {}), ...(r.kind ? { kind: r.kind } : {}) };
   }
 
-  // Transitions, by the operation that makes them; one operation to several states is named by each target.
-  const transitions: Record<string, ModelField> = {};
-  for (const t of e.states?.transitions || []) {
-    const same = transitions[t.operation];
-    if (!same) transitions[t.operation] = { from: [t.from], to: t.to };
-    else if (same.to === t.to) same.from = [...new Set([...same.from, t.from])];
-    else {
-      transitions[`${t.operation}${String(same.to).replace(/\W/g, "")}`] = same;
-      delete transitions[t.operation];
-      transitions[`${t.operation}${String(t.to).replace(/\W/g, "")}`] = { from: [t.from], to: t.to };
-    }
-  }
+  const transitions = transitionsOf(e.states?.transitions || []);
 
   // The rules evaluated on this entity's records (the engine says how each kind is): constraints
   // and uniqueness on every change; preconditions and Entity Class rules when an operation enforces them.
@@ -244,7 +244,7 @@ function entityFrom(name: string, e: any, capability: string, rules: Map<string,
     if (op === "read") { operations.get = { action: "get", ...designed(o) }; operations.list = { action: "list", ...designed(o) }; }
     else if (CRUD.has(op)) operations[op] = { action: op, ...designed(o), ...withRules };
     else {
-      const split = Object.keys(transitions).filter((t) => t === op || (t.startsWith(op) && /^[A-Z]/.test(t.slice(op.length))));
+      const split = Object.keys(transitions).filter((t) => transitions[t].operation === op);
       for (const t of split) { operations[t] = { action: "transition", transition: t, ...designed(o) }; if (pre.length) transitions[t].rules = pre; }
       // Neither CRUD nor a transition: a custom operation, carried out by the Entity Class's method
       // of the same name (method/metamodel/design/entity-class.md), which the loader requires.

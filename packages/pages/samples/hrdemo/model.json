@@ -1,0 +1,973 @@
+{
+  "source": "hrdemo",
+  "entities": {
+    "assignment": {
+      "name": "Assignment",
+      "properties": [
+        {
+          "name": "Assignment Summary",
+          "kind": "attribute",
+          "role": "display-label"
+        },
+        {
+          "name": "Employee",
+          "kind": "relationship",
+          "role": "assignee",
+          "entity": "employee"
+        },
+        {
+          "name": "Project",
+          "kind": "relationship",
+          "role": "engagement",
+          "entity": "project"
+        },
+        {
+          "name": "Allocation Percent",
+          "kind": "attribute",
+          "role": "quantity"
+        },
+        {
+          "name": "Assignment Status",
+          "kind": "attribute",
+          "role": "governed-value"
+        },
+        {
+          "name": "Start Date",
+          "kind": "attribute",
+          "role": "schedule"
+        },
+        {
+          "name": "End Date",
+          "kind": "attribute",
+          "role": "schedule"
+        }
+      ],
+      "statuses": [
+        "proposed",
+        "approved",
+        "active",
+        "completed",
+        "cancelled"
+      ],
+      "operations": [
+        {
+          "id": "assignment.propose",
+          "kind": "lifecycle",
+          "roles": [
+            "staffing-manager",
+            "department-manager",
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "assignment.approve",
+          "kind": "lifecycle",
+          "roles": [
+            "staffing-manager",
+            "department-manager",
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "assignment.start",
+          "kind": "lifecycle",
+          "roles": [
+            "staffing-manager",
+            "department-manager",
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "assignment.complete",
+          "kind": "lifecycle",
+          "roles": [
+            "staffing-manager",
+            "department-manager",
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "assignment.cancel",
+          "kind": "lifecycle",
+          "roles": [
+            "staffing-manager",
+            "department-manager",
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "assignment.read-list",
+          "kind": "crud",
+          "roles": [
+            "staffing-manager",
+            "department-manager",
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "assignment.read-one",
+          "kind": "crud",
+          "roles": [
+            "staffing-manager",
+            "department-manager",
+            "hr-manager"
+          ]
+        }
+      ]
+    },
+    "client-contact": {
+      "name": "Client Contact",
+      "properties": [
+        {
+          "name": "Full Name",
+          "kind": "attribute",
+          "role": "display-label"
+        },
+        {
+          "name": "Email",
+          "kind": "attribute",
+          "role": "contact"
+        },
+        {
+          "name": "Phone",
+          "kind": "attribute",
+          "role": "contact"
+        },
+        {
+          "name": "Job Title",
+          "kind": "attribute",
+          "role": "descriptive"
+        },
+        {
+          "name": "Client",
+          "kind": "relationship",
+          "role": "participant",
+          "entity": "client"
+        },
+        {
+          "name": "Contact Status",
+          "kind": "attribute",
+          "role": "status"
+        },
+        {
+          "name": "Project Contact Roles",
+          "kind": "relationship",
+          "role": "participant",
+          "entity": "project-contact-role"
+        }
+      ],
+      "statuses": [
+        "active",
+        "inactive"
+      ],
+      "operations": [
+        {
+          "id": "client-contact.list",
+          "kind": "crud",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        },
+        {
+          "id": "client-contact.read",
+          "kind": "crud",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        },
+        {
+          "id": "client-contact.create",
+          "kind": "crud",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        },
+        {
+          "id": "client-contact.update",
+          "kind": "crud",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        },
+        {
+          "id": "client-contact.deactivate",
+          "kind": "lifecycle",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        }
+      ]
+    },
+    "client": {
+      "name": "Client",
+      "properties": [
+        {
+          "name": "Client Name",
+          "kind": "attribute",
+          "role": "display-label"
+        },
+        {
+          "name": "Account Status",
+          "kind": "attribute",
+          "role": "status"
+        },
+        {
+          "name": "Project Count",
+          "kind": "calculation",
+          "role": "summary"
+        },
+        {
+          "name": "Contact Count",
+          "kind": "calculation",
+          "role": "summary"
+        },
+        {
+          "name": "Version",
+          "kind": "attribute",
+          "role": "system"
+        },
+        {
+          "name": "Projects",
+          "kind": "relationship",
+          "role": "participant",
+          "entity": "project"
+        },
+        {
+          "name": "Contacts",
+          "kind": "relationship",
+          "role": "participant",
+          "entity": "client-contact"
+        }
+      ],
+      "statuses": [
+        "active",
+        "inactive"
+      ],
+      "operations": [
+        {
+          "id": "client.list",
+          "kind": "crud",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        },
+        {
+          "id": "client.read",
+          "kind": "crud",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        },
+        {
+          "id": "client.create",
+          "kind": "crud",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        },
+        {
+          "id": "client.update",
+          "kind": "crud",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        },
+        {
+          "id": "client.deactivate",
+          "kind": "lifecycle",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        }
+      ]
+    },
+    "department": {
+      "name": "Department",
+      "properties": [
+        {
+          "name": "Department Name",
+          "kind": "attribute",
+          "role": "display-label"
+        },
+        {
+          "name": "Department Manager",
+          "kind": "relationship",
+          "role": "owner",
+          "entity": null
+        },
+        {
+          "name": "Active Flag",
+          "kind": "attribute",
+          "role": "governed-value"
+        }
+      ],
+      "statuses": [],
+      "operations": [
+        {
+          "id": "department.create",
+          "kind": "crud",
+          "roles": [
+            "hr-administrator",
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "department.read-list",
+          "kind": "crud",
+          "roles": [
+            "hr-administrator",
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "department.read-one",
+          "kind": "crud",
+          "roles": [
+            "hr-administrator",
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "department.update",
+          "kind": "crud",
+          "roles": [
+            "hr-administrator",
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "department.deactivate",
+          "kind": "lifecycle",
+          "roles": [
+            "hr-administrator",
+            "hr-manager"
+          ]
+        }
+      ]
+    },
+    "employee": {
+      "name": "Employee",
+      "properties": [
+        {
+          "name": "Full Name",
+          "kind": "attribute",
+          "role": "display-label"
+        },
+        {
+          "name": "Work Email",
+          "kind": "attribute",
+          "role": "contact"
+        },
+        {
+          "name": "Employment Status",
+          "kind": "attribute",
+          "role": "governed-value"
+        },
+        {
+          "name": "Department",
+          "kind": "relationship",
+          "role": "membership",
+          "entity": "department"
+        },
+        {
+          "name": "Position",
+          "kind": "relationship",
+          "role": "job-role",
+          "entity": "position"
+        },
+        {
+          "name": "Skills",
+          "kind": "relationship",
+          "role": "qualification",
+          "entity": "skill"
+        }
+      ],
+      "statuses": [
+        "onboarding",
+        "active",
+        "on-leave",
+        "inactive",
+        "terminated"
+      ],
+      "operations": [
+        {
+          "id": "employee.create",
+          "kind": "crud",
+          "roles": [
+            "hr-administrator",
+            "hr-manager",
+            "department-manager"
+          ]
+        },
+        {
+          "id": "employee.read-list",
+          "kind": "crud",
+          "roles": [
+            "hr-administrator",
+            "hr-manager",
+            "department-manager"
+          ]
+        },
+        {
+          "id": "employee.read-one",
+          "kind": "crud",
+          "roles": [
+            "hr-administrator",
+            "hr-manager",
+            "department-manager"
+          ]
+        },
+        {
+          "id": "employee.update",
+          "kind": "crud",
+          "roles": [
+            "hr-administrator",
+            "hr-manager",
+            "department-manager"
+          ]
+        },
+        {
+          "id": "employee.update-status",
+          "kind": "lifecycle",
+          "roles": [
+            "hr-administrator",
+            "hr-manager",
+            "department-manager"
+          ]
+        },
+        {
+          "id": "employee.transfer",
+          "kind": "lifecycle",
+          "roles": [
+            "hr-administrator",
+            "hr-manager",
+            "department-manager"
+          ]
+        },
+        {
+          "id": "employee.manage-skills",
+          "kind": "lifecycle",
+          "roles": [
+            "hr-administrator",
+            "hr-manager",
+            "department-manager"
+          ]
+        }
+      ]
+    },
+    "performance-review": {
+      "name": "Performance Review",
+      "properties": [
+        {
+          "name": "Review Title",
+          "kind": "attribute",
+          "role": "display-label"
+        },
+        {
+          "name": "Employee",
+          "kind": "relationship",
+          "role": "subject",
+          "entity": "employee"
+        },
+        {
+          "name": "Review Cycle",
+          "kind": "relationship",
+          "role": "cycle",
+          "entity": "review-cycle"
+        },
+        {
+          "name": "Reviewer",
+          "kind": "relationship",
+          "role": "evaluator",
+          "entity": null
+        },
+        {
+          "name": "Rating",
+          "kind": "attribute",
+          "role": "governed-value"
+        },
+        {
+          "name": "Review Status",
+          "kind": "attribute",
+          "role": "governed-value"
+        },
+        {
+          "name": "Outcome Action",
+          "kind": "attribute",
+          "role": "governed-value"
+        }
+      ],
+      "statuses": [
+        "draft",
+        "self-assessment-submitted",
+        "manager-evaluation-complete",
+        "acknowledged",
+        "disputed",
+        "closed"
+      ],
+      "operations": [
+        {
+          "id": "performance-review.create",
+          "kind": "crud",
+          "roles": [
+            "hr-manager",
+            "department-manager",
+            "employee",
+            "reviewer"
+          ]
+        },
+        {
+          "id": "performance-review.submit-self-assessment",
+          "kind": "lifecycle",
+          "roles": [
+            "hr-manager",
+            "department-manager",
+            "employee",
+            "reviewer"
+          ]
+        },
+        {
+          "id": "performance-review.complete-manager-evaluation",
+          "kind": "lifecycle",
+          "roles": [
+            "hr-manager",
+            "department-manager",
+            "employee",
+            "reviewer"
+          ]
+        },
+        {
+          "id": "performance-review.acknowledge",
+          "kind": "lifecycle",
+          "roles": [
+            "hr-manager",
+            "department-manager",
+            "employee",
+            "reviewer"
+          ]
+        },
+        {
+          "id": "performance-review.dispute",
+          "kind": "lifecycle",
+          "roles": [
+            "hr-manager",
+            "department-manager",
+            "employee",
+            "reviewer"
+          ]
+        },
+        {
+          "id": "performance-review.close",
+          "kind": "lifecycle",
+          "roles": [
+            "hr-manager",
+            "department-manager",
+            "employee",
+            "reviewer"
+          ]
+        },
+        {
+          "id": "performance-review.read-list",
+          "kind": "crud",
+          "roles": [
+            "hr-manager",
+            "department-manager",
+            "employee",
+            "reviewer"
+          ]
+        },
+        {
+          "id": "performance-review.read-one",
+          "kind": "crud",
+          "roles": [
+            "hr-manager",
+            "department-manager",
+            "employee",
+            "reviewer"
+          ]
+        }
+      ]
+    },
+    "position": {
+      "name": "Position",
+      "properties": [
+        {
+          "name": "Position Title",
+          "kind": "attribute",
+          "role": "display-label"
+        },
+        {
+          "name": "Department",
+          "kind": "relationship",
+          "role": "owning-unit",
+          "entity": "department"
+        },
+        {
+          "name": "Level",
+          "kind": "attribute",
+          "role": "classification"
+        },
+        {
+          "name": "Active Flag",
+          "kind": "attribute",
+          "role": "governed-value"
+        }
+      ],
+      "statuses": [],
+      "operations": [
+        {
+          "id": "position.create",
+          "kind": "crud",
+          "roles": [
+            "hr-administrator",
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "position.read-list",
+          "kind": "crud",
+          "roles": [
+            "hr-administrator",
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "position.read-one",
+          "kind": "crud",
+          "roles": [
+            "hr-administrator",
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "position.update",
+          "kind": "crud",
+          "roles": [
+            "hr-administrator",
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "position.deactivate",
+          "kind": "lifecycle",
+          "roles": [
+            "hr-administrator",
+            "hr-manager"
+          ]
+        }
+      ]
+    },
+    "project-contact-role": {
+      "name": "Project Contact Role",
+      "properties": [
+        {
+          "name": "Client Contact",
+          "kind": "relationship",
+          "role": "participant",
+          "entity": "client-contact"
+        },
+        {
+          "name": "Project",
+          "kind": "relationship",
+          "role": "participant",
+          "entity": "project"
+        },
+        {
+          "name": "Role Name",
+          "kind": "attribute",
+          "role": "display-label, classification"
+        }
+      ],
+      "statuses": [],
+      "operations": [
+        {
+          "id": "project-contact-role.list",
+          "kind": "crud",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        },
+        {
+          "id": "project-contact-role.read",
+          "kind": "crud",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        },
+        {
+          "id": "project-contact-role.create",
+          "kind": "crud",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        },
+        {
+          "id": "project-contact-role.delete",
+          "kind": "crud",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        }
+      ]
+    },
+    "project": {
+      "name": "Project",
+      "properties": [
+        {
+          "name": "Project Name",
+          "kind": "attribute",
+          "role": "display-label"
+        },
+        {
+          "name": "Client",
+          "kind": "relationship",
+          "role": "participant",
+          "entity": "client"
+        },
+        {
+          "name": "Project Status",
+          "kind": "attribute",
+          "role": "status"
+        },
+        {
+          "name": "Start Date",
+          "kind": "attribute",
+          "role": "lifecycle"
+        },
+        {
+          "name": "End Date",
+          "kind": "attribute",
+          "role": "lifecycle"
+        },
+        {
+          "name": "Assignments",
+          "kind": "relationship",
+          "role": "participant",
+          "entity": "assignment"
+        },
+        {
+          "name": "Contact Roles",
+          "kind": "relationship",
+          "role": "participant",
+          "entity": "project-contact-role"
+        }
+      ],
+      "statuses": [
+        "planned",
+        "active",
+        "on-hold",
+        "completed",
+        "cancelled"
+      ],
+      "operations": [
+        {
+          "id": "project.list",
+          "kind": "crud",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}",
+            "{{role:department-manager}}"
+          ]
+        },
+        {
+          "id": "project.read",
+          "kind": "crud",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}",
+            "{{role:department-manager}}"
+          ]
+        },
+        {
+          "id": "project.create",
+          "kind": "crud",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        },
+        {
+          "id": "project.update",
+          "kind": "crud",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        },
+        {
+          "id": "project.activate",
+          "kind": "lifecycle",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        },
+        {
+          "id": "project.complete",
+          "kind": "lifecycle",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        },
+        {
+          "id": "project.cancel",
+          "kind": "lifecycle",
+          "roles": [
+            "{{role:staffing-manager}}",
+            "{{role:hr-manager}}"
+          ]
+        }
+      ]
+    },
+    "review-cycle": {
+      "name": "Review Cycle",
+      "properties": [
+        {
+          "name": "Cycle Name",
+          "kind": "attribute",
+          "role": "display-label"
+        },
+        {
+          "name": "Cycle Status",
+          "kind": "attribute",
+          "role": "governed-value"
+        },
+        {
+          "name": "Review Period Start",
+          "kind": "attribute",
+          "role": "schedule"
+        },
+        {
+          "name": "Review Period End",
+          "kind": "attribute",
+          "role": "schedule"
+        },
+        {
+          "name": "Completion Due Date",
+          "kind": "attribute",
+          "role": "schedule"
+        }
+      ],
+      "statuses": [
+        "draft",
+        "open",
+        "closed"
+      ],
+      "operations": [
+        {
+          "id": "review-cycle.create",
+          "kind": "crud",
+          "roles": [
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "review-cycle.open",
+          "kind": "lifecycle",
+          "roles": [
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "review-cycle.close",
+          "kind": "lifecycle",
+          "roles": [
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "review-cycle.read-list",
+          "kind": "crud",
+          "roles": [
+            "hr-manager"
+          ]
+        },
+        {
+          "id": "review-cycle.read-one",
+          "kind": "crud",
+          "roles": [
+            "hr-manager"
+          ]
+        }
+      ]
+    },
+    "skill": {
+      "name": "Skill",
+      "properties": [
+        {
+          "name": "Skill Name",
+          "kind": "attribute",
+          "role": "display-label"
+        },
+        {
+          "name": "Category",
+          "kind": "attribute",
+          "role": "classification"
+        },
+        {
+          "name": "Certification Required",
+          "kind": "attribute",
+          "role": "flag"
+        }
+      ],
+      "statuses": [],
+      "operations": [
+        {
+          "id": "skill.create",
+          "kind": "crud",
+          "roles": [
+            "hr-administrator",
+            "staffing-manager"
+          ]
+        },
+        {
+          "id": "skill.read-list",
+          "kind": "crud",
+          "roles": [
+            "hr-administrator",
+            "staffing-manager"
+          ]
+        },
+        {
+          "id": "skill.read-one",
+          "kind": "crud",
+          "roles": [
+            "hr-administrator",
+            "staffing-manager"
+          ]
+        },
+        {
+          "id": "skill.update",
+          "kind": "crud",
+          "roles": [
+            "hr-administrator",
+            "staffing-manager"
+          ]
+        },
+        {
+          "id": "skill.deactivate",
+          "kind": "lifecycle",
+          "roles": [
+            "hr-administrator",
+            "staffing-manager"
+          ]
+        }
+      ]
+    }
+  }
+}

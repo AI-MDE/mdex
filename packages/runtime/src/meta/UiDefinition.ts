@@ -1,0 +1,94 @@
+// The application's UI definition (mde specs/design/framework/runtime-schemas.md): its specs/design/ui.json, valid
+// against the runtime schema schemas/ui.schema.json, checked against the data model and access control, and with the
+// dashboards of a capability design from before pages moved to ui.json (runtime 0.14.0) merged in (ui.json wins on
+// the same id). Read when the runtime starts: an invalid definition stops it, every problem listed.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { validateJson } from "./json-schema.js";
+import { ModelError } from "./ModelError.ts";
+import type { EntityDefinition } from "./model-types.ts";
+
+export const UI_SCHEMA_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "schemas", "ui.schema.json");
+export const UI_SCHEMA_ID = "@ai-mde/runtime/schemas/ui.schema.json";
+
+type Page = { kind: "dashboard" | "page"; title: string; roles?: string[]; measures?: { entity: string; attribute?: string; by?: string; where?: Record<string, unknown> }[]; serves?: { entity: string; function: string }[]; record?: string };
+export type Ui = {
+  $schema: string; version?: number;
+  style?: { accent?: string; density?: string };
+  navigation?: Record<string, { landing?: string; menu?: string[] }>;
+  profiles?: Record<string, { omit?: boolean; columns?: string[]; hidden?: string[]; children?: string[]; tabs?: boolean }>;
+  pages?: Record<string, Page>;
+};
+
+export class UiDefinition {
+  readonly ui: Ui;
+  /** Where it was read from; none: the application has no ui.json (the conventions alone). */
+  readonly file: string | null;
+
+  constructor(ui: Ui, file: string | null) {
+    this.ui = ui;
+    this.file = file;
+  }
+
+  static schema(): Record<string, unknown> { return JSON.parse(fs.readFileSync(UI_SCHEMA_FILE, "utf8")); }
+
+  /**
+   * The application's UI definition: specs/design/ui.json, validated and checked, with the designed dashboards of its
+   * capability designs (`designPages`) merged in. Throws a ModelError listing every problem.
+   */
+  static load(specsDir: string, entities: Map<string, EntityDefinition>, roles: string[] = [], designPages: Record<string, Record<string, unknown>> = {}): UiDefinition {
+    const file = path.join(specsDir, "design", "ui.json");
+    let ui: Ui = { $schema: UI_SCHEMA_ID };
+    const exists = fs.existsSync(file);
+    if (exists) {
+      try { ui = JSON.parse(fs.readFileSync(file, "utf8")); }
+      catch (e) { throw new ModelError([`${file}: ${(e as Error).message}`]); }
+      const problems = validateJson(ui, UiDefinition.schema()).map((p) => `${file}: ${p || "(the definition)"}`);
+      if (problems.length) throw new ModelError(problems);
+    }
+    // The dashboards a capability design kept before pages moved here.
+    const pages: Record<string, Page> = {};
+    for (const [id, d] of Object.entries(designPages)) {
+      if (d?.kind === "dashboard" && Array.isArray(d.measures) && d.measures.length) {
+        pages[id] = { kind: "dashboard", title: String(d.title ?? id), ...(Array.isArray(d.roles) ? { roles: d.roles as string[] } : {}), measures: d.measures as Page["measures"] };
+      }
+    }
+    const merged = new UiDefinition({ ...ui, pages: { ...pages, ...(ui.pages ?? {}) } }, exists ? file : null);
+    const problems = merged.problems(entities, roles);
+    if (problems.length) throw new ModelError(problems.map((p) => `${file}: ${p}`));
+    return merged;
+  }
+
+  /** What the schema cannot say: names of the data model, the access control and its own pages. */
+  problems(entities: Map<string, EntityDefinition>, roles: string[]): string[] {
+    const out: string[] = [];
+    const pages = new Set([...Object.keys(this.ui.pages ?? {}), ...[...entities.keys()].map(UiDefinition.profileId)]);
+    const attr = (entity: string, f: string) => !!entities.get(entity)?.attributes?.[f];
+    const knownRole = (r: string) => !roles.length || roles.includes(r);
+    for (const [role, nav] of Object.entries(this.ui.navigation ?? {})) {
+      if (!knownRole(role)) out.push(`navigation.${role}: no such role in the access control`);
+      for (const p of [nav.landing, ...(nav.menu ?? [])].filter(Boolean) as string[]) if (!pages.has(p)) out.push(`navigation.${role}: no page ${p}`);
+    }
+    for (const [entity, o] of Object.entries(this.ui.profiles ?? {})) {
+      const e = entities.get(entity);
+      if (!e) { out.push(`profiles.${entity}: no such entity in the data model`); continue; }
+      for (const f of [...(o.columns ?? []), ...(o.hidden ?? [])]) if (!attr(entity, f)) out.push(`profiles.${entity}: ${entity} has no ${f}`);
+      for (const c of o.children ?? []) if (!e.relationships?.[c]) out.push(`profiles.${entity}: ${entity} has no children ${c}`);
+    }
+    for (const [id, p] of Object.entries(this.ui.pages ?? {})) {
+      for (const r of p.roles ?? []) if (!knownRole(r)) out.push(`pages.${id}: no role ${r} in the access control`);
+      for (const m of p.measures ?? []) {
+        if (!entities.has(m.entity)) { out.push(`pages.${id}: no entity ${m.entity}`); continue; }
+        for (const f of [m.attribute, m.by, ...Object.keys(m.where ?? {})].filter(Boolean) as string[]) if (!attr(m.entity, f)) out.push(`pages.${id}: ${m.entity} has no ${f}`);
+      }
+      for (const s of p.serves ?? []) if (!entities.has(s.entity)) out.push(`pages.${id}: serves ${s.entity}, which is not in the data model`);
+    }
+    return out;
+  }
+
+  /** A profile page's id: its entity's name in kebab case (as PageCatalog and the pages name it). */
+  static profileId(entity: string): string { return entity.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/[^A-Za-z0-9]+/g, "-").toLowerCase(); }
+
+  toJSON(): Ui { return this.ui; }
+}

@@ -14,13 +14,16 @@ import { RuntimeHelp } from "./RuntimeHelp.ts";
 import type { PageServer } from "./PageServer.ts";
 
 /** The runtime's own paths; any other is the application's (its own routes, then its pages). */
-const RUNTIME_PATHS = ["/api", "/auth", "/help", "/model", "/use-cases", "/capabilities", "/history", "/events", "/work", "/health"];
+const RUNTIME_PATHS = ["/api", "/auth", "/help", "/model", "/meta", "/use-cases", "/capabilities", "/history", "/events", "/work", "/health"];
 const isRuntimePath = (pathname: string) => RUNTIME_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
 /** The application's own HTTP routes (`Application.handleRequest`): true when it answered. */
 export type AppRoutes = (req: http.IncomingMessage, res: http.ServerResponse) => Promise<boolean>;
 import { loadCapabilities } from "../meta/requirements/capability.ts";
 import { createRoutes } from "./routes.ts";
+import { PageCatalog } from "../meta/PageCatalog.ts";
+import { UiDefinition } from "../meta/UiDefinition.ts";
+import { MetaApi } from "./MetaApi.ts";
 
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
@@ -42,6 +45,9 @@ export class HttpApi {
     this.#authMode = authMode;
     const { entities } = model;
     const requirementsDir = path.join(config.folders.specs, "requirements");
+    // The application's UI definition (runtime schema ui.schema.json), checked now: an invalid one stops the start.
+    const ui = UiDefinition.load(config.folders.specs, entities, [...(model.roles?.keys() ?? [])], Object.fromEntries(model.pages ?? new Map()) as never);
+    const meta = new MetaApi({ application: path.basename(config.project), ui, catalog: () => PageCatalog.build(entities, ui.toJSON()) });
     this.#handle = createRoutes({
       engine, auth, events, runtimeLogFile: config.folders.logFile, runtimeLogLevel: config.logLevel,
       help: new RuntimeHelp({ model, engine, appDir: config.folders.app, callerOf: (req) => auth.callerOf(req) }),
@@ -50,6 +56,8 @@ export class HttpApi {
         return [...entities.keys()].find((name) => name.toLowerCase() === wanted || `${name.toLowerCase()}s` === wanted);
       },
       modelObject: () => Object.fromEntries(entities),
+      // What the application says of itself: GET /meta and its parts (./MetaApi.ts).
+      meta: (pathname: string) => meta.answer(pathname),
       capabilities: () => (fs.existsSync(requirementsDir) ? loadCapabilities(requirementsDir, entities.sourceFiles, config.project) : []),
     } as Parameters<typeof createRoutes>[0]);
     this.server = http.createServer((req, res) => { void this.#serve(req, res); });

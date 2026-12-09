@@ -10,7 +10,7 @@ import { parseEntityMarkdown, isEntityMarkdown, entityName, deriveRelationships 
 
 // The names of the Markdown entities in these folders, under every form a link or type may use
 // (file base name, name, slug), so an entity in one folder resolves one in another: entities live
-// in their ABE folders, and a relationship may cross between ABEs.
+// under their capabilities, and a relationship may cross between them.
 export function entityNamesIn(directories: string[]): Map<string, string> {
   const names = new Map<string, string>();
   for (const directory of directories) {

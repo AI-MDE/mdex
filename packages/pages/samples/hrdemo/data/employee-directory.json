@@ -1,0 +1,134 @@
+{
+  "employees": [
+    {
+      "id": "e1",
+      "preferredName": "Avery Stone",
+      "legalName": "Avery Stone",
+      "email": "avery.stone@example.test",
+      "departmentName": "People Operations",
+      "positionTitle": "HR Manager",
+      "managerName": "",
+      "status": "active",
+      "hireDate": "2021-03-01",
+      "skills": [
+        "Hiring"
+      ],
+      "version": 1
+    },
+    {
+      "id": "e2",
+      "preferredName": "Jordan Lee",
+      "legalName": "Jordan Lee",
+      "email": "jordan.lee@example.test",
+      "departmentName": "Engineering",
+      "positionTitle": "Software Engineer",
+      "managerName": "Avery Stone",
+      "status": "active",
+      "hireDate": "2022-06-13",
+      "skills": [
+        "TypeScript",
+        "Security Training"
+      ],
+      "version": 3
+    },
+    {
+      "id": "e3",
+      "preferredName": "Riley Chen",
+      "legalName": "Riley Chen",
+      "email": "riley.chen@example.test",
+      "departmentName": "Delivery",
+      "positionTitle": "Project Manager",
+      "managerName": "Avery Stone",
+      "status": "on-leave",
+      "hireDate": "2020-11-02",
+      "skills": [],
+      "version": 2
+    }
+  ],
+  "assignments": [
+    {
+      "id": "a1",
+      "employeeName": "Jordan Lee",
+      "projectName": "Northwind HR portal",
+      "allocationPercent": 60,
+      "status": "active",
+      "startDate": "2026-09-01",
+      "endDate": "2027-02-28",
+      "version": 1
+    },
+    {
+      "id": "a2",
+      "employeeName": "Jordan Lee",
+      "projectName": "Contoso onboarding",
+      "allocationPercent": 40,
+      "status": "approved",
+      "startDate": "2026-12-01",
+      "endDate": "2027-03-31",
+      "version": 1
+    },
+    {
+      "id": "a3",
+      "employeeName": "Riley Chen",
+      "projectName": "Globex rollout",
+      "allocationPercent": 100,
+      "status": "completed",
+      "startDate": "2026-01-05",
+      "endDate": "2026-08-29",
+      "version": 4
+    }
+  ],
+  "departments": [
+    {
+      "id": "d1",
+      "name": "People Operations"
+    },
+    {
+      "id": "d2",
+      "name": "Engineering"
+    },
+    {
+      "id": "d3",
+      "name": "Delivery"
+    },
+    {
+      "id": "d4",
+      "name": "Finance"
+    }
+  ],
+  "positions": [
+    {
+      "id": "p1",
+      "title": "HR Manager"
+    },
+    {
+      "id": "p2",
+      "title": "Software Engineer"
+    },
+    {
+      "id": "p3",
+      "title": "Project Manager"
+    },
+    {
+      "id": "p4",
+      "title": "Financial Analyst"
+    }
+  ],
+  "projects": [
+    {
+      "id": "j1",
+      "name": "Northwind HR portal"
+    },
+    {
+      "id": "j2",
+      "name": "Contoso onboarding"
+    },
+    {
+      "id": "j3",
+      "name": "Globex rollout"
+    },
+    {
+      "id": "j4",
+      "name": "Fabrikam audit"
+    }
+  ]
+}

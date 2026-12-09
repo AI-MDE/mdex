@@ -1,6 +1,7 @@
 // An application's entities and use cases, wherever the Method puts them, loaded into one model.
-// Entities live in their ABE folders (specs/requirements/capabilities/<capability>/<abe>/) and, in
-// applications from before ABEs, in specs/requirements/entities/; use cases in
+// Entities live under their capability (specs/requirements/capabilities/<capability>/, and an entity with
+// parts in its own folder there, at any depth: Method 0.7.0) and, in older applications, in
+// specs/requirements/entities/; use cases in
 // specs/requirements/use-cases/ and under their capability (capabilities/<capability>/use-cases/).
 // Folders that do not exist are skipped: an application with no entities yet loads an empty model.
 import fs from "node:fs";
@@ -9,7 +10,7 @@ import type { EntityDefinition, UseCaseDefinition } from "../model-types.ts";
 import { loadEntities, entityNamesIn } from "./entity.ts";
 import { deriveRelationships } from "../relationships.ts";
 import { loadUseCases } from "./use-case.ts";
-import { abeFolders } from "./capability.ts";
+import { entityFolders } from "./capability.ts";
 
 const existing = (dirs: string[]) => [...new Set(dirs)].filter((dir) => fs.existsSync(dir));
 
@@ -20,7 +21,7 @@ export function specFolders(requirementsDir: string): { entities: string[]; useC
     ? fs.readdirSync(capabilities, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".")).map((e) => path.join(capabilities, e.name, "use-cases"))
     : [];
   return {
-    entities: existing([path.join(requirementsDir, "entities"), ...abeFolders(requirementsDir).map((a) => a.dir)]),
+    entities: existing([path.join(requirementsDir, "entities"), ...entityFolders(requirementsDir).map((a) => a.dir)]),
     useCases: existing([path.join(requirementsDir, "use-cases"), ...capabilityUseCases]),
   };
 }
@@ -29,7 +30,7 @@ export function specFolders(requirementsDir: string): { entities: string[]; useC
 // back to an artifact's own file keeps working. A name declared in two folders is an authoring
 // conflict, not something to guess at: it throws rather than letting the later folder win.
 
-/** The entities of every folder, as one model: names resolve across folders (a relationship may cross between ABEs), and the relationships one entity implies on another are derived once all are loaded. */
+/** The entities of every folder, as one model: names resolve across folders (a relationship may cross between capabilities), and the relationships one entity implies on another are derived once all are loaded. */
 export async function loadEntitiesFrom(directories: string[]) {
   const names = entityNamesIn(directories);
   const merged = Object.assign(new Map<string, EntityDefinition>(), { sourceFiles: new Map<string, string>(), entityClasses: new Map<string, unknown>() });

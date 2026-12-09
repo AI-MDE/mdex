@@ -5,12 +5,14 @@
 //
 //   /auth/…                                         login, logout, me, the users (@ai-mde/auth)
 //   GET    /model, /use-cases, /capabilities         the model
+//   GET    /meta, /meta/<part>, /meta/<part>/schema   what the application says of itself: its runtime schemas' definitions (./MetaApi.ts)
 //   GET    /api/<Entity>[?attr=value]                records, each with _labels for its references
 //   GET    /api/<Entity>/<id>                        one record, with _labels
 //   POST   /api/<Entity>                             create
 //   PATCH  /api/<Entity>/<id>                        update
 //   DELETE /api/<Entity>/<id>                        delete
 //   POST   /api/<Entity>/<operation>  { id, ... }    run an operation (a transition, a custom one)
+//   GET    /api/__mde/operations, POST /api/__mde/session   what `mde probe` needs (./ProbeRoutes.ts)
 // One API for every client: an application's pages and the Workbench alike.
 //   GET    /history/<Entity>/<id>                    a record's changes
 //   POST   /use-cases/<name>/run                     run a use case's steps, as one transaction
@@ -24,6 +26,7 @@ import { RuntimeError } from "../engine/errors.ts";
 import { RuntimeAuth } from "../auth/RuntimeAuth.ts";
 import { withCorrelationId, logLine } from "../services/logging.js";
 import { EventRoutes } from "./EventRoutes.ts";
+import { ProbeRoutes } from "./ProbeRoutes.ts";
 import { MyWork } from "../work/MyWork.ts";
 import type { BusinessEvents } from "../events/BusinessEvents.ts";
 import type { RuntimeHelp } from "./RuntimeHelp.ts";
@@ -35,6 +38,8 @@ type Ctx = {
   engine: Engine;
   entityFromPath(segment: string): string | undefined;
   modelObject(): unknown;
+  /** GET /meta and its parts: the answer for a path under /meta, or undefined when there is none (MetaApi). */
+  meta?(pathname: string): unknown;
   capabilities?: () => unknown;
   /** The business events; none: the design declares none, and there are no /events routes. */
   events?: BusinessEvents;
@@ -113,6 +118,9 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
     return caller;
   };
 
+  // What the acceptance probe needs: the operations' routes, and a development session per role.
+  const probe = new ProbeRoutes({ entities: engine.entities, auth });
+
   const entityOr404 = (segment: string | undefined) => {
     const name = segment ? entityFromPath(segment) : undefined; // entityFromPath decodes it
     if (segment) decode(segment);
@@ -177,6 +185,11 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
     const get = req.method === "GET";
     // The model is for whoever may use the application: logged in, when there are logins.
     if (get && url.pathname === "/model") { await callerOf(req); return send(res, 200, modelObject()); }
+    if (get && segments[0] === "meta") {
+      await callerOf(req);
+      const answer = ctx.meta?.(url.pathname.replace(/\/+$/, ""));
+      return answer === undefined ? send(res, 404, { code: "not-found", message: `Nothing at ${url.pathname}: GET /meta lists what there is.` }) : send(res, 200, answer);
+    }
     if (get && url.pathname === "/capabilities") { await callerOf(req); return send(res, 200, capabilities()); }
     if (get && url.pathname === "/use-cases") { await callerOf(req); return send(res, 200, Object.fromEntries(engine.useCases)); }
     if (req.method === "POST" && segments[0] === "use-cases" && segments.length === 3 && segments[2] === "run") {
@@ -189,6 +202,7 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
     if (get && segments[0] === "history" && segments.length === 3) {
       return send(res, 200, await engine.history(entityOr404(segments[1]), decode(segments[2])!, await callerOf(req)));
     }
+    if (segments[0] === "api" && segments[1] === "__mde" && await probe.handle(req, res, url.pathname)) return;
     if (segments[0] === "api") return crud(req, res, url, segments);
     return send(res, 404, { error: "Not found" });
   }

@@ -14,6 +14,7 @@
 // Rules stay prose: they are not executed.
 import type { EntityDefinition, ModelField } from "../model-types.ts";
 import type { RelationshipSpec } from "../relationships.ts";
+import { transitionsOf, type DesignedTransition } from "../transitions.ts";
 export { deriveRelationships } from "../relationships.ts";
 export type { RelationshipSpec } from "../relationships.ts";
 import path from "node:path";
@@ -157,23 +158,17 @@ export function parseEntityMarkdown(text: string, file: string, names: Map<strin
       ?? Object.keys(attributes).find((a) => /^(status|state)$/i.test(a))
     : undefined;
   const canonical = (s: string) => states.find((x) => x.toLowerCase() === s.trim().toLowerCase()) ?? s.trim();
-  const transitions: Record<string, ModelField> = {};
+  const designed: DesignedTransition[] = [];
   for (const line of bullets(section(text, "Transitions"))) {
     const m = clean(line).match(/^(.+?)\s*(?:→|->)\s*(.+?)\s*:\s*(.+)$/);
     if (!m) continue;
     // "Approve operation (HR Manager)." -> approve; "Close(Completed)" -> close.
     const op = camel(m[3].split("(")[0].replace(/\boperation\b/i, "").replace(/[.;]+$/, ""));
     if (!op) continue;
-    const from = m[1].split(/,|\bor\b/).map(canonical).filter(Boolean), to = canonical(m[2]);
-    const same = transitions[op];
-    if (!same) transitions[op] = { from, to };
-    else if (same.to === to) same.from = [...new Set([...same.from, ...from])]; // one operation from several states
-    else { // one operation name to several states: each is named by its target
-      transitions[`${op}${same.to.replace(/\W/g, "")}`] = same;
-      delete transitions[op];
-      transitions[`${op}${to.replace(/\W/g, "")}`] = { from, to };
-    }
+    designed.push({ operation: op, from: m[1].split(/,|\bor\b/).map(canonical).filter(Boolean), to: canonical(m[2]) });
   }
+  // One operation from several states is one transition; to several states, one per target (transitions.ts).
+  const transitions = transitionsOf(designed);
 
   // Operations.
   const operations: Record<string, ModelField> = {};

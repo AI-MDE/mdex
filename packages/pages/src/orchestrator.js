@@ -1,0 +1,268 @@
+// One per page: it holds the context (what is chosen, kept in the address), reads the page data once, gives each panel
+// its part through its DataView (from, where, each, select), and runs operations, then reads again. Panels hold no data
+// and fetch nothing; they draw what view() gives and call choose(), edit(), add(), remove() and run(). No DOM, no React.
+//
+// Changes (docs/panels.md): what people change in any panel is the page's, not the panel's: edits, records added,
+// records removed, kept apart from the data read (the draft) and drawn over it, until save() sends them all, in order:
+// new records first (a parent before its children, a child given its parent's new id), then edits, then removals.
+// A panel says which operation saves each kind of change (update, add, remove); the model says whether the person's
+// roles may run it. A change a panel may not make is refused with the reason.
+import { controlFor } from './controls.js';
+import { Measures } from './measures.js';
+
+const roleName = r => String(r).replace(/^\{\{role:(.*)\}\}$/, '$1');
+const blank = () => ({ changes: [], created: [], removed: [] });
+
+export function createPage(page, model, { read, operate, roles = [] }) {
+    let data = null, context = {}, reads = 0, draft = blank(), made = 0;
+
+    const keyOf = name => page.context[name].key ?? 'id';
+    const opOf = id => Object.values(model.entities).flatMap(e => e.operations).find(x => x.id === id);
+    // An operation open to every role says so with "*" (an entity the application's authorization does not name).
+    const can = op => { const o = opOf(op); return !!o && (!roles.length || o.roles.includes('*') || o.roles.map(roleName).some(r => roles.includes(r))); };
+    const isNew = key => /^new-\d+$/.test(String(key));
+
+    // the page data as people see it now: what was read, with the draft's changes over it
+    let shown = null;
+    function current() {
+        if (shown) return shown;
+        const d = structuredClone(data ?? {});
+        for (const c of draft.created) (d[c.from] ??= []).push({ ...c.record, id: c.key, _new: true });
+        for (const c of draft.changes) { const r = d[c.from]?.find(x => String(x.id) === String(c.id)); if (r) Object.assign(r, c.fields); }
+        for (const c of draft.created) for (const l of c.links) {         // a new child follows its parent as it is now
+            const parent = d[page.context[l.context].from]?.find(r => String(r[keyOf(l.context)]) === String(l.key));
+            const mine = d[c.from].find(r => r.id === c.key);
+            if (parent && mine) mine[l.field] = parent[l.of];
+        }
+        for (const r of draft.removed) { const x = d[r.from]?.find(y => String(y.id) === String(r.id)); if (x) x._removed = true; }
+        return (shown = d);
+    }
+    const changed = () => { shown = null; };
+    const chosen = name => (current()[page.context[name].from] ?? []).find(r => String(r[keyOf(name)]) === String(context[name]));
+    const fill = v => String(v).replace(/\{([\w-]+)(?:\.([\w-]+))?\}/g, (_, name, field) => field ? chosen(name)?.[field] ?? '' : context[name] ?? '');
+    const value = (row, field) => field === '.' ? row : row?.[field];
+    // a link to another entity: the records to choose from, where the page says its list is (lookups), by the value kept
+    // With a `label`, each choice keeps its value and shows its label ({ value, label }: a record's id, its name).
+    const lookup = entity => {
+        const l = page.lookups?.[entity], rows = l && current()[l.from];
+        if (!Array.isArray(rows)) return null;
+        const live = rows.filter(r => !r._removed);
+        return l.label
+            ? live.map(r => ({ value: String(r[l.value] ?? ''), label: String(r[l.label] ?? r[l.value] ?? '') })).filter(o => o.value)
+            : live.map(r => String(r[l.value] ?? '')).filter(Boolean);
+    };
+    const rowsOf = p => (current()[p.from] ?? []).filter(r => Object.entries(p.where ?? {}).every(([f, v]) => String(r[f]) === fill(v)));
+
+    // Which change a panel may make: the operation it names for it, and the person's roles. { ok, op, why }
+    function right(p, kind) {
+        const op = p[kind] ?? (kind === 'update' ? (p.operations ?? []).find(o => /\.update$/.test(o)) : null);
+        if (!op) return { ok: false, why: `this panel names no operation to ${kind === 'update' ? 'edit' : kind} with` };
+        if (!opOf(op)) return { ok: false, op, why: `the model has no operation ${op}` };
+        if (!can(op)) return { ok: false, op, why: `${op} is not for your roles (${roles.join(', ')})` };
+        return { ok: true, op };
+    }
+    function settle() {
+        for (const name of Object.keys(page.context ?? {}))
+            if (!chosen(name) || chosen(name)._removed) context[name] = (current()[page.context[name].from] ?? []).find(r => !r._removed)?.[keyOf(name)] ?? null;
+    }
+    async function load() { data = await read(page.data); reads++; changed(); settle(); }
+    const panel = name => page.panels[name] ?? fail(`no panel ${name}`);
+    const refuse = (p, kind) => { const r = right(p, kind); if (!r.ok) fail(`Not allowed: ${r.why}`); return r.op; };
+    function setField(from, id, field, v, op) {
+        const created = draft.created.find(c => c.from === from && c.key === id);
+        if (created) { created.record[field] = v; return; }
+        let c = draft.changes.find(x => x.from === from && String(x.id) === String(id));
+        if (!c) draft.changes.push(c = { from, id, op, fields: {} });
+        const was = data[from]?.find(r => String(r.id) === String(id))?.[field];
+        if (JSON.stringify(was) === JSON.stringify(v)) delete c.fields[field]; else c.fields[field] = v;
+        if (!Object.keys(c.fields).length) draft.changes = draft.changes.filter(x => x !== c);
+    }
+    // a panel's items kept in a field of one record (each): that record
+    const parentOf = p => rowsOf(p)[0] ?? fail('nothing to add to: no record chosen');
+
+    return {
+        /** Open the page at an address (its context: ?employee=e2), reading its data once. */
+        async open(address = '') {
+            const q = new URLSearchParams(address.replace(/^[^?]*\?/, ''));
+            context = Object.fromEntries(Object.keys(page.context ?? {}).map(n => [n, q.get(n)]));
+            await load();
+            return this;
+        },
+        /** The context from an address (the browser's back and forward): nothing read. */
+        go(address = '') {
+            const q = new URLSearchParams(address.replace(/^[^?]*\?/, ''));
+            for (const n of Object.keys(page.context ?? {})) context[n] = q.get(n);
+            settle();
+            return this.address();
+        },
+        /** A panel's part of the page data, with what to draw for each field and what may be changed. */
+        view(name, term = '') {
+            const p = page.panels[name], e = model.entities[p.entity];
+            // A dashboard's measures (measures.js), over the panel's records; a group named by its record's label.
+            if (p.type === 'Measures') {
+                const label = (field, key) => {
+                    const prop = e?.properties.find(x => (x.field ?? x.name) === field);
+                    const options = prop?.kind === 'relationship' ? lookup(prop.entity) : null;
+                    return options?.find(o => typeof o === 'object' && o.value === key)?.label ?? key;
+                };
+                return { name, type: p.type, entity: p.entity, measures: Measures.of(rowsOf(p), p.measures, label) };
+            }
+            let rows = rowsOf(p), parent = null;
+            if (p.each) { parent = rows[0] ?? null; rows = rows.flatMap(r => r[p.each] ?? []); }
+            const t = term.trim().toLowerCase();
+            if (t && p.search) rows = rows.filter(r => p.search.map(f => [].concat(r[f] ?? '').join(' ')).join(' ').toLowerCase().includes(t));
+            const bound = Object.keys(p.where ?? {});
+            const fields = (p.select ?? []).map(s => {
+                const prop = e?.properties.find(x => x.name === s.property);
+                const f = { field: s.field, label: s.title ?? s.property, edit: !!s.edit, bound: bound.includes(s.field), ...(prop ? controlFor(prop, e) : { control: 'text' }) };
+                const options = f.control === 'link' && lookup(f.entity);
+                return options ? { ...f, options } : f;
+            });
+            const values = r => Object.fromEntries(fields.map(f => [f.field, value(r, f.field)]));
+            const actions = (p.operations ?? []).filter(op => !/\.read(-|$)/.test(op) && !/\.update$/.test(op) && can(op));
+            const may = { update: right(p, 'update'), add: right(p, 'add'), remove: right(p, 'remove') };
+            const base = { name, type: p.type, entity: p.entity, fields, actions, may, each: !!p.each, parent: parent?.id ?? null };
+            const row = r => ({ key: p.each ? r : r?.id ?? r, values: values(r), isNew: !p.each && !!r?._new, removed: !p.each && !!r?._removed,
+                chosen: !!p.chooses && String(r[keyOf(p.chooses)]) === String(context[p.chooses]) });
+            if (p.type === 'Detail') { const r = rows.find(x => !x._removed); return { ...base, record: r ? values(r) : null, key: r?.id ?? null, isNew: !!r?._new }; }
+            return { ...base, rows: rows.map(row) };
+        },
+        /** A panel with nothing to show now (OWF B30): its part depends on a choice there is none of, or a Detail with no
+         *  record. A list with no rows still has something to say ("None."). */
+        nothing(name) {
+            const p = page.panels[name];
+            if (!p) return true;
+            if (p.type === 'Measures') return false;                      // a measure of none is 0, still something to say
+            const needs = Object.values(p.where ?? {}).flatMap(v => [...String(v).matchAll(/\{([\w-]+)/g)].map(m => m[1]));
+            if (needs.some(n => context[n] == null)) return true;
+            return p.type === 'Detail' && !this.view(name).record;
+        },
+        /** A row chosen in a panel that chooses: the context changes, nothing is read; the new address. */
+        choose(name, key) { context[name] = key; return this.address(); },
+
+        /** A field of a record changed in a panel: kept in the draft. A new record's fields are all its own to set. */
+        edit(name, key, field, v) {
+            const p = panel(name);
+            if (!isNew(key)) {
+                const op = refuse(p, 'update');
+                if (!(p.select ?? []).some(s => s.field === field && s.edit)) fail(`Not allowed: ${field} is not to be edited in this panel`);
+                setField(p.from, key, field, v, op);
+            } else setField(p.from, key, field, v);
+            changed();
+        },
+        /** A record added in a panel, kept in the draft: its fields bound to the context set from it (a child gets its
+         *  parent's), the rest from values. In a panel of items (each): the item added to its record. The new key. */
+        add(name, values = {}) {
+            const p = panel(name), op = refuse(p, 'add');
+            if (p.each) {
+                const r = parentOf(p), item = values['.'] ?? fail('nothing to add');
+                if ((r[p.each] ?? []).includes(item)) fail(`${item} is there already`);
+                setField(p.from, r.id, p.each, [...(r[p.each] ?? []), item], op);
+                changed();
+                return item;
+            }
+            const key = `new-${++made}`, links = [];
+            const e = model.entities[p.entity];
+            const first = s => { const prop = e?.properties.find(x => x.name === s.property); return prop ? controlFor(prop, e).values?.[0] ?? '' : ''; };
+            const record = Object.fromEntries((p.select ?? []).filter(s => s.field !== '.').map(s => [s.field, first(s)]));
+            for (const [f, v] of Object.entries(p.where ?? {})) {
+                const m = /^\{([\w-]+)(?:\.([\w-]+))?\}$/.exec(String(v));
+                if (m) links.push({ field: f, context: m[1], key: context[m[1]], of: m[2] ?? keyOf(m[1]) });
+                record[f] = fill(v);
+            }
+            draft.created.push({ from: p.from, key, op, record: { ...record, ...values }, links, panel: name });
+            changed();
+            if (p.chooses) context[p.chooses] = key;
+            return key;
+        },
+        /** A record removed in a panel (drawn struck through until saved), or an item taken from its record. A new record
+         *  is simply dropped, with what was added under it. */
+        remove(name, key) {
+            const p = panel(name);
+            if (p.each) {
+                const op = refuse(p, 'remove'), r = parentOf(p);
+                setField(p.from, r.id, p.each, (r[p.each] ?? []).filter(x => x !== key), op);
+            } else if (isNew(key)) {
+                draft.created = draft.created.filter(c => c.key !== key && !c.links.some(l => l.key === key));
+            } else {
+                const op = refuse(p, 'remove');
+                if (!draft.removed.some(r => r.from === p.from && String(r.id) === String(key))) draft.removed.push({ from: p.from, id: key, op });
+            }
+            changed();
+            settle();
+        },
+        /** A removal taken back. */
+        restore(name, key) { const p = panel(name); draft.removed = draft.removed.filter(r => !(r.from === p.from && String(r.id) === String(key))); changed(); },
+        /** What is not saved yet, one sentence each. */
+        pending() {
+            const label = (from, id) => { const r = current()[from]?.find(x => String(x.id) === String(id)); return r?.preferredName ?? r?.name ?? r?.projectName ?? id; };
+            return [
+                ...draft.created.map(c => `new in ${c.from}: ${Object.values(c.record).filter(Boolean).join(', ') || '(empty)'}`),
+                ...draft.changes.map(c => `${label(c.from, c.id)}: ${Object.keys(c.fields).join(', ')} changed`),
+                ...draft.removed.map(r => `${label(r.from, r.id)} removed from ${r.from}`),
+            ];
+        },
+        get dirty() { return draft.created.length + draft.changes.length + draft.removed.length > 0; },
+        /** Every change thrown away. */
+        discard() { draft = blank(); changed(); settle(); },
+        /** Every change sent, in order; then the page data read again. One refused: the ones before it are saved, it and
+         *  the rest stay in the draft, and the reason is thrown. */
+        async save() {
+            const sent = {};                                      // a new record's key → what was sent, with the id given
+            try {
+                let waited = 0;
+                while (draft.created.length) {
+                    const c = draft.created[0];
+                    if (c.links.some(l => isNew(l.key) && !sent[l.key])) {             // its parent first
+                        if (++waited > draft.created.length) fail('new records wait on each other');
+                        draft.created.push(draft.created.shift()); continue;
+                    }
+                    const record = { ...c.record };
+                    for (const l of c.links) {                    // a child: its parent's values as they are now
+                        const parent = isNew(l.key) ? sent[l.key]
+                            : current()[page.context[l.context].from]?.find(r => String(r[keyOf(l.context)]) === String(l.key));
+                        if (parent) record[l.field] = parent[l.of];
+                    }
+                    const r = await operate(c.op, { action: 'create', from: c.from, record });
+                    sent[c.key] = { ...record, id: r?.id ?? c.key };
+                    for (const n of Object.keys(context)) if (context[n] === c.key) context[n] = sent[c.key].id;
+                    draft.created.shift(); waited = 0; changed();
+                }
+                while (draft.changes.length) {
+                    const c = draft.changes[0];
+                    await operate(c.op, { action: 'update', from: c.from, id: c.id, changes: c.fields });
+                    draft.changes.shift(); changed();
+                }
+                while (draft.removed.length) {
+                    const r = draft.removed[0];
+                    await operate(r.op, { action: 'remove', from: r.from, id: r.id });
+                    draft.removed.shift(); changed();
+                }
+            } finally { await load(); }
+        },
+        /** An operation, then the page data read again (the choice kept while it is there). */
+        async run(op, args = {}) {
+            if (!can(op)) throw new Error(`not allowed: ${op}`);
+            const result = await operate(op, args);
+            await load();
+            return result;
+        },
+        /** The page data's shape, for the panel editor: each list's fields, and which of them hold lists. */
+        shape() {
+            return Object.fromEntries(Object.entries(data ?? {}).filter(([, v]) => Array.isArray(v)).map(([k, rows]) => {
+                const fields = [...new Set(rows.flatMap(r => r && typeof r === 'object' ? Object.keys(r) : []))];
+                return [k, { fields, lists: fields.filter(f => rows.some(r => Array.isArray(r?.[f]))) }];
+            }));
+        },
+        /** The page data as read (the panel editor checks a panel against it). */
+        sample: () => data,
+        /** The panels changed (the panel editor's preview): the data stays, nothing is read. */
+        usePanels(panels) { page = { ...page, panels }; changed(); settle(); },
+        address() { return '?' + new URLSearchParams(Object.entries(context).filter(([, v]) => v != null)).toString(); },
+        get context() { return { ...context }; },
+        get reads() { return reads; },
+        get roles() { return roles; },
+    };
+}
+
+function fail(message) { throw new Error(message); }

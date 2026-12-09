@@ -28,8 +28,10 @@ export function deriveRelationships(entities: Map<string, EntityDefinition>) {
       // The parent's own Relationships table row for this child, when it has one, gives its role,
       // cardinality, kind, and cascade.
       const spec = (parent.relationshipSpecs as RelationshipSpec[] | undefined)?.find((r) => r.entity === child.name);
+      // Its Kind: the parent's Relationships row's (the Markdown requirements), else the design's, on the child's reference.
+      const kind = spec?.kind || field.kind;
       parent.relationships[name] = { entity: child.name, foreignKey: attr, cardinality: spec?.cardinality || "0..*", label: `${child.name}s`,
-        ...(spec?.role ? { role: spec.role } : {}), ...(spec?.kind ? { kind: spec.kind } : {}), ...(spec && Object.keys(spec.cascade).length ? { cascade: spec.cascade } : {}) };
+        ...(spec?.role ? { role: spec.role } : {}), ...(kind ? { kind } : {}), ...(spec && Object.keys(spec.cascade).length ? { cascade: spec.cascade } : {}) };
     }
   }
 }

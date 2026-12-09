@@ -1,0 +1,203 @@
+{
+  "title": "Employee directory",
+  "spec": "specs/design/UI/pages/employee-directory.md",
+  "pattern": "master-detail",
+  "data": "/api/pages/employee-directory",
+  "context": {
+    "employee": {
+      "entity": "employee",
+      "from": "employees",
+      "key": "id"
+    }
+  },
+  "lookups": {
+    "department": {
+      "from": "departments",
+      "value": "name"
+    },
+    "position": {
+      "from": "positions",
+      "value": "title"
+    },
+    "project": {
+      "from": "projects",
+      "value": "name"
+    }
+  },
+  "panels": {
+    "employee-list": {
+      "type": "List",
+      "entity": "employee",
+      "from": "employees",
+      "select": [
+        {
+          "field": "preferredName",
+          "property": "Full Name"
+        },
+        {
+          "field": "email",
+          "property": "Work Email"
+        },
+        {
+          "field": "departmentName",
+          "property": "Department"
+        },
+        {
+          "field": "positionTitle",
+          "property": "Position"
+        },
+        {
+          "field": "status",
+          "property": "Employment Status"
+        }
+      ],
+      "search": [
+        "preferredName",
+        "email",
+        "departmentName",
+        "skills"
+      ],
+      "chooses": "employee",
+      "operations": [
+        "employee.read-list"
+      ],
+      "add": "employee.create"
+    },
+    "employee-detail": {
+      "type": "Detail",
+      "entity": "employee",
+      "from": "employees",
+      "where": {
+        "id": "{employee}"
+      },
+      "select": [
+        {
+          "field": "preferredName",
+          "property": "Full Name",
+          "edit": true
+        },
+        {
+          "field": "email",
+          "property": "Work Email",
+          "edit": true
+        },
+        {
+          "field": "departmentName",
+          "property": "Department"
+        },
+        {
+          "field": "positionTitle",
+          "property": "Position",
+          "edit": true
+        },
+        {
+          "field": "status",
+          "property": "Employment Status"
+        }
+      ],
+      "operations": [
+        "employee.read-one",
+        "employee.update",
+        "employee.update-status",
+        "employee.transfer"
+      ],
+      "update": "employee.update"
+    },
+    "skills": {
+      "type": "List",
+      "entity": "skill",
+      "from": "employees",
+      "where": {
+        "id": "{employee}"
+      },
+      "each": "skills",
+      "select": [
+        {
+          "field": ".",
+          "property": "Skill Name"
+        }
+      ],
+      "operations": [
+        "employee.manage-skills"
+      ],
+      "add": "employee.manage-skills",
+      "remove": "employee.manage-skills"
+    },
+    "assignment-summary": {
+      "type": "List",
+      "entity": "assignment",
+      "from": "assignments",
+      "where": {
+        "employeeName": "{employee.preferredName}"
+      },
+      "select": [
+        {
+          "field": "projectName",
+          "property": "Project"
+        },
+        {
+          "field": "allocationPercent",
+          "property": "Allocation Percent"
+        },
+        {
+          "field": "status",
+          "property": "Assignment Status"
+        },
+        {
+          "field": "startDate",
+          "property": "Start Date"
+        },
+        {
+          "field": "endDate",
+          "property": "End Date"
+        }
+      ],
+      "operations": [
+        "assignment.read-list"
+      ],
+      "add": "assignment.propose"
+    }
+  },
+  "layout": {
+    "id": "root",
+    "group": {
+      "orientation": "horizontal",
+      "sizes": [
+        41.67,
+        58.33
+      ],
+      "cells": [
+        {
+          "id": "employee-list",
+          "panel": "employee-list"
+        },
+        {
+          "id": "right",
+          "group": {
+            "orientation": "vertical",
+            "sizes": [
+              "auto",
+              "auto",
+              "auto"
+            ],
+            "cells": [
+              {
+                "id": "employee-detail",
+                "panel": "employee-detail"
+              },
+              {
+                "id": "skills",
+                "panel": "skills"
+              },
+              {
+                "id": "assignment-summary",
+                "panel": "assignment-summary"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "id": "employee-directory"
+}

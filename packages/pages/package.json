@@ -1,0 +1,47 @@
+{
+  "name": "@ai-mde/pages",
+  "version": "0.5.0",
+  "description": "The MDE framework's pages: drawn from the runtime's model by convention (a profile page for each root entity), or written as JSON on a layout tree, checked against the model, one orchestrator per page; a designer. React, its own copy for none: the application's.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ai-mde/mdex.git",
+    "directory": "packages/pages"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "src",
+    "web/page.css",
+    "docs",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "exports": {
+    "./runtime": "./src/runtime/index.js",
+    "./react": "./src/react/index.js",
+    "./page.css": "./web/page.css"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:ui": "node --test --test-concurrency=1 test/ui/*.test.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "model:hrdemo": "node scripts/model-from-specs.mjs ../../../../hrdemo samples/hrdemo/model.json"
+  },
+  "peerDependencies": {
+    "@ai-mde/runtime": ">=0.14.0",
+    "react": ">=18.3.1",
+    "react-dom": ">=18.3.1"
+  },
+  "devDependencies": {
+    "@ai-mde/runtime": "^0.14.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "playwright": "^1.64.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "vite": "^7.1.0"
+  }
+}

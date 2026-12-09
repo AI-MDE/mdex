@@ -1,0 +1,152 @@
+// The App Runner: one way to run every application on the runtime (mde specs/architecture/framework-first.md,
+// step 4), so no application writes its own start script. The application is one process on one port
+// (its entry, `app/backend/app.ts`, which calls Application.main): its API, its routes and its pages.
+//
+//   start     stops what a previous start left running, waits for the port, starts the application
+//             in the background, and waits until it is healthy (its /health names this project)
+//   status    whether it runs, and is healthy: { status: running | stopped | unhealthy, pid, url }
+//   stop      stops the process a start recorded, only if its command line is still that start's
+//   restart   stop, then start
+//   build     the pages for production (Vite, when the application has app/frontend/)
+//   verify    the application's tests (app/tests/), against the running application
+//
+// What a start recorded is in app/logs/run.json; the process's output in app/logs/app.log.
+import fs from "node:fs";
+import net from "node:net";
+import path from "node:path";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { Config } from "../app/Config.ts";
+
+export type RunStatus = { status: "running" | "stopped" | "unhealthy"; pid?: number; url: string; project: string; detail?: string };
+
+export class AppRunner {
+  readonly project: string;
+  readonly entry: string;
+  readonly #config: Config;
+  readonly #log: (line: string) => void;
+
+  constructor(project: string, { entry, log = (line: string) => console.log(line) }: { entry?: string; log?: (line: string) => void } = {}) {
+    this.project = path.resolve(project);
+    this.entry = path.resolve(this.project, entry ?? path.join("app", "backend", "app.ts"));
+    this.#config = new Config(this.project);
+    this.#log = log;
+  }
+
+  get url(): string { return `http://${this.#config.host}:${this.#config.port}`; }
+  get #runFile(): string { return path.join(this.project, "app", "logs", "run.json"); }
+  get #outputFile(): string { return path.join(this.project, "app", "logs", "app.log"); }
+
+  async start(): Promise<RunStatus> {
+    if (!fs.existsSync(this.entry)) throw new Error(`No application entry at ${path.relative(this.project, this.entry)}: it is where the application's class calls Application.main.`);
+    await this.stop();
+    await this.#portFree();
+    fs.mkdirSync(path.dirname(this.#outputFile), { recursive: true });
+    const out = fs.openSync(this.#outputFile, "a");
+    const child = spawn(process.execPath, [this.entry], { cwd: this.project, env: process.env, stdio: ["ignore", out, out], detached: true, windowsHide: true });
+    await new Promise<void>((resolve, reject) => { child.once("spawn", () => resolve()); child.once("error", reject); });
+    child.unref();
+    fs.closeSync(out);
+    fs.writeFileSync(this.#runFile, JSON.stringify({ pid: child.pid, entry: this.entry, url: this.url, startedAt: new Date().toISOString() }, null, 2) + "\n");
+    this.#log(`Starting ${path.basename(this.project)} at ${this.url} (output in app/logs/app.log)`);
+    for (let i = 0; i < 120; i++) {
+      const s = await this.status();
+      if (s.status === "running") { this.#log(`Ready: ${this.url}`); return s; }
+      if (!this.#alive(child.pid!)) break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    await this.stop();
+    throw new Error(`The application did not become healthy; see app/logs/app.log`);
+  }
+
+  async status(): Promise<RunStatus> {
+    const run = this.#recorded();
+    const base = { url: this.url, project: this.project };
+    if (!run || !this.#alive(run.pid)) return { status: "stopped", ...base };
+    try {
+      const r = await fetch(`${this.url}/health`, { signal: AbortSignal.timeout(2000) });
+      const health = await r.json() as { status?: string; project?: string };
+      const ours = !!health.project && path.resolve(health.project).toLowerCase() === this.project.toLowerCase();
+      if (r.ok && health.status === "healthy" && ours) return { status: "running", pid: run.pid, ...base };
+      return { status: "unhealthy", pid: run.pid, ...base, detail: ours ? `health: ${health.status}` : `the port answers for another project (${health.project})` };
+    } catch (e) {
+      return { status: "unhealthy", pid: run.pid, ...base, detail: (e as Error).message };
+    }
+  }
+
+  async stop(): Promise<void> {
+    const run = this.#recorded();
+    if (!run) return;
+    if (this.#alive(run.pid)) {
+      const command = this.#commandLine(run.pid);
+      // Only the process this start recorded: a reused PID belongs to someone else, and is left alone.
+      if (command && !command.toLowerCase().includes(path.basename(run.entry).toLowerCase())) throw new Error(`The recorded process ${run.pid} is now another program's; it was left alone.`);
+      this.#log(`Stopping ${path.basename(this.project)} (process ${run.pid})`);
+      if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(run.pid), "/T", "/F"], { windowsHide: true });
+      else process.kill(run.pid, "SIGTERM");
+      for (let i = 0; i < 40 && this.#alive(run.pid); i++) await new Promise((r) => setTimeout(r, 250));
+    }
+    fs.rmSync(this.#runFile, { force: true });
+  }
+
+  async restart(): Promise<RunStatus> {
+    await this.stop();
+    return this.start();
+  }
+
+  /** The pages for production, when the application has them; returns false when it has none. */
+  build(): boolean {
+    const frontend = path.join(this.project, "app", "frontend");
+    if (!fs.existsSync(path.join(frontend, "index.html"))) { this.#log("No pages to build (app/frontend/)."); return false; }
+    const result = spawnSync(process.execPath, [this.#bin("vite"), "build", frontend], { cwd: this.project, stdio: "inherit", windowsHide: true });
+    if (result.status !== 0) throw new Error("The pages did not build.");
+    return true;
+  }
+
+  /** The application's tests (app/tests/), the application running; true when they pass. */
+  async verify(): Promise<boolean> {
+    const status = await this.status();
+    if (status.status !== "running") await this.start();
+    const tests = path.join(this.project, "app", "tests");
+    if (!fs.existsSync(tests)) { this.#log("No tests (app/tests/)."); return true; }
+    const files = fs.readdirSync(tests).filter((f) => /\.test\.(ts|js|mjs)$/.test(f)).map((f) => path.join(tests, f));
+    const result = spawnSync(process.execPath, ["--test", "--test-concurrency=1", ...files], { cwd: this.project, stdio: "inherit", env: { ...process.env, MDE_APP_URL: this.url }, windowsHide: true });
+    return result.status === 0;
+  }
+
+  #recorded(): { pid: number; entry: string } | null {
+    try { return JSON.parse(fs.readFileSync(this.#runFile, "utf8")); } catch { return null; }
+  }
+
+  #alive(pid: number): boolean {
+    try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === "EPERM"; }
+  }
+
+  #commandLine(pid: number): string {
+    try {
+      return process.platform === "win32"
+        ? execFileSync("powershell.exe", ["-NoProfile", "-Command", `(Get-CimInstance Win32_Process -Filter "ProcessId = ${Number(pid)}").CommandLine`], { encoding: "utf8", windowsHide: true }).trim()
+        : fs.readFileSync(`/proc/${pid}/cmdline`, "utf8").replace(/\0/g, " ");
+    } catch { return ""; }
+  }
+
+  async #portFree(): Promise<void> {
+    const free = () => new Promise<boolean>((resolve) => {
+      const s = net.createServer();
+      s.once("error", () => resolve(false));
+      s.listen(this.#config.port, this.#config.host, () => s.close(() => resolve(true)));
+    });
+    for (let i = 0; i < 20; i++) { if (await free()) return; await new Promise((r) => setTimeout(r, 250)); }
+    throw new Error(`Port ${this.#config.port} on ${this.#config.host} is taken by another process; it was left alone. Set MDE_RUNTIME_PORT in .env.`);
+  }
+
+  #bin(name: string): string {
+    for (let at = this.project; ; at = path.dirname(at)) {
+      const pkg = path.join(at, "node_modules", name, "package.json");
+      if (fs.existsSync(pkg)) {
+        const bin = JSON.parse(fs.readFileSync(pkg, "utf8")).bin;
+        return path.join(path.dirname(pkg), typeof bin === "string" ? bin : bin[name]);
+      }
+      if (path.dirname(at) === at) throw new Error(`${name} is not installed (npm install)`);
+    }
+  }
+}

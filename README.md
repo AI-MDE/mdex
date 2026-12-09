@@ -7,10 +7,12 @@ The MDE runtime and the applications that run on it, in one repository.
 | [packages/runtime](packages/runtime) | `@ai-mde/runtime`: runs an application from its design (model, engine, stores, HTTP API, business events, work items, scenarios) | not yet |
 | [packages/auth](packages/auth) | `@ai-mde/auth`: users linked to the records that are people, login, sessions; Node and NestJS adapters | not yet |
 | [packages/help](packages/help) | `@ai-mde/help`: online help, the user guide beside the page; Node and NestJS adapters, a React panel | not yet |
+| [packages/pages](packages/pages) | `@ai-mde/pages`: the framework's pages, drawn from the runtime's model by convention (a profile page for each root entity, `RuntimeApp`), or written as JSON on a layout tree, with a designer | not yet |
 | [apps/hr-prototypex](apps/hr-prototypex) | HR-Prototype on the runtime: React and Carbon pages, Entity Classes, scenarios, its user guide | no |
 
 ## Docs
 
+- [**Building an application on the runtime**](docs/building-an-application.md): the one page to read before building one: what you write (the design, Entity Classes, seed, tests), its formats with an example, and what the framework already does. Read it instead of the source.
 - [The runtime and the application](docs/runtime-application-architecture.md): the architectural overview, what is built and what is proposed: the processes, the components, the model, the engine and Entity Classes, transactions, storage, authentication, the API, how it starts, and the status.
 - [Architecture principles](docs/architecture-review-principles.md) and [findings](docs/architecture-review-findings.md): the rules the runtime is held to, and where it stands against them.
 - [Portable application lifecycle contract](docs/portable-application-lifecycle.md): what must happen at each lifecycle point, in what order, on any stack.

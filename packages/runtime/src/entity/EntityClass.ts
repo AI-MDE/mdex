@@ -156,6 +156,7 @@ export class EntityClass {
       completedBase(ctx, "delete");
       return true;
     }
+    await this.deleteComposed(String(current[this.key]), ctx);
     await this.assertUnreferenced(String(current[this.key]));
     await this.engine.removeRecord(this.entity, current, ctx);
     await this.afterDelete(current, ctx);
@@ -313,9 +314,11 @@ export class EntityClass {
   assertStateChange(current: Rec, record: Rec, operation: string) {
     const state = this.entity.stateAttribute as string | undefined;
     if (!state || String(record[state] ?? "") === String(current[state] ?? "")) return;
-    const named = (t: string) => t === operation || (t.startsWith(operation) && /^[A-Z]/.test(t.slice(operation.length)));
+    // A transition this operation makes: one it names (meta/transitions.ts), or, in a model made by
+    // other code, one of the operation's own name.
+    const named = (t: string, x: Record<string, unknown>) => (x.operation ?? t) === operation;
     const transitions = Object.entries(this.entity.transitions ?? {});
-    const allowed = transitions.some(([t, x]) => named(t) && String(x.to) === String(record[state]) && (x.from as unknown[]).map(String).includes(String(current[state] ?? "")));
+    const allowed = transitions.some(([t, x]) => named(t, x) && String(x.to) === String(record[state]) && (x.from as unknown[]).map(String).includes(String(current[state] ?? "")));
     if (!allowed) {
       const by = transitions.map(([t]) => t);
       throw invalid(`${state} cannot move from ${current[state]} to ${record[state]} by ${operation}${by.length ? `: it moves by its transitions (${by.join(", ")})` : ""}`);
@@ -340,6 +343,23 @@ export class EntityClass {
 
   // A record still referenced by another is not deleted: the reference would point at nothing.
   // (A relationship's Cascade is recorded in the model, not applied here.)
+  /**
+   * The records that belong to this one (a reference whose `kind` is `composition`): deleted first, in
+   * the same transaction, each by its own entity's `delete`, so its hooks, its audit and the caller's
+   * authorization apply, and a refused one undoes the whole delete.
+   */
+  async deleteComposed(id: string, ctx: Context) {
+    for (const other of this.engine.entities.values()) {
+      for (const [attr, spec] of Object.entries(other.attributes || {})) {
+        if (spec.type !== "reference" || spec.entity !== this.name || spec.kind !== "composition") continue;
+        const children = await this.engine.readWhere(other.name, { [attr]: id });
+        if (!children.length) continue;
+        if (!other.operations?.delete) throw conflict(`${this.name} ${id} has ${children.length} ${other.name} record${children.length === 1 ? "" : "s"} of its own (${attr}), and ${other.name} has no delete operation to remove them: design one`);
+        for (const child of children) await ctx.tx.run(other.name, "delete", { id: String(child[other.key || "id"]) });
+      }
+    }
+  }
+
   async assertUnreferenced(id: string) {
     for (const other of this.engine.entities.values()) {
       for (const [attr, spec] of Object.entries(other.attributes || {})) {

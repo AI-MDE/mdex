@@ -4,6 +4,22 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/runtime 0.17.0 (2026-12-09)
+
+**The workflow part of `/meta`**, built from the design the `bpmn-integration` branch already had. Workflow is OWF's
+(bpmnServer4): OWF runs these definitions; the runtime serves them. **To be verified by the OWF side.**
+
+- **The design schema takes a capability design's `processes`** (Method 0.7.2, the section built on mde's
+  `bpmn-process-mode` branch, unchanged): `realizes`, `title`, `version`, `file`, each a BPMN 2.0 file beside the
+  design (`processes/<key>.bpmn`). A design with processes no longer fails to load.
+- **`meta/WorkflowDefinitions.ts`** reads every process with its BPMN, and checks when the runtime starts that each
+  file is there and is a BPMN 2.0 process (its definitions in OMG's namespace, with a process). A missing one, or one
+  of another form, stops the start.
+- **`GET /meta/workflow`:** `{ engine, processes: [{ capability, key, title, version, realizes, file, bpmn }] }`.
+  `/meta/workflow/schema` is the capability design schema (its `processes`).
+- **The runtime does not deploy or run them.** The branch's process mode, which did, stays parked.
+- Tests: `test/workflow-definitions.test.js`; `test/runtime-schemas.test.js` updated.
+
 ## @ai-mde/runtime 0.16.0 (2026-12-09)
 
 **The application's API as OpenAPI 3.1**, served at `GET /meta/api`. This is the roadmap's "OpenAPI from the design"

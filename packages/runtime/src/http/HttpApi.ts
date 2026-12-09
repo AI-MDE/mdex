@@ -27,6 +27,7 @@ import { MetaApi } from "./MetaApi.ts";
 import { RuntimeSchemas, RuntimeSchema } from "../meta/RuntimeSchemas.ts";
 import { ModelError } from "../meta/ModelError.ts";
 import { OpenApiDocument } from "../meta/OpenApiDocument.ts";
+import { WorkflowDefinitions } from "../meta/WorkflowDefinitions.ts";
 
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
@@ -61,12 +62,15 @@ export class HttpApi {
     }
     // The capability designs, each valid against the capability design schema: the data model and the use cases.
     const designs = () => (model.files ?? []).filter((f) => path.basename(f) === "design.json").map((f) => ({ capability: path.basename(path.dirname(f)), design: readJson(f) }));
+    // The workflows (the designs' processes, each a BPMN file), checked now: a missing or non-BPMN file stops the start.
+    const workflow = WorkflowDefinitions.load((model.files ?? []).filter((f) => path.basename(f) === "design.json"));
     const meta = new MetaApi({
       application: path.basename(config.project), ui, catalog: () => PageCatalog.build(entities, ui.toJSON()),
       sources: {
         dataModel: () => ({ designs: designs().map(({ capability, design }) => ({ capability, design: { ...design, useCases: undefined, pages: undefined } })) }),
         useCases: () => ({ designs: designs().map(({ capability, design }) => ({ capability, useCases: design.useCases ?? {} })) }),
         accessControl: () => (fs.existsSync(authorizationFile) ? readJson(authorizationFile) : null),
+        workflow: () => workflow.toJSON(),
         api: () => OpenApiDocument.build(entities, { title: path.basename(config.project), version: appVersion }).toJSON(),
       },
     });

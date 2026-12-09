@@ -15,6 +15,8 @@ export const RuntimeSchema = Object.freeze({
   UseCases: { part: "use-cases", file: "capability-design.schema.json", about: "use cases: goal, steps, actors, operations (the capability designs)" },
   AccessControl: { part: "access-control", file: "access-control.schema.json", about: "the roles, and who may run each operation (specs/design/authorization.json)" },
   Ui: { part: "ui", file: "ui.schema.json", about: "style, navigation, profile overrides, pages (specs/design/ui.json)" },
+  // The workflows: the capability designs' `processes`, each a BPMN 2.0 file (OMG's standard). Workflow is OWF's: OWF runs them.
+  Workflow: { part: "workflow", file: "capability-design.schema.json", about: "the processes (the capability designs' processes), each a BPMN 2.0 definition; OWF (bpmnServer4) runs them" },
   // The application's API, as OpenAPI 3.1, generated from the model (OpenApiDocument): its schema is OpenAPI's own,
   // published by the OpenAPI Initiative, named here and not shipped.
   Api: { part: "api", file: null, external: "https://spec.openapis.org/oas/3.1/schema/2022-10-07", about: "the API every operation is served at, as OpenAPI 3.1 (generated from the model)" },

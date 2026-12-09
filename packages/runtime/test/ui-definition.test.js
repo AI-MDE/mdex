@@ -72,7 +72,7 @@ test("what the schema cannot say: the data model's names, the access control's r
 
 test("/meta: the index, the UI definition, its runtime schema, its page catalog; nothing else", () => {
   const ui = UiDefinition.load(specsWith(valid), entities, roles);
-  const sources = { dataModel: () => ({ designs: [] }), useCases: () => ({ designs: [] }), accessControl: () => null, api: () => ({}) };
+  const sources = { dataModel: () => ({ designs: [] }), useCases: () => ({ designs: [] }), accessControl: () => null, api: () => ({}), workflow: () => ({ processes: [] }) };
   const meta = new MetaApi({ application: "shop", ui, catalog: () => PageCatalog.build(entities, ui.toJSON()), sources });
   const index = meta.answer("/meta");
   assert.equal(index.application, "shop");

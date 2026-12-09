@@ -11,10 +11,11 @@ import { PageCatalog } from "../src/meta/PageCatalog.ts";
 
 const read = (name) => JSON.parse(fs.readFileSync(new URL(`../schemas/${name}`, import.meta.url), "utf8"));
 
-test("five parts, each with its runtime schema; the data model and the use cases reuse the capability design schema; the API's is OpenAPI's", () => {
+test("six parts, each with its runtime schema; the data model, use cases and workflow reuse the capability design schema; the API's is OpenAPI's", () => {
   assert.deepEqual(RuntimeSchemas.all().map((s) => [s.part, s.file]), [
     ["data-model", "capability-design.schema.json"], ["use-cases", "capability-design.schema.json"],
-    ["access-control", "access-control.schema.json"], ["ui", "ui.schema.json"], ["api", null],
+    ["access-control", "access-control.schema.json"], ["ui", "ui.schema.json"],
+    ["workflow", "capability-design.schema.json"], ["api", null],
   ]);
   for (const s of RuntimeSchemas.all().filter((x) => x.file)) assert.ok(RuntimeSchemas.schema(s), `${s.file} is shipped`);
   assert.match(RuntimeSchemas.id(RuntimeSchema.Api), /^https:\/\/spec\.openapis\.org\/oas\/3\.1\//, "OpenAPI's own schema, named, not shipped");
@@ -42,18 +43,19 @@ test("/meta lists every part with its schema; each part and its schema are serve
     useCases: () => ({ designs: [{ capability: "sales", useCases: {} }] }),
     accessControl: () => ({ roles: { clerk: { title: "Clerk" } } }),
     api: () => ({ openapi: "3.1.0" }),
+    workflow: () => ({ engine: "OWF", processes: [] }),
   } });
   assert.deepEqual(meta.answer("/meta").parts.map((p) => [p.part, p.url, p.schemaUrl]), [
     ["data-model", "/meta/data-model", "/meta/data-model/schema"], ["use-cases", "/meta/use-cases", "/meta/use-cases/schema"],
     ["access-control", "/meta/access-control", "/meta/access-control/schema"], ["ui", "/meta/ui", "/meta/ui/schema"],
-    ["api", "/meta/api", "/meta/api/schema"],
+    ["workflow", "/meta/workflow", "/meta/workflow/schema"], ["api", "/meta/api", "/meta/api/schema"],
   ]);
+  assert.equal(meta.answer("/meta/workflow").engine, "OWF");
   assert.equal(meta.answer("/meta/api").openapi, "3.1.0");
   assert.match(meta.answer("/meta/api/schema").$ref, /openapis\.org/);
   assert.equal(meta.answer("/meta/data-model").designs[0].capability, "sales");
   assert.equal(meta.answer("/meta/access-control").roles.clerk.title, "Clerk");
   assert.equal(meta.answer("/meta/access-control/schema").$id, "@ai-mde/runtime/schemas/access-control.schema.json");
   assert.equal(meta.answer("/meta/use-cases/schema").title, read("capability-design.schema.json").title);
-  assert.equal(meta.answer("/meta/workflow"), undefined, "workflow is not a part yet");
   assert.equal(meta.answer("/meta/ui/nothing"), undefined);
 });

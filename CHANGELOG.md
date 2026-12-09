@@ -4,6 +4,36 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/runtime 0.15.0 (2026-12-09)
+
+`/meta` is complete for the four parts that exist, **reusing what the Method and the runtime already defined**
+(mde `specs/design/framework/runtime-schemas.md`).
+
+- **`meta/RuntimeSchemas.ts`** lists each part and its runtime schema:
+  - `data-model` and `use-cases` use the Method's **capability design schema**, which the runtime already
+    validated every design against;
+  - `access-control` uses **`access-control.schema.json`** (new), the schema of the Method's existing authorization
+    format, unchanged. Both existing `authorization.json` files are valid against it;
+  - `ui` uses `ui.schema.json`.
+- **`/meta`:**
+  - `GET /meta` lists all four;
+  - `GET /meta/<part>` serves the part, and `/meta/<part>/schema` its schema;
+  - `data-model` and `use-cases` are the capability designs, each valid against the schema;
+  - `access-control` is `authorization.json`.
+- **`authorization.json` is checked against its schema when the runtime starts**, as `ui.json` is.
+- **The UI schema's `measure` and `conditions` are the capability design schema's**, copied unchanged: a measure
+  means the same in both. Attribute names in its profiles follow the design's naming.
+- **What stays:** `GET /model`, `/use-cases` and `/capabilities`, the compiled view the runtime contract (C1 to C3)
+  and its callers rely on.
+- Tests: `test/runtime-schemas.test.js`, `test/ui-definition.test.js` updated. The contract's scenarios M1 to M5 are in
+  the mde tools' `test/runtime-contract/SCENARIOS.md`.
+
+## @ai-mde/runtime 0.14.1 (2026-12-09)
+
+- **The starter's `.gitignore` lists `.env`.** `.env` holds this machine's settings and, with logins, the session
+  secret (`AUTH_SECRET`), so it must never be committed. Before this release an application made by the starter
+  alone (not through `mde init`, which already adds it) could commit it.
+
 ## @ai-mde/runtime 0.14.0, @ai-mde/pages 0.5.0 (2026-12-09)
 
 **Runtime schemas and `/meta`:** an application on the runtime is fully discoverable (mde

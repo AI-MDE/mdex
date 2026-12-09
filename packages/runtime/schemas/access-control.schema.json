@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "@ai-mde/runtime/schemas/access-control.schema.json",
+  "title": "Access control",
+  "description": "A runtime schema (mde specs/design/framework/runtime-schemas.md) for the format the Method already defines (metamodel/design/model/authorization.md): an application's roles, and per entity and operation the roles that may run it, in its specs/design/authorization.json, written by mde authorization from the use cases. Served at /meta/access-control.",
+  "type": "object",
+  "required": ["roles"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "$comment": { "type": "string" },
+    "roles": {
+      "type": "object",
+      "description": "Every role of the application, by its id: its title and description, compiled from its Role spec.",
+      "propertyNames": { "$ref": "#/$defs/roleId" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["title"],
+        "additionalProperties": false,
+        "properties": {
+          "title": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" },
+          "reads": { "const": "all", "description": "The role reads every entity: oversight no use case describes." }
+        }
+      }
+    }
+  },
+  "propertyNames": { "anyOf": [{ "enum": ["$schema", "$comment", "roles"] }, { "$ref": "#/$defs/entity" }] },
+  "additionalProperties": {
+    "type": "object",
+    "description": "An entity's grants: each operation (read covers reading one record and the list), and the role ids that may run it; an operation no role may run is listed with none.",
+    "propertyNames": { "$ref": "#/$defs/operation" },
+    "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/roleId" } }
+  },
+  "$defs": {
+    "entity": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+    "operation": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
+    "roleId": { "type": "string", "pattern": "^[a-z][A-Za-z0-9-]*$" }
+  }
+}

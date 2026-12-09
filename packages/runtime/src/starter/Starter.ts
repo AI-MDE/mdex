@@ -48,7 +48,8 @@ export class Starter {
   }
 
   /** Lines the application's .gitignore needs. */
-  gitignore(): string[] { return ["node_modules/", "app/data/data.json", "app/logs/", "app/frontend/dist/"]; }
+  // .env holds this machine's settings and, with logins, the session secret (AUTH_SECRET): never committed.
+  gitignore(): string[] { return [".env", "node_modules/", "app/data/data.json", "app/logs/", "app/frontend/dist/"]; }
 
   /** Settings the application's .env needs, with their defaults. */
   env(): string[] {

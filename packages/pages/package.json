@@ -32,12 +32,12 @@
     "model:hrdemo": "node scripts/model-from-specs.mjs ../../../../hrdemo samples/hrdemo/model.json"
   },
   "peerDependencies": {
-    "@ai-mde/runtime": ">=0.14.0",
+    "@ai-mde/runtime": ">=0.15.0",
     "react": ">=18.3.1",
     "react-dom": ">=18.3.1"
   },
   "devDependencies": {
-    "@ai-mde/runtime": "^0.14.0",
+    "@ai-mde/runtime": "^0.15.0",
     "@vitejs/plugin-react": "^5.0.0",
     "playwright": "^1.64.1",
     "react": "^19.2.0",

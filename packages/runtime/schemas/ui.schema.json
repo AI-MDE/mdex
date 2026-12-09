@@ -4,118 +4,336 @@
   "title": "UI definition",
   "description": "A runtime schema (mde specs/design/framework/runtime-schemas.md): an application's UI, in its specs/design/ui.json. Its style, its navigation per role, its overrides of the profile pages the conventions give, and every page that is not a profile (dashboards, the application's own). Validated when the runtime starts; served at /meta/ui.",
   "type": "object",
-  "required": ["$schema"],
+  "required": [
+    "$schema"
+  ],
   "additionalProperties": false,
   "properties": {
-    "$schema": { "type": "string", "pattern": "ui\\.schema\\.json$" },
-    "$comment": { "type": "string" },
-    "version": { "type": "integer", "minimum": 1, "description": "The definition's own version, for its readers; the schema's version is the runtime's." },
+    "$schema": {
+      "type": "string",
+      "pattern": "ui\\.schema\\.json$"
+    },
+    "$comment": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The definition's own version, for its readers; the schema's version is the runtime's."
+    },
     "style": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "accent": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "description": "The accent colour." },
-        "density": { "enum": ["comfortable", "compact"] }
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "description": "The accent colour."
+        },
+        "density": {
+          "enum": [
+            "comfortable",
+            "compact"
+          ]
+        }
       }
     },
     "navigation": {
       "type": "object",
       "description": "Per role (its id in the access control): its landing page and its menu, by page id. A role with none gets its dashboards, then every page it may use.",
-      "propertyNames": { "$ref": "#/$defs/id" },
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "landing": { "$ref": "#/$defs/pageId" },
-          "menu": { "type": "array", "items": { "$ref": "#/$defs/pageId" } }
+          "landing": {
+            "$ref": "#/$defs/pageId"
+          },
+          "menu": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/pageId"
+            }
+          }
         }
       }
     },
     "profiles": {
       "type": "object",
       "description": "Overrides of the profile pages, per entity (its name in the data model). What they leave out follows the conventions.",
-      "propertyNames": { "$ref": "#/$defs/entity" },
+      "propertyNames": {
+        "$ref": "#/$defs/entity"
+      },
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "omit": { "type": "boolean", "description": "No profile: an entity no one starts from (a list of types)." },
-          "columns": { "type": "array", "items": { "$ref": "#/$defs/id" }, "description": "The list's columns, in order (attributes)." },
-          "hidden": { "type": "array", "items": { "$ref": "#/$defs/id" }, "description": "Attributes not shown." },
-          "children": { "type": "array", "items": { "$ref": "#/$defs/id" }, "description": "The records that refer to it shown, in order (the relationships' names)." },
-          "tabs": { "type": "boolean", "description": "The children as tabs (the default), or one above the other." }
+          "omit": {
+            "type": "boolean",
+            "description": "No profile: an entity no one starts from (a list of types)."
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/name"
+            },
+            "description": "The list's columns, in order (attributes)."
+          },
+          "hidden": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/name"
+            },
+            "description": "Attributes not shown."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/name"
+            },
+            "description": "The records that refer to it shown, in order (the relationships' names)."
+          },
+          "tabs": {
+            "type": "boolean",
+            "description": "The children as tabs (the default), or one above the other."
+          }
         }
       }
     },
     "pages": {
       "type": "object",
       "description": "Every page that is not a profile, by id.",
-      "propertyNames": { "$ref": "#/$defs/pageId" },
+      "propertyNames": {
+        "$ref": "#/$defs/pageId"
+      },
       "additionalProperties": {
         "oneOf": [
-          { "$ref": "#/$defs/dashboard" },
-          { "$ref": "#/$defs/page" }
+          {
+            "$ref": "#/$defs/dashboard"
+          },
+          {
+            "$ref": "#/$defs/page"
+          }
         ]
       }
     }
   },
   "$defs": {
-    "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$" },
-    "entity": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
-    "pageId": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
-    "roles": { "type": "array", "items": { "$ref": "#/$defs/id" }, "description": "Who may see it (role ids); none: whoever may use what it shows." },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+    },
+    "entity": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z0-9]*$"
+    },
+    "pageId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "description": "Who may see it (role ids); none: whoever may use what it shows."
+    },
     "dashboard": {
       "type": "object",
-      "required": ["kind", "title", "measures"],
+      "required": [
+        "kind",
+        "title",
+        "measures"
+      ],
       "additionalProperties": false,
       "properties": {
-        "kind": { "const": "dashboard" },
-        "title": { "type": "string", "minLength": 1 },
-        "description": { "type": "string" },
-        "roles": { "$ref": "#/$defs/roles" },
-        "measures": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/measure" } }
+        "kind": {
+          "const": "dashboard"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "description": {
+          "type": "string"
+        },
+        "roles": {
+          "$ref": "#/$defs/roles"
+        },
+        "measures": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/measure"
+          }
+        }
       }
     },
     "measure": {
       "type": "object",
-      "required": ["title", "entity", "aggregate"],
+      "required": [
+        "title",
+        "entity",
+        "aggregate"
+      ],
       "additionalProperties": false,
       "properties": {
-        "title": { "type": "string", "minLength": 1 },
-        "entity": { "$ref": "#/$defs/entity" },
-        "aggregate": { "enum": ["count", "sum", "avg", "min", "max"] },
-        "attribute": { "$ref": "#/$defs/id" },
-        "where": { "type": "object", "description": "Conditions on attributes, as a rule's (the data model's conditions)." },
-        "by": { "$ref": "#/$defs/id" }
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "entity": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z0-9]*$"
+        },
+        "aggregate": {
+          "enum": [
+            "count",
+            "sum",
+            "avg",
+            "min",
+            "max"
+          ]
+        },
+        "attribute": {
+          "$ref": "#/$defs/name"
+        },
+        "where": {
+          "$ref": "#/$defs/conditions"
+        },
+        "by": {
+          "$ref": "#/$defs/name"
+        }
       },
-      "if": { "properties": { "aggregate": { "enum": ["sum", "avg", "min", "max"] } } },
-      "then": { "required": ["attribute"] }
+      "if": {
+        "properties": {
+          "aggregate": {
+            "enum": [
+              "sum",
+              "avg",
+              "min",
+              "max"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "attribute"
+        ]
+      }
     },
     "page": {
       "type": "object",
-      "required": ["kind", "title", "serves"],
+      "required": [
+        "kind",
+        "title",
+        "serves"
+      ],
       "additionalProperties": false,
       "properties": {
-        "kind": { "const": "page" },
-        "title": { "type": "string", "minLength": 1 },
-        "description": { "type": "string" },
-        "roles": { "$ref": "#/$defs/roles" },
+        "kind": {
+          "const": "page"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "description": {
+          "type": "string"
+        },
+        "roles": {
+          "$ref": "#/$defs/roles"
+        },
         "serves": {
           "type": "array",
           "minItems": 1,
           "description": "What it performs, for the page catalog: a link names an entity and a function, never a page.",
           "items": {
             "type": "object",
-            "required": ["entity", "function"],
+            "required": [
+              "entity",
+              "function"
+            ],
             "additionalProperties": false,
             "properties": {
-              "entity": { "$ref": "#/$defs/entity" },
-              "function": { "$ref": "#/$defs/id", "description": "list, view, create, edit, delete, or an operation's name." }
+              "entity": {
+                "$ref": "#/$defs/entity"
+              },
+              "function": {
+                "$ref": "#/$defs/id",
+                "description": "list, view, create, edit, delete, or an operation's name."
+              }
             }
           }
         },
-        "record": { "$ref": "#/$defs/id", "description": "The address parameter that chooses its record." }
+        "record": {
+          "$ref": "#/$defs/name",
+          "description": "The address parameter that chooses its record."
+        }
       }
-    }
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]*$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "condition": {
+      "description": "A value the attribute must equal, or a named condition (the runtime's conditions.ts). A comparison takes a `value` or another attribute of the record (`field`).",
+      "anyOf": [
+        {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        {
+          "type": "object",
+          "required": [
+            "condition"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "condition": {
+              "enum": [
+                "present",
+                "absent",
+                "filled",
+                "equals",
+                "notEquals",
+                "in",
+                "notIn",
+                "less",
+                "atMost",
+                "greater",
+                "atLeast"
+              ]
+            },
+            "value": {},
+            "field": {
+              "$ref": "#/$defs/name"
+            }
+          },
+          "not": {
+            "required": [
+              "value",
+              "field"
+            ]
+          }
+        }
+      ]
+    },
+    "conditions": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/condition"
+      }
+    },
+    "$comment": "name, text, condition, conditions and measure are the capability design schema's (capability-design.schema.json), copied unchanged; the runtime's tests keep them equal."
   }
 }

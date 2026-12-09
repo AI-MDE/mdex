@@ -1,0 +1,33 @@
+// The runtime schemas (mde specs/design/framework/runtime-schemas.md): formal artifacts, one per concern, shipped in
+// the package's schemas/ folder and exported as @ai-mde/runtime/schemas/*. An application's part is valid against its
+// schema; /meta serves each part and its schema. Most reuse what existed: the data model and the use cases are the
+// capability design's schema (the Method's), access control is the Method's authorization format; the UI is new.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { validateJson } from "./json-schema.js";
+
+const FOLDER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "schemas");
+
+/** The parts an application describes itself by, each with its runtime schema's file. */
+export const RuntimeSchema = Object.freeze({
+  DataModel: { part: "data-model", file: "capability-design.schema.json", about: "entities, attributes, relationships, states and transitions, operations, rules, events (the capability designs)" },
+  UseCases: { part: "use-cases", file: "capability-design.schema.json", about: "use cases: goal, steps, actors, operations (the capability designs)" },
+  AccessControl: { part: "access-control", file: "access-control.schema.json", about: "the roles, and who may run each operation (specs/design/authorization.json)" },
+  Ui: { part: "ui", file: "ui.schema.json", about: "style, navigation, profile overrides, pages (specs/design/ui.json)" },
+} as const);
+export type RuntimeSchemaPart = (typeof RuntimeSchema)[keyof typeof RuntimeSchema];
+
+export class RuntimeSchemas {
+  static all(): RuntimeSchemaPart[] { return Object.values(RuntimeSchema); }
+
+  static byPart(part: string): RuntimeSchemaPart | undefined { return RuntimeSchemas.all().find((s) => s.part === part); }
+
+  /** The schema's id, as a definition names it in `$schema`. */
+  static id(s: RuntimeSchemaPart): string { return `@ai-mde/runtime/schemas/${s.file}`; }
+
+  static schema(s: RuntimeSchemaPart): Record<string, unknown> { return JSON.parse(fs.readFileSync(path.join(FOLDER, s.file), "utf8")); }
+
+  /** The problems of a value against a part's schema; none: []. */
+  static validate(s: RuntimeSchemaPart, value: unknown): string[] { return validateJson(value, RuntimeSchemas.schema(s)); }
+}

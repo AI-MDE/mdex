@@ -1,16 +1,22 @@
 ---
 type: roadmap
 title: MDEX roadmap
-status: current (2026-10-21)
+status: current (2026-12-09)
 ---
 
 # MDEX roadmap
 
-What is next for the MDE runtime and its packages, in the order proposed. Each item links its design when there is one; the [runtime overview](runtime-application-architecture.md) §25 says what is built.
+What is next for the MDE runtime and its packages, in the order proposed. Each item links its design when there is one; the [runtime overview](runtime-application-architecture.md) §25 says what is built, and the [changelog](../CHANGELOG.md) how.
 
 ## Built recently
 
-Application and container (0.5); business events (0.6); work items (0.7); online help, the architecture review's corrections (0.8); one process on one port, nothing built to start (0.9). CI runs every package's tests on each push to `main`.
+- **Before December:** Application and container (0.5); business events (0.6); work items (0.7); online help, the architecture review's corrections (0.8); one process on one port, nothing built to start (0.9).
+- **Framework first** (runtime 0.9.1–0.13, mde `specs/architecture/framework-first.md`): what every application wrote for itself is the framework's, from the starter (`mde init --stack mde-runtime`) to composition and the capability with its entities.
+- **The pages** (`@ai-mde/pages` 0.2–0.17): profile pages by convention and dashboards, the page catalog, the page designer (layouts saved in `ui.json`), the Filter panel (quick search, chips, More), panel types an application adds (`Extensions`), the Chart panel, the Help add-on; context values, lists read a page at a time, operation forms, authorization from the application, controls, List hooks, page templates and pages of the application's own (0.15–0.17).
+- **`/meta`** (runtime 0.14–0.17): the application describes itself, each part with its runtime schema; **the API as OpenAPI 3.1** (`/meta/api`); the workflow part.
+- **The App Runner** (`mdex-app`, 0.18) and **the super-user** (`AUTH_SUPER_USER_ROLE`, 0.19).
+
+CI runs every package's tests on each push to `main`.
 
 ## Now
 
@@ -18,8 +24,9 @@ Application and container (0.5); business events (0.6); work items (0.7); online
 |---|---|---|
 | **Related records in one read** (`?include=`) | A page that shows an employee, their skills and their assignments makes three requests today, and HR-Prototypex loads every entity at start to join them in the browser. `GET /api/Employee/e1?include=skills,assignments.project`: what may be included is the design's relationships (both ways); each included record within the caller's read restriction; two levels at most, one query per relationship. | to write |
 | **Multi-record transactions from a client** | Today several changes are one transaction only on the server (a custom operation's `ctx.tx.run`, `app.transaction`). A client (a page saving an order and its lines) has no way to ask for several changes, all or none. Two forms: **designed use cases that run** (their steps naming the operations they invoke, so `POST /use-cases/<id>/run` carries out the design's own use case), and a **batch** (`POST /api/transaction`, a list of operations, a later one referring to a record an earlier one made), each authorized as the caller, all in one transaction. | below; to write |
-| **OpenAPI from the design** | The runtime's API is REST, but it publishes no OpenAPI document: `GET /openapi.json`, generated from the design (entities, operations, `include`, refusals), as the full-stack `openapi-contract` Feature describes theirs; a Swagger page in development. For client generation, contract tests, and AI agents reading the API. | to write |
-| **List search, then pagination** | Lists return everything; a page's search box matches the page in hand. | [list-search.md](list-search.md) |
+| **The pages' views and work queues** | A named set of filters, sort, columns and layout; queues made in advance; shared and watched views (step 3 of the extensions design; steps 1, 2 and 4 are built, pages 0.15–0.17). | mde `specs/design/framework/pages-extensions.md` |
+| **Inbox, outbox refinements and policies, from OWF** | Messages from other systems taken durably, then applied once; notification and security policies declared in the design. Proposed, for review. | mde `specs/design/framework/inbox-outbox-policies.md` |
+| **List search and pagination on the server** | The pages search and filter in the browser, over the data the page read (the Filter panel); a list still returns every record. Server-side search by field, sort and pages, with the source saying which filters it applies itself. | [list-search.md](list-search.md) |
 | **Idempotency keys on writes** | A client that retries a create or a batch after a timeout can make the change twice; only webhooks (`X-MDE-Event-Id`) and the process port carry idempotency today. An `Idempotency-Key` header: a retry gets the first result back instead of running again. Goes with the batch. | to write |
 | **Optimistic concurrency over HTTP** | The store enforces a record's version (`PostgresStore`), but the API does not expose it: `ETag` on a read, `If-Match` on a change, `412` when the record changed meanwhile, so one person's edit never silently overwrites another's. | to write |
 
@@ -28,7 +35,7 @@ Application and container (0.5); business events (0.6); work items (0.7); online
 | Item | Why |
 |---|---|
 | **Notifications** | A person told when something happens: a consumer of business events ([business-events.md](business-events.md)). |
-| **Publishing the packages to npm** | The tools and applications use `mdex` by path; a deployment must clone it beside them. Built packages are already made by `npm pack`. |
+| **Publishing the packages to npm** | The tools and applications use `mdex` by path; a deployment must clone it beside them. Built packages are already made by `npm pack`. `@ai-mde/pages` too (OWF would use it from npm). |
 | **The architecture review's open items** ([findings](architecture-review-findings.md)) | A06 store selection through registered adapters; A10 a typed Feature contract; A11 the engine's remaining responsibilities; the lifecycle guard owned by the engine instead of wrapped methods; conformance suites a replacement store or consumer must pass; two applications in one process, tested. |
 | **Business events, completed** | A dedicated PostgreSQL outbox; external events (`POST /api/business-events`); replay. |
 | **Reads that scale** | Links and comments are found by reading their whole table: indexed queries on the target's columns. |
@@ -46,7 +53,7 @@ Application and container (0.5); business events (0.6); work items (0.7); online
 | **File attachments** | Files on records: uploads, and their storage behind a port. |
 | **Import and export** | Records in and out (CSV), through the same authorized operations. |
 | **Multi-tenancy** | When an application serves more than one organization. |
-| **Process mode** (built, on hold since 2026-10-27) | BPMN processes on work items, through an adapter behind the runtime's `ProcessEngine` port ([Process_Management_Architecture.md](Process_Management_Architecture.md)). Built and kept off the main line: the runtime's process mode (`MDE_PROCESSES=bpmn`, `/processes`, processes deployed from the design), `@ai-mde/process-bpmn`, and the embeddable BPMN Server on the `bpmn-integration` branch here (runtime 0.13.0); the Method's Executable workflow Feature (the AI writes the BPMN from the workflow; six checks) on mde's `bpmn-process-mode` branch, parked as `work/future/executable-workflow.md`; the engine's own changes on bpmn-server's `feature/embeddable-engine` (3.1.0, not published). **To resume:** publish bpmn-server, merge `bpmn-integration` with the runtime taking the engine from npm instead of `vendor/`, and bring the Feature back into the Method. |
+| **Process mode** (built, on hold since 2026-10-27) | Since Method 0.7.2, workflow is OWF's (bpmnServer4): it runs the capability design's processes, and the runtime describes them at `/meta/workflow` without running them. What follows is the runtime's own process mode, kept for reference. BPMN processes on work items, through an adapter behind the runtime's `ProcessEngine` port ([Process_Management_Architecture.md](Process_Management_Architecture.md)). Built and kept off the main line: the runtime's process mode (`MDE_PROCESSES=bpmn`, `/processes`, processes deployed from the design), `@ai-mde/process-bpmn`, and the embeddable BPMN Server on the `bpmn-integration` branch here (runtime 0.13.0); the Method's Executable workflow Feature (the AI writes the BPMN from the workflow; six checks) on mde's `bpmn-process-mode` branch, parked as `work/future/executable-workflow.md`; the engine's own changes on bpmn-server's `feature/embeddable-engine` (3.1.0, not published). **To resume:** publish bpmn-server, merge `bpmn-integration` with the runtime taking the engine from npm instead of `vendor/`, and bring the Feature back into the Method. |
 | **The agent runner** | Work items assigned to an AI agent, which works as its own principal ([case-work.md](case-work.md)). |
 | **Rust or another runtime language** | Not planned: the runtime runs applications' TypeScript (Entity Classes, hooks), so a port would need an embedded JavaScript engine or a different extension model. Revisit only for a measured need (speed, footprint) that a single-file Node build cannot meet. |
 

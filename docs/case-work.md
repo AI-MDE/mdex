@@ -1,7 +1,7 @@
 ---
 type: proposal
 title: Case work, ad-hoc and process
-status: ad-hoc mode built: the Method's `work-items` Feature (0.3.146), its compilation into the design (0.3.147), the runtime (@ai-mde/runtime 0.7.0); HR-Prototypex on it (2026-10-20, its cases and tasks are work items); process mode later (the runtime's `ProcessEngine` port exists, no adapter)
+status: ad-hoc mode built: the Method's `work-items` Feature (0.3.146), its compilation into the design (0.3.147), the runtime (@ai-mde/runtime 0.7.0); HR-Prototypex on it (2026-10-20, its cases and tasks are work items); process mode built on the `bpmn-integration` branch and on hold since 2026-10-27; since Method 0.7.2 workflow is OWF's, described at `/meta/workflow` ([roadmap](roadmap.md))
 date: 2026-10-19
 ---
 

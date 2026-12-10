@@ -1,7 +1,7 @@
 ---
 type: proposal
 title: List search, by field, with sort
-status: proposed, for discussion
+status: proposed, for discussion. In part since 2026-12-09, in the browser: the pages' Filter panel (`@ai-mde/pages` 0.10–0.12) has a quick search, chips for a choice, and More (any field, an operator, a value), kept in the address, over the data the page read. This paper's server-side search, its query syntax and sort are not built
 date: 2026-10-20
 ---
 

@@ -1,7 +1,7 @@
 ---
 type: proposal
 title: Online help, beside the page
-status: built (Method 0.3.151, @ai-mde/help 0.1.0, @ai-mde/runtime 0.8); HR-Prototypex has its user guide (all 17 pages) and the panel, proven by its UI tests
+status: built (Method 0.3.151, @ai-mde/help 0.1.0, @ai-mde/runtime 0.8); HR-Prototypex has its user guide (all 17 pages) and the panel, proven by its UI tests. Beside it since 2026-12-09: the pages' Help add-on (`@ai-mde/pages` 0.14), a "?" by each field, column, filter and panel showing the design's description
 date: 2026-10-20
 ---
 

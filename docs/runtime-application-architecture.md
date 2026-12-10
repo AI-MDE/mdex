@@ -1,8 +1,8 @@
 ---
 type: architecture
 title: The MDE runtime and the application
-status: an overview of what is built (@ai-mde/runtime 0.9.0, @ai-mde/auth 0.2.0, @ai-mde/help 0.1.0) and what is proposed, each marked
-date: 2026-10-21
+status: an overview of what is built (@ai-mde/runtime 0.19.2, @ai-mde/auth 0.3.0, @ai-mde/help 0.1.0, @ai-mde/pages 0.17.0) and what is proposed, each marked
+date: 2026-12-09
 ---
 
 # The MDE runtime and the application
@@ -11,9 +11,11 @@ The MDE runtime runs an application from its design, with no generated backend c
 
 This paper is the architectural overview: the components, how the runtime starts, how a request and a transaction flow through it, where the records and the users are kept, how the application's own code is called, how it is tested, and how it is configured. Each part is marked:
 
-- **Built:** in `@ai-mde/runtime` 0.9.0, `@ai-mde/auth` 0.2.0 or `@ai-mde/help` 0.1.0, tested in their suites and in CI.
+- **Built:** in `@ai-mde/runtime` 0.19.2, `@ai-mde/auth` 0.3.0, `@ai-mde/help` 0.1.0 or `@ai-mde/pages` 0.17.0, tested in their suites and in CI.
 - **Partly built:** some of it is; the rest is said.
 - **Proposed:** designed here, not built yet.
+
+**To build an application, read [building-an-application.md](building-an-application.md) first:** what you write and what the framework does. This paper is how the runtime is made.
 
 Related papers: the [portable lifecycle contract](portable-application-lifecycle.md), which says what must happen at each point on any stack (§19 maps it); [authentication and users](authentication.md); [case work](case-work.md); [process management](Process_Management_Architecture.md). The package's own [architecture.md](../packages/runtime/architecture.md) is the short version for someone changing its code.
 
@@ -192,7 +194,9 @@ mdex/
   packages/runtime/   @ai-mde/runtime   the runtime                                    (to be published)
   packages/auth/      @ai-mde/auth      authentication and users, any stack            (to be published)
   packages/help/      @ai-mde/help      online help: the user guide beside the page   (to be published)
-  apps/hr-prototypex/                   an application on the runtime
+  packages/pages/     @ai-mde/pages     the pages: drawn from the model by convention, designed, extended (to be published)
+  apps/hr-prototypex/                   an application on the runtime, with pages of its own
+  apps/pages-demo/                      the framework's demo: hr-runtime's design, its pages all the framework's, with panel types of its own
   docs/                                 these papers
   .github/workflows/                    CI: install, build and test every package on each push to main
 ```
@@ -209,12 +213,14 @@ HTTP      http/       HttpApi, routes.ts (the API), EventRoutes, RuntimeHelp, se
 Auth      auth/       RuntimeAuth, RuntimeUserStore, UserAccountMappings, UserAccountReconciler
 Events    events/     business events: catalog, recorder, outbox, subscriptions, dispatcher, consumers
 Work      work/       the concepts work-items and comments contribute: their Entity Classes, Target, MyWork
-Process   process/    ProcessEngine: the port a BPMN adapter implements (no adapter yet)
+Process   process/    ProcessEngine: the port a BPMN adapter implements (no adapter on this line: process mode is on hold, §25)
 Engine    engine/     Engine (the frame), RuleBook (the rules), Authorizer, Caller, the seed
 Entity    entity/     EntityClass (an entity's work), EntityClassFactory, Context, Transaction, LifecycleHandlers, Query
 Features  features/   Feature, FeatureRegistry, the Features the runtime realizes
 Store     store/      Store (the port), JsonStore, PostgresStore
-Meta      meta/       the model: loadApplication, loadModel, conditions, the older requirement readers
+Meta      meta/       the model: loadApplication, loadModel, conditions, the runtime schemas (schemas/), the UI definition (ui.json), the page catalog
+Runner    runner/     AppRunner: the mdex-app command (start, status, stop, restart, build, verify)
+Starter   starter/    Starter: a new application's files (mde init --stack mde-runtime)
 Contracts contracts/  the errors every layer shares (RuntimeError and its refusals), importing nothing
 Services  services/   Logger and its sinks, logging, environment
 Testing   testing/    the scenario runner, its steps, the browser layer, coverage
@@ -235,9 +241,12 @@ Testing   testing/    the scenario runner, its steps, the browser layer, coverag
 | `@ai-mde/runtime/api` | `createRoutes` |
 | `@ai-mde/runtime/server` | `startRuntime` |
 | `@ai-mde/runtime/testing` | `runScenarios`; the `mdex-scenarios` command |
+| `@ai-mde/runtime/catalog` | `PageCatalog`: links resolved to pages by entity and function |
+| `@ai-mde/runtime/schemas/*` | the runtime schemas, the JSON Schemas of `/meta`'s parts |
+| the `mdex-app` command | the App Runner: `start`, `status`, `stop`, `restart`, `build`, `verify` for the application in the current folder |
 | `@ai-mde/runtime/json-schema`, `/model-types` | the JSON Schema validator; the model's types |
 
-`@ai-mde/auth` exports its core (`.`), `/node` (the `node:http` adapter), `/nest` (the NestJS adapter) and `/pg` (a PostgreSQL user store) ([authentication.md](authentication.md)). `@ai-mde/help` exports its core, `/node`, `/nest` and `/react` (the panel) ([online-help.md](online-help.md)).
+`@ai-mde/auth` exports its core (`.`), `/node` (the `node:http` adapter), `/nest` (the NestJS adapter) and `/pg` (a PostgreSQL user store) ([authentication.md](authentication.md)). `@ai-mde/help` exports its core, `/node`, `/nest` and `/react` (the panel) ([online-help.md](online-help.md)). `@ai-mde/pages` exports `/runtime` (the model from `/model`, the profile and dashboard pages, the source over the API, the `Extensions` registry: no React) and `/react` (`RuntimeApp`, `Page`), with `page.css` ([building-an-application.md](building-an-application.md)).
 
 **Code style.** Classes with one responsibility each, one class or interface per file named after it; named constants used as enums (`LifecyclePoint.BeforeCreate`), since the code runs with its types stripped and a TypeScript `enum` is not erasable; no decorators, for the same reason; template-method hooks that an override extends with `super`.
 
@@ -564,6 +573,8 @@ That object is what the business event recorder reads in `beforeCommit` ([busine
 - **Replaceable:** an application provides its own in `configure(c)`, usually extending `GrantAuthorizer` and deciding after `super`, never instead of it.
 - The development bypass skips both.
 
+**The super-user** *(built, 0.19.0)*: `AUTH_SUPER_USER_ROLE` names a role whose holders pass every authorization check (`SuperUserAuthorizer` wraps whichever Authorizer the application has, and lifts the read restriction for them alone). Business rules, constraints, transitions and validation still apply. With `AUTH_MODE=none` it is refused outside development. Its changes are logged at `info`, its reads at `debug` (mde `specs/design/framework/super-user.md`).
+
 ## 12. The HTTP API
 
 *Built* (`http/routes.ts`): a thin layer over the engine. It reads the request, asks `RuntimeAuth` who is calling, calls one engine function, and answers with its result or its refusal.
@@ -580,6 +591,11 @@ That object is what the business event recorder reads in `beforeCommit` ([busine
 | `POST /api/<Entity>/<operation>` `{ id, … }` | an operation by name: a transition, or a custom operation |
 | `POST /use-cases/<name>/run` | a use case's steps, as one transaction (a use case whose steps name their operations; a designed use case is a walkthrough) |
 | `GET /history/<Entity>/<id>` | a record's changes |
+| `GET /meta` | the application as it describes itself: its parts, each with its runtime schema (mde `specs/design/framework/runtime-schemas.md`); `design: true` when its pages may be designed; `superUserRole` |
+| `GET /meta/<part>`, `/meta/<part>/schema` | a part (`data-model`, `use-cases`, `access-control`, `ui`, `api`: the API as OpenAPI 3.1, `workflow`), and its JSON Schema |
+| `GET /meta/ui/catalog` | the page catalog: every page, what it performs, and for whom |
+| `PUT`, `DELETE /meta/ui/layouts/<page>` | the page designer: a page's layout saved in `ui.json` for everyone, or removed (anyone signed in) |
+| `GET /api/__mde/operations` | every operation, for `mde probe` |
 | `/auth/…` | `settings`, `login`, `login-as`, `logout`, `me`, `password`, `users` (§11) |
 
 - **An entity in a path** may be its name in any case, or its plural with an `s` (`/api/employees`).
@@ -587,7 +603,7 @@ That object is what the business event recorder reads in `beforeCommit` ([busine
 - **Bodies** are JSON objects, at most 1 MB (`413`), sent as `Content-Type: application/json` (else `415`): another site's form can post without a CORS preflight, but not JSON, so a change cannot be forged from one. A path that is not correctly encoded is `400`.
 - **Logging in** answers with the session's `HttpOnly` cookie; the bearer token itself only to a client that asks (`token: true`). Five wrong passwords in a row for one email lock its logins for fifteen minutes (`429`).
 - **Cross-origin:** local origins (`localhost`, `127.0.0.1`) may call it from a browser, with credentials; `MDE_RUNTIME_ORIGINS` (comma-separated, or `*`) replaces them. The allowed headers are `Content-Type`, `Authorization`, `x-role`, `x-actor`; the bypass header is not, so a page on another origin cannot send it.
-- **The runtime serves no files.** The application's pages are served by their own server (in development, Vite), and call the runtime at `MDE_RUNTIME_URL`. *Proposed:* pages and API on one port (§23, decision 3).
+- **The pages on the same port** *(built, 0.9.0)*: a request the runtime doesn't answer goes to the application's pages, through Vite inside the runtime in development and as built files in production, so the pages call their own origin (§23, decision 3; [start-without-building.md](start-without-building.md)). `MDE_SERVE_PAGES=false` turns them off.
 
 **Composed in.** `createRoutes(ctx, designRoutes)` takes an optional handler tried first: that is how the Workbench serves its own routes in front of the runtime's without the runtime depending on it (§18). Without `auth`, `createRoutes` serves in `AUTH_MODE=none`.
 
@@ -886,6 +902,7 @@ Errors found at start stop it with a message: an unknown `MDE_PERSISTENCE`, `AUT
 The Workbench (the `mde` tools) is a client of the runtime, like the application's pages:
 
 - **The application's own runtime,** where the project's `.env` says, as the runtime and the pages have it: `MDE_RUNTIME_URL`, else `MDE_RUNTIME_PORT`, else 3092. The Workbench forwards every request about records to it (`app-runtime.ts`) and answers with what it answers. Its **Start** runs the application's `mde:start` with the project's `.env`, never with its own address as the runtime's (which once made an application's runtime take the Workbench's port). When nothing answers there, it starts the runtime itself (`mde runtime <project>`, with `MDE_RUNTIME_PATHS`), and stops it when it stops; one the application started is used as it is. A runtime serving another application at that address is refused.
+- **An application on the App Runner** (its `package.json` start is `mdex-app start`, as the starter writes it): the Workbench's App view runs it through `mdex-app` (Start, Restart, Stop, Build, Test), shows its live state, and never starts a runtime of its own for it. It reads the running application as it describes itself (`/health`, `/meta`: its server, APIs, meta model and pages), read only (mde `specs/design/workbench/running-app.md`).
 - **The bypass.** When the Workbench's user turns on "bypass authorization", the Workbench forwards the runtime's token (`.runtime-token`) instead of the page's `1`, so it works against a runtime with logins.
 - **Embedded.** The Workbench can also serve the runtime's routes in its own process (`createRoutes(ctx, designRoutes)`, with its own design routes first), for the design views; that engine has no users and serves in `AUTH_MODE=none`.
 - **It never runs the application's code itself** for records: the runtime process loads `app.ts`.
@@ -998,6 +1015,9 @@ The runtime is one realization of the Method's application architecture; an appl
 7. **No constant authorization bypass, and no-login mode on loopback only** *(2026-10-20)*: only the Workbench's per-start token bypasses; `AUTH_MODE=none` needs `AUTH_NONE_ALLOW_NETWORK=1` to listen elsewhere.
 8. **Adapters are chosen, never slipped in** *(2026-10-20)*: registering a plugin does not replace an existing provider; `selectPlugin` or `MDE_ADAPTERS` does.
 9. **Online help is the user guide** *(2026-10-20)*: one user documentation, read in the guide or beside the page, with the design's facts for the caller ([online-help.md](online-help.md)).
+10. **Framework first** *(2026-12-09)*: what every application wrote for itself is the framework's: an application writes its design, its Entity Classes, its seed and its tests; the pages, the API, `/meta` and the App Runner come with the runtime (mde `specs/architecture/framework-first.md`).
+11. **An application describes itself** *(2026-12-09)*: `/meta` serves every part of the design with its runtime schema, so a tool (the Workbench, an AI) reads the application instead of its source.
+12. **The pages are the framework's, and open** *(2026-12-09)*: drawn from the model by convention, designed in place and saved in `ui.json`, extended with an application's own panel types; the framework stays domain-free (mde `specs/design/framework/pages-by-convention.md`, `pages-extensions.md`).
 
 ## 24. Proposed
 
@@ -1033,15 +1053,17 @@ The runtime is one realization of the Method's application architecture; an appl
 | `ProcessEngine` port | Port only (2026-10-20); no BPMN adapter |
 | CI: install, build, and every package's tests on each push to `main` | Built (2026-10-20), passing |
 | One process, one port; nothing built to start (the runtime serves the pages; the packages and the tools run from source) | Built (2026-10-21, 0.9.0) |
-| List search | Designed ([list-search.md](list-search.md)) |
+| Framework first: what every application wrote for itself (the starter, `mde init --stack mde-runtime`); composition; the capability with its entities | Built (0.10–0.13) |
+| The pages (`@ai-mde/pages`): profile pages by convention, dashboards, the page catalog | Built (0.12–0.13.3; pages 0.2–0.4) |
+| `/meta` and the runtime schemas; the API as OpenAPI 3.1 (`/meta/api`); the workflow part | Built (0.14–0.17) |
+| The page designer (layouts in `ui.json`); a list refused with 403 hidden | Built (0.18; pages 0.6–0.8) |
+| The App Runner (`mdex-app`): start, status, stop, restart, build, verify; an unrecorded application found by its port | Built (0.18.2) |
+| The super-user (`AUTH_SUPER_USER_ROLE`) | Built (0.19.0; auth 0.3.0) |
+| The pages' Filter panel (quick search, chips, More), panel types an application adds (`Extensions`), the Chart panel, the Help add-on | Built (pages 0.10–0.14) |
+| The pages' extension points: context values, lists read a page at a time, operations that ask for input, authorization from the application, controls, List hooks, page templates, pages of the application's own | Built (pages 0.15–0.17) |
+| List search | In the browser, over the page's data (the Filter panel); on the server, designed ([list-search.md](list-search.md)) |
 | Notifications, process and case consumers | Proposed, designed ([business-events.md](business-events.md)) |
+| Process mode (BPMN on work items) | Built on the `bpmn-integration` branch, on hold since 2026-10-27; workflow is OWF's, which the runtime describes at `/meta/workflow` ([roadmap](roadmap.md)) |
 | Pagination, single-primary, locks, declarative custom operations; publishing to npm | Proposed |
 
-**Order of work:**
-1. ~~`Application`, the container and `Config`~~; ~~the `Authorizer` and own-records-only~~; ~~business events~~; ~~work items, ad-hoc~~; ~~online help~~ (built).
-2. ~~One process, one port; nothing built to start~~ (built).
-3. List search, then pagination.
-4. Notifications, as a consumer of business events.
-5. Publishing the packages to npm.
-6. Process mode: a BPMN adapter behind the `ProcessEngine` port.
-7. The Method text for each, as it is built.
+**Order of work:** the [roadmap](roadmap.md) keeps it. Built since 0.9: framework first, the pages, `/meta`, the designer, the App Runner, the super-user (above).

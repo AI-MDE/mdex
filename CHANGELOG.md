@@ -126,6 +126,36 @@ core 2a and 2b, build step 2; the first of what OWF needs).
   - Two tests were out of date and are fixed: the built-in types now include Chart, and the profile's list now shows
     `placed`.
 
+## Docs (2026-12-09)
+
+**`docs/` reviewed against what is built** (runtime 0.19.2, auth 0.3.0, pages 0.17.0). No package changed.
+
+- **`runtime-application-architecture.md`:**
+  - the versions;
+  - the pages package and the demo, the runner and starter folders, and the new exports;
+  - the super-user;
+  - the `/meta` routes, and the pages served on the same port (it still said the runtime serves no files);
+  - the App Runner in the Workbench section;
+  - decisions 10–12 (framework first, `/meta`, the pages);
+  - the status table up to 0.19, with process mode on hold.
+- **`roadmap.md`:**
+  - built recently, up to the pages and the super-user;
+  - OpenAPI out of "Now" (built, `/meta/api`);
+  - the pages' remaining extension points in (the OWF session is building them);
+  - list search split into the browser (built) and the server (to do).
+- **`building-an-application.md`:**
+  - the design schema's path (`schemas/`, not `contract/`);
+  - pages of your own: a page JSON example (checked by `checkPage`), with Filter, Chart, Help and panel types moved
+    there from the `ui.json` section, where they don't belong.
+- **`start-without-building.md`:** the App Runner (`mdex-app`), how a starter-made application starts.
+- **`authentication.md`:** `AUTH_ADMIN_ROLE` and `AUTH_SUPER_USER_ROLE` in the settings; the bypass paragraph corrected
+  (only the token, in any mode).
+- **Status lines:**
+  - `list-search.md`: in part, in the browser;
+  - `online-help.md`: the Help add-on;
+  - `Process_Management_Architecture.md` and `case-work.md`: process mode on hold, workflow OWF's.
+- **`README.md`:** the demo, the runtime's `/meta` and App Runner, and the docs list.
+
 ## @ai-mde/pages 0.14.0 (2026-12-09)
 
 **The Help add-on: the model's descriptions as help** (mde `specs/design/framework/pages-extensions.md`, add-ons).

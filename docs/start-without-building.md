@@ -1,7 +1,7 @@
 ---
 type: decision
 title: One port, and no build to start
-status: built (2026-10-21: @ai-mde/runtime 0.9.0, MDE tools 0.3.222, Method 0.3.153; HR-Prototypex on one port); replaces decision 3 of the runtime overview
+status: built (2026-10-21: @ai-mde/runtime 0.9.0, MDE tools 0.3.222, Method 0.3.153; HR-Prototypex on one port); replaces decision 3 of the runtime overview. Still how it works (reviewed 2026-12-09); since 0.18 an application is started with the App Runner (below)
 date: 2026-10-21
 ---
 
@@ -35,7 +35,10 @@ Node runs TypeScript directly, stripping the types, for code written in the synt
 | The application's pages | built by `mde:build`, or by `mde:start` when missing | transformed by Vite as asked for in development; built for production, by the runtime at start when missing or stale |
 | The type check (`tsc --noEmit`) | part of every build | a check, run by CI and `mde verify`; never in front of starting |
 
-**What a developer does:** start (`mde:start`, or the Workbench's Start). Building is for publishing a package (CI) and for a production bundle (done at start when needed).
+**What a developer does:** start. Building is for publishing a package (CI) and for a production bundle (done at start when needed).
+
+- **An application made by the starter** (`mde init --stack mde-runtime`, runtime 0.18 on) is run by the **App Runner**: `npm start` (`mdex-app start`) starts it in the background on its port and returns once it answers, and `npm stop`, `npm run status`, `npm run restart` act on it. `npm run build` builds the pages for production, and `npm run verify` starts it, runs its tests and stops it. Its log is `app/logs/app.log`, its record `app/logs/run.json`. The Workbench's App view gives the same buttons.
+- **An older application** (HR-Prototypex) keeps its `mde:start`, or the Workbench's Start.
 
 ## 3. Order of work
 

@@ -2,7 +2,7 @@
 
 For the AI or the developer who builds an application. **Read this page, not the framework's source.** It says what
 you write, in what format, and what you must not write because the framework already does it. Formats in full:
-the design schema the runtime ships (`@ai-mde/runtime/contract/capability-design.schema.json`, Method
+the design schema the runtime ships (`@ai-mde/runtime/schemas/capability-design.schema.json`, Method
 `metamodel/design/model/capability-design.md`).
 
 ## What you write, and what you do not
@@ -143,6 +143,51 @@ A profile page needs no definition. Everything you choose is here, as your recom
   - **A page of your own**, for the page catalog:
     `"shipping-desk": { "kind": "page", "title": "Shipping desk", "roles": ["manager"], "serves": [{ "entity": "Order", "function": "ship" }], "record": "order" }`.
     Its React page goes in `<RuntimeApp pages={{ "shipping-desk": … }} />`.
+- **`layouts`**: written by the page designer, not by you. Anyone signed in may open **View ▾ → Design this
+  page…**, arrange its panels and save the page for everyone. The runtime checks the layout (the schema, and that
+  the page exists), writes it here by page id as `{ layout, panels? }`, and serves it at once. **Back to the
+  original** removes it. The API is `PUT` and `DELETE /meta/ui/layouts/<page>`; `/meta` says `design: true`
+  when the running application offers it. Keep `ui.json` in version control so saved layouts are reviewed like any
+  other change.
+
+
+### Pages of your own: their panels
+
+A page of your own, and a page the designer saved, is a **page JSON**: its title, what it chooses (`context`),
+where a link's records are (`lookups`), its panels, and their layout. Pass yours to `<RuntimeApp pages={{ … }} />`
+(`app/frontend/src/main.tsx`). They are not in `ui.json`, whose `pages` only describe a page for the catalog.
+
+```js
+const orderDesk = {
+  title: "Order desk",
+  context: { order: { entity: "Order", from: "Order", key: "id" } },              // ?order=<id>, in the address
+  lookups: { Customer: { from: "Customer", value: "id", label: "name" } },       // a link shown by its record's label
+  panels: {
+    "order-filter": { type: "Filter", entity: "Order", search: ["number"], filters: [{ field: "status", property: "status", chips: true }], more: true },
+    "orders": { type: "List", entity: "Order", from: "Order", chooses: "order",
+      select: [{ field: "number", property: "number" }, { field: "customer", property: "customer" }, { field: "status", property: "status" }],
+      operations: ["Order.read-list", "Order.ship"] },
+    "order": { type: "Detail", entity: "Order", from: "Order", where: { id: "{order}" },
+      select: [{ field: "number", property: "number", edit: true }], operations: ["Order.read-one", "Order.update", "Order.ship"], update: "Order.update" },
+    "by-status": { type: "Chart", entity: "Order", from: "Order", by: "status", operations: ["Order.read-list"] },
+  },
+  layout: { id: "root", group: { orientation: "vertical", sizes: ["auto", "auto"], cells: [
+    { id: "order-filter", panel: "order-filter", resize: false, controls: { bar: false } },
+    { id: "main", group: { orientation: "horizontal", sizes: [60, 40], cells: [{ id: "orders", panel: "orders" },
+      { id: "side", group: { orientation: "vertical", sizes: ["auto", "auto"], cells: [{ id: "order", panel: "order" }, { id: "by-status", panel: "by-status" }] } }] } },
+  ] } },
+};
+```
+
+- **A panel** shows records `from` the page's data, `where` the context says (`{order}`), its fields (`select`: a
+  `field` of the data, the model's `property`, `edit` to change it). Changes are kept until the page's one **Save**,
+  each by the operation the panel names (`update`, `add`, `remove`); the person's roles decide which they may run.
+- **Operations** are `<Entity>.<operation>`; reads are `read-list` and `read-one`.
+- **The types:** `List`, `Detail`, `Measures`, `Filter`, `Chart`, and any you register (below).
+- **The layout** is one split tree (`group`: `orientation`, `sizes`, `cells`; `presentation: "tabs"` for tabs),
+  each leaf a panel. The page check (`checkPage` in `@ai-mde/pages`, which the designer runs on every change) reports
+  a page's problems before anyone opens it.
+
 - **A Filter panel** in a page of your own, or a saved layout: `{ "type": "Filter", "entity": "Order",
   "filters": [{ "field": "status", "op": "equals" }, { "field": "placed", "op": "from" }], "applies": ["orders"] }`.
   `op` is `equals`, `contains`, `from`, `to` or `in`; an empty filter narrows nothing; its values are in the address
@@ -179,12 +224,6 @@ A profile page needs no definition. Everything you choose is here, as your recom
   rights a List gets. It changes data through `page.edit` (the page's draft and its one Save) or `page.run` (an
   operation at once). The model gives each entity's `transitions` (`from`, `to`, `operation`). See `apps/pages-demo`
   for a Kanban (`Board`) and a Gantt chart (`Gantt`).
-- **`layouts`**: written by the page designer, not by you. Anyone signed in may open **View ▾ → Design this
-  page…**, arrange its panels and save the page for everyone. The runtime checks the layout (the schema, and that
-  the page exists), writes it here by page id as `{ layout, panels? }`, and serves it at once. **Back to the
-  original** removes it. The API is `PUT` and `DELETE /meta/ui/layouts/<page>`; `/meta` says `design: true`
-  when the running application offers it. Keep `ui.json` in version control so saved layouts are reviewed like any
-  other change.
 
 ### Links: the page catalog
 

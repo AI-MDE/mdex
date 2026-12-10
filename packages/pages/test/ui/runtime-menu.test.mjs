@@ -37,7 +37,7 @@ const open = async ({ me, query = '', width = 1300, kept } = {}) => {
     await page.route('**/rt/**', r => {
         const u = new URL(r.request().url()), p = u.pathname.replace(/^\/rt/, '');
         if (r.request().method() === 'POST') { posts.push(p); return r.fulfill({ json: {} }); }
-        const answer = p === '/model' ? model : p === '/meta' ? { application: 'Order desk', superUserRole: 'admin' } : p === '/meta/ui' ? { style: { accent: '#aa3300' } }
+        const answer = p === '/model' ? model : p === '/meta' ? { application: 'Order desk', superUserRole: 'admin' } : p === '/meta/ui' ? { style: { accent: '#aa3300' }, profiles: { Order: { icon: '▦' } } }
             : p === '/auth/me' ? me : p === '/meta/ui/catalog' ? { pages: [] } : rows[decodeURIComponent(p.split('/').filter(Boolean).pop())] ?? [];
         return answer ? r.fulfill({ json: answer }) : r.fulfill({ status: 401, json: {} });
     });
@@ -56,7 +56,7 @@ test('a panel on the left: the application, the person, the pages; the page chos
     assert.match(await side.locator('.who').innerText(), /Ada Clerk\s+clerk/);
     const links = side.getByRole('navigation', { name: 'Pages' }).getByRole('link');
     assert.deepEqual(await links.locator('.lbl').allInnerTexts(), ['Customers', 'Orders'], 'the role\'s pages, in order');
-    assert.deepEqual(await links.locator('.ico').allInnerTexts(), ['C', 'O'], 'each with its initial');
+    assert.deepEqual(await links.locator('.ico').allInnerTexts(), ['C', '▦'], 'its icon in ui.json, else its initial');
     const first = links.first();
     assert.equal(await first.getAttribute('aria-current'), 'page');
     assert.equal(await first.evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(170, 51, 0)', 'the accent of ui.json');

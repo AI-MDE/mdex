@@ -25,6 +25,7 @@ export function validateJson(value, schema) {
     const types = [].concat(s.type ?? []);
     if (types.length && !types.includes(type) && !(types.includes('number') && type === 'integer')) { problems.push(`${at}: must be ${types.join(' or ')}, is ${type}`); return; }
     if (type === 'string' && s.minLength && v.length < s.minLength) problems.push(`${at}: must not be empty`);
+    if (type === 'string' && s.maxLength != null && [...v].length > s.maxLength) problems.push(`${at}: longer than ${s.maxLength} characters`);
     if (type === 'string' && s.pattern && !new RegExp(s.pattern).test(v)) problems.push(`${at}: "${v}" is not of the form ${s.pattern}`);
     if (type === 'integer' && ((s.minimum ?? -Infinity) > v || (s.maximum ?? Infinity) < v)) problems.push(`${at}: ${v} is out of range`);
     if (type === 'array') { if (s.minItems && v.length < s.minItems) problems.push(`${at}: needs at least ${s.minItems}`); if (s.items) v.forEach((x, i) => walk(x, s.items, `${at}[${i}]`)); }

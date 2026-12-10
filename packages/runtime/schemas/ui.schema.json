@@ -74,6 +74,9 @@
             "type": "boolean",
             "description": "No profile: an entity no one starts from (a list of types)."
           },
+          "icon": {
+            "$ref": "#/$defs/icon"
+          },
           "columns": {
             "type": "array",
             "items": {
@@ -155,6 +158,12 @@
     }
   },
   "$defs": {
+    "icon": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8,
+      "description": "The page's icon in the menu (a symbol or an emoji), written by whoever designs the UI; none: the menu shows the title's initial. Never chosen by the runtime from the page's name."
+    },
     "id": {
       "type": "string",
       "pattern": "^[A-Za-z][A-Za-z0-9]*$"
@@ -188,6 +197,9 @@
         },
         "title": {
           "$ref": "#/$defs/text"
+        },
+        "icon": {
+          "$ref": "#/$defs/icon"
         },
         "description": {
           "type": "string"
@@ -271,6 +283,9 @@
         },
         "title": {
           "$ref": "#/$defs/text"
+        },
+        "icon": {
+          "$ref": "#/$defs/icon"
         },
         "description": {
           "type": "string"

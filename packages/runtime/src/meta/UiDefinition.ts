@@ -12,12 +12,12 @@ import type { EntityDefinition } from "./model-types.ts";
 export const UI_SCHEMA_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "schemas", "ui.schema.json");
 export const UI_SCHEMA_ID = "@ai-mde/runtime/schemas/ui.schema.json";
 
-type Page = { kind: "dashboard" | "page"; title: string; roles?: string[]; measures?: { entity: string; attribute?: string; by?: string; where?: Record<string, unknown> }[]; serves?: { entity: string; function: string }[]; record?: string };
+type Page = { kind: "dashboard" | "page"; title: string; icon?: string; roles?: string[]; measures?: { entity: string; attribute?: string; by?: string; where?: Record<string, unknown> }[]; serves?: { entity: string; function: string }[]; record?: string };
 export type Ui = {
   $schema: string; version?: number;
   style?: { accent?: string; density?: string };
   navigation?: Record<string, { landing?: string; menu?: string[] }>;
-  profiles?: Record<string, { omit?: boolean; columns?: string[]; filters?: string[]; hidden?: string[]; children?: string[]; tabs?: boolean }>;
+  profiles?: Record<string, { omit?: boolean; icon?: string; columns?: string[]; filters?: string[]; hidden?: string[]; children?: string[]; tabs?: boolean }>;
   pages?: Record<string, Page>;
   /** Pages as their designer saved them for everyone: the layout tree and the panels it changed, by page id. */
   layouts?: Record<string, { layout: unknown; panels?: unknown }>;

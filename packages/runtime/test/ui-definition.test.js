@@ -41,6 +41,14 @@ test("a valid ui.json loads as it is written", () => {
   assert.deepEqual(ui.toJSON(), valid);
 });
 
+test("a page's icon is optional and written in ui.json: a dashboard's, a page's, a profile's; none too long", () => {
+  const withIcons = { ...valid, profiles: { Order: { ...valid.profiles.Order, icon: "▤" } },
+    pages: { sales: { ...valid.pages.sales, icon: "📈" }, "shipping-desk": { ...valid.pages["shipping-desk"], icon: "⛟" } } };
+  assert.deepEqual(UiDefinition.load(specsWith(withIcons), entities, roles).toJSON(), withIcons);
+  assert.ok(problemsOf(() => UiDefinition.load(specsWith({ ...valid, pages: { sales: { ...valid.pages.sales, icon: "a very long icon" } } }), entities, roles)).length);
+  assert.ok(problemsOf(() => UiDefinition.load(specsWith({ ...valid, profiles: { Order: { icon: "" } } }), entities, roles)).length);
+});
+
 test("no ui.json: the conventions alone, and the dashboards a capability design kept, merged in; ui.json wins on an id", () => {
   const design = { sales: { kind: "dashboard", title: "Old sales", roles: ["manager"], measures: [{ title: "All", entity: "Order", aggregate: "count" }] }, list: { kind: "list" } };
   assert.deepEqual(Object.keys(UiDefinition.load(specsWith(), entities, roles, design).toJSON().pages), ["sales"]);

@@ -134,6 +134,7 @@ export class ProfilePages {
             : detail;
         return {
             title: e.plural ?? e.name,
+            ...(o.icon ? { icon: o.icon } : {}),   // ui.json's, written by its designer; none: the menu shows the initial
             pattern: 'profile',
             context: { [ctx]: { entity: name, from: name, key: e.key } },
             lookups,

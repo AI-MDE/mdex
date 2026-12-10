@@ -134,7 +134,8 @@ A profile page needs no definition. Everything you choose is here, as your recom
     filters by its list's enum, status and reference columns, up to three; the list's own search box stays;
   - `hidden` lists fields not shown;
   - `children` sets which records that refer to it are shown, and in what order (the relationships' names);
-  - `tabs: false` stacks them instead of tabs.
+  - `tabs: false` stacks them instead of tabs;
+  - `icon` is its icon in the menu (below).
 - **`pages`**: every page that is not a profile, by id.
   - **A dashboard:**
     `"sales-dashboard": { "kind": "dashboard", "title": "Sales", "roles": ["manager"], "measures": [{ "title": "Open orders", "entity": "Order", "aggregate": "count", "where": { "status": "Open" } }] }`.
@@ -143,6 +144,9 @@ A profile page needs no definition. Everything you choose is here, as your recom
   - **A page of your own**, for the page catalog:
     `"shipping-desk": { "kind": "page", "title": "Shipping desk", "roles": ["manager"], "serves": [{ "entity": "Order", "function": "ship" }], "record": "order" }`.
     Its React page goes in `<RuntimeApp pages={{ "shipping-desk": … }} />`.
+- **`icon`**, on a profile, a dashboard or a page: its icon in the menu, a symbol or an emoji of up to 8 characters
+  (`"icon": "▦"`). The menu is a panel on the left; folded to a rail, it shows only the icons. You write each one:
+  a page with none shows its title's initial, and the runtime never picks one from the name.
 - **`layouts`**: written by the page designer, not by you. Anyone signed in may open **View ▾ → Design this
   page…**, arrange its panels and save the page for everyone. The runtime checks the layout (the schema, and that
   the page exists), writes it here by page id as `{ layout, panels? }`, and serves it at once. **Back to the

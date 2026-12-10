@@ -199,7 +199,7 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
     return (
         <div className="runtime-app" style={styleOf(ui.style)}>
             <SidePanel app={state.app} me={state.me} roles={roles} noLogins={!!headers['x-role']} allRoles={headers['x-role'] ? rolesOf(model, state.superUserRole) : []}
-                menu={menu} shown={shown} go={go} href={addressOf} origin={origin} headers={headers} />
+                menu={menu.map(([k, p]) => [k, { ...p, icon: p.icon ?? ui.pages?.[k]?.icon }])} shown={shown} go={go} href={addressOf} origin={origin} headers={headers} />
             <div className="runtime-main">
             <Navigation.Provider value={navigation}>
                 {shown && pages[shown].custom ? (() => { const Own = pages[shown].Component; return <div className="custom-page" key={`${shown}:${visit}`}><Own model={model} roles={acting} origin={origin} headers={headers} navigation={navigation} /></div>; })()

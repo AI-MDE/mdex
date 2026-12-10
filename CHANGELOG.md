@@ -4,6 +4,16 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/pages 0.18.1 (2026-12-10)
+
+- **A page's icon in the menu is ui.json's** (asked by Ralph): an optional `icon` on a profile (`profiles.<Entity>`), a
+  dashboard or a page, a symbol or an emoji of up to 8 characters. A page with none shows its title's initial; none is
+  ever chosen from the page's name. ProfilePages and DashboardPages carry it, and RuntimeApp also reads it from ui.json
+  for an application's own pages. Tests: runtime.test.mjs (1), runtime-menu.test.mjs.
+- **The runtime's `schemas/ui.schema.json` takes `icon`**, and its JSON Schema checker now honours `maxLength`
+  (counted in characters). This ships with the next runtime release. Test: ui-definition.test.js (1).
+- docs/building-an-application.md: `icon` in ui.json.
+
 ## @ai-mde/pages 0.18.0 (2026-12-10)
 
 - **RuntimeApp's menu is a panel on the left** (asked by Ralph: like HR-Prototype's), in place of the row of buttons

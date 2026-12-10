@@ -389,3 +389,12 @@ test('the Help add-on: the model\'s descriptions reach the fields, columns and f
     await off.open('');
     assert.equal(off.view('list').fields[0].help, undefined, 'turned off by the page');
 });
+
+test('a page\'s icon is ui.json\'s, a profile\'s or a dashboard\'s; with none, the page has none (the menu shows its initial)', () => {
+    assert.equal(new ProfilePages(model, { Order: { icon: '▦' } }).page('Order').icon, '▦');
+    assert.equal('icon' in new ProfilePages(model).page('Order'), false, 'never chosen from the name');
+    const sales = { kind: 'dashboard', title: 'Sales', icon: '📈', measures: [{ title: 'Open', entity: 'Order', aggregate: 'count' }] };
+    const pages = new DashboardPages(model, { sales, plain: { ...sales, icon: undefined } }).pages();
+    assert.equal(pages.sales.icon, '📈');
+    assert.equal('icon' in pages.plain, false);
+});

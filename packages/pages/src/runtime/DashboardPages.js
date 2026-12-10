@@ -39,7 +39,7 @@ export class DashboardPages {
         }
         const cells = Object.keys(panels).map(p => ({ id: p, panel: p }));
         return {
-            title: d.title, pattern: 'dashboard', roles: d.roles ?? [], context: {}, lookups, panels,
+            title: d.title, ...(d.icon ? { icon: d.icon } : {}), pattern: 'dashboard', roles: d.roles ?? [], context: {}, lookups, panels,
             layout: cells.length === 1 ? { id: 'root', panel: cells[0].panel }
                 : { id: 'root', group: { orientation: 'vertical', sizes: cells.map(() => 'auto'), cells } },
         };

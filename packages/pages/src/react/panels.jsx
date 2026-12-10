@@ -5,6 +5,7 @@ import { Field } from './Field.jsx';
 import { TreePanel } from './TreePanel.jsx';
 import { Extensions } from '../extensions.js';
 import { FilterCriteria } from '../orchestrator.js';
+import { RecordThreads } from './Share.jsx';     // a record's notes, under its details
 
 /** A list's columns as this person set them (OWF: chosen, moved, resized): { order, hidden, widths }, over the page's. */
 export function columnsOf(fields, cols) {
@@ -230,6 +231,7 @@ export function Detail({ page, name, model }) {
                 })}
             </div>
             {asking && <OperationForm page={page} op={asking} id={v.key} record={v.record} onDone={() => setAsking(null)} />}
+            {!v.isNew && <RecordThreads entity={v.entity} id={v.key} />}
         </>
     );
 }

@@ -20,6 +20,7 @@
 //   /events/…, GET /history/<Entity>/<id>/events     the business events (./EventRoutes.ts)
 //   GET    /work[?type=&assignmentType=]             the caller's work: active assignments (work-items)
 //   GET    /help/route?path=…, /help/page/<id>        online help: the user guide's section, and the design's facts (./RuntimeHelp.ts)
+//   /api/share, /api/annotations, /api/people, /api/messages   notes, messages and shares (./ShareRoutes.ts)
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Engine } from "../engine/Engine.ts";
 import type { Caller } from "../engine/Caller.ts";
@@ -28,6 +29,8 @@ import { RuntimeAuth } from "../auth/RuntimeAuth.ts";
 import { withCorrelationId, correlationIdFrom, currentCorrelationId, logLine } from "../services/logging.js";
 import { EventRoutes } from "./EventRoutes.ts";
 import { ProbeRoutes } from "./ProbeRoutes.ts";
+import { ShareRoutes } from "./ShareRoutes.ts";
+import type { ShareComponent } from "../share/ShareComponent.ts";
 import { MyWork } from "../work/MyWork.ts";
 import type { BusinessEvents } from "../events/BusinessEvents.ts";
 import type { RuntimeHelp } from "./RuntimeHelp.ts";
@@ -48,6 +51,8 @@ type Ctx = {
   events?: BusinessEvents;
   /** Online help (the user guide beside the page); none: no help routes. */
   help?: RuntimeHelp;
+  /** Notes, messages and shares (the Share component); none: no such routes. */
+  share?: ShareComponent;
   /** Who is calling; none: the caller names its role (AUTH_MODE=none), as an embedding Workbench serves it. */
   auth?: RuntimeAuth;
   accessLogFile?: string;
@@ -142,6 +147,10 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
 
   const myWork = new MyWork(engine);
   const eventRoutes = ctx.events ? new EventRoutes({ events: ctx.events, engine, send, entityOf: entityOr404 }) : undefined;
+  const shareRoutes = ctx.share ? new ShareRoutes({
+    settings: ctx.share.settings, annotations: ctx.share.annotations, messages: ctx.share.messages, people: ctx.share.people,
+    send, readBody, entityAt: (segment) => entityFromPath(segment), warn: (message) => logLine("share", message, "warn"),
+  }) : undefined;
 
   // The records' routes: create, read, update, delete, and operations. A read gives each record its
   // references' display labels (`_labels`), for a client that shows them; one that does not ignores them.
@@ -212,6 +221,7 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
       return send(res, 200, await engine.history(entityOr404(segments[1]), decode(segments[2])!, await callerOf(req)));
     }
     if (segments[0] === "api" && segments[1] === "__mde" && await probe.handle(req, res, url.pathname)) return;
+    if (shareRoutes && await shareRoutes.handle(req, res, url, segments, () => callerOf(req))) return;
     if (segments[0] === "api") return crud(req, res, url, segments);
     return send(res, 404, { error: "Not found" });
   }

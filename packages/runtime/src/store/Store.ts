@@ -48,6 +48,8 @@ export interface Store {
   document(collection: string, id: string): StoredRecord | undefined | Promise<StoredRecord | undefined>;
   documents(collection: string): StoredRecord[] | Promise<StoredRecord[]>;
   putDocument(collection: string, id: string, document: StoredRecord): void | Promise<void>;
+  /** Removes a document (a note thread deleted); whether there was one. */
+  removeDocument(collection: string, id: string): boolean | Promise<boolean>;
   /**
    * Runs `work` as one unit: if it throws, every change it made is undone. Nested calls join the
    * outer one, as a savepoint. A read from outside a transaction sees only what is committed.

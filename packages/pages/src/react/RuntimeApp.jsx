@@ -14,6 +14,8 @@
 //
 // `pages` gives pages of its own, by id, over the framework's; `headers` say who is calling when there are no
 // logins (AUTH_MODE=none: { 'x-role': '<role>' }).
+// The Share component (share-component.md): its settings (GET /api/share) and data calls for every page (ShareContext),
+// the Messages page in the menu with the number unread; with no logins, notes kept in the browser (LocalNotes).
 import { useEffect, useMemo, useState } from 'react';
 import { PageCatalog } from '@ai-mde/runtime/catalog';
 import { Page } from './Page.jsx';
@@ -25,6 +27,10 @@ import { Extensions } from '../extensions.js';
 import { newCorrelationId, correlationOf } from '../correlation.js';
 import { Ref } from './Ref.jsx';
 import { UseCaseTrail } from './UseCaseGuide.jsx';   // the framework's own page, "How do I…" (registered there), and the use case followed
+import { ShareContext } from './Share.jsx';
+import { INBOX } from './Inbox.jsx';                   // the framework's own page, Messages (registered there)
+import { ShareClient } from '../share.js';
+import { LocalNotes } from '../localNotes.js';
 
 // One call to the runtime, as part of an action (its correlation ID: src/correlation.js); a refusal keeps the runtime's ID.
 async function json(path, headers, correlationId = newCorrelationId()) {
@@ -45,7 +51,7 @@ const initialOf = text => (String(text ?? '').trim()[0] ?? '?').toUpperCase();
 const rolesOf = (model, superUserRole) => [...new Set([...Object.values(model.entities).flatMap(e => e.operations.flatMap(o => o.roles)), ...(superUserRole ? [superUserRole] : [])])].filter(r => r !== '*').sort();
 
 /** The menu panel: the application, the person, the pages. */
-function SidePanel({ app, me, roles, noLogins, allRoles, menu, shown, go, href, origin, headers, theme, setTheme }) {
+function SidePanel({ app, me, roles, noLogins, allRoles, menu, shown, go, href, origin, headers, theme, setTheme, unread = 0 }) {
     const [rail, setRail] = useState(railKept);
     const fold = () => { const next = !rail; setRail(next); try { localStorage.setItem(RAIL, next ? '1' : '0'); } catch { /* kept for this visit only */ } };
     const name = me?.name || roles[0] || 'User', role = roles.join(', ');
@@ -73,6 +79,7 @@ function SidePanel({ app, me, roles, noLogins, allRoles, menu, shown, go, href, 
                     <a key={pid} href={href(pid)} title={p.title} aria-current={pid === shown ? 'page' : undefined} className={pid === shown ? 'chosen' : undefined}
                         onClick={e => { if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); go(pid); }}>
                         <span className="ico" aria-hidden="true">{p.icon ?? initialOf(p.title)}</span><span className="lbl">{p.title}</span>
+                        {pid === INBOX && unread > 0 && <span className="badge" aria-label={`${unread} unread`}>{unread}</span>}
                     </a>
                 ))}
             </nav>
@@ -148,6 +155,29 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
         return () => { gone = true; };
     }, [origin]); // eslint-disable-line
 
+    // The Share component: what it offers here, and its data calls (the runtime's; the browser's with no logins).
+    const [share, setShare] = useState(null);
+    const [unread, setUnread] = useState(0);
+    useEffect(() => {
+        if (!state.model) return;
+        let gone = false;
+        const client = new ShareClient({ origin, headers });
+        client.settings()
+            .then(settings => !gone && setShare(settings.logins ? { client, settings } : { client: new LocalNotes(), settings }))
+            .catch(() => !gone && setShare(null));                       // a runtime with no Share component
+        return () => { gone = true; };
+    }, [state.model, origin]); // eslint-disable-line
+    const refreshUnread = useMemo(() => () => {
+        if (!share?.settings?.logins || !(share.settings.messaging || share.settings.sharing)) return;
+        share.client.messages('in').then(ms => setUnread(ms.filter(m => !m.readAt).length), () => {});
+    }, [share]);
+    useEffect(() => {
+        refreshUnread();
+        const every = setInterval(refreshUnread, 60_000);
+        return () => clearInterval(every);
+    }, [refreshUnread]);
+    const shareValue = useMemo(() => (share ? { ...share, me: share.settings.logins ? state.me : LocalNotes.ME, unread, refreshUnread } : null), [share, state.me, unread, refreshUnread]);
+
     const { model, roles, ui, catalog } = state;
     // A super-user passes every check: the pages show them everything, as for no roles at all (`acting`: the roles the
     // pages decide by). Their own navigation in ui.json, if any, still applies.
@@ -204,9 +234,9 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
         const ids = nav ? [...new Set([nav.landing, ...(nav.menu ?? [])].filter(Boolean))]
             : [...Object.keys(pages).filter(k => pages[k].pattern === 'dashboard'), ...Object.keys(pages).filter(k => pages[k].pattern !== 'dashboard')];
         // the framework's own pages (How do I…) close every menu, whatever the role's navigation lists
-        const own = Object.keys(pages).filter(k => pages[k].builtIn && !ids.includes(k));
+        const own = Object.keys(pages).filter(k => pages[k].builtIn && !ids.includes(k) && (!pages[k].when || pages[k].when(share?.settings)));
         return [...ids, ...own].filter(k => pages[k] && allowed(pages[k])).map(k => [k, pages[k]]);
-    }, [pages, ui, roles, allowed]);
+    }, [pages, ui, roles, allowed, share]);
     const shown = pages[id] && allowed(pages[id]) ? id : menu[0]?.[0];
     const source = useMemo(() => (shown && !pages[shown]?.custom ? RuntimeSource.forPage(pages[shown], { origin, headers }) : null), [shown, pages, origin]); // eslint-disable-line
 
@@ -246,14 +276,16 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
         <div className="runtime-app" style={{ ...styleOf(ui.style), ...themeVars(THEMES.find(t => t.id === theme)) }}>
             <SidePanel app={state.app} me={state.me} roles={roles} noLogins={!!headers['x-role']} allRoles={headers['x-role'] ? rolesOf(model, state.superUserRole) : []}
                 menu={menu.map(([k, p]) => [k, { ...p, icon: p.icon ?? ui.pages?.[k]?.icon }])} shown={shown} go={go} href={addressOf} origin={origin} headers={headers}
-                theme={theme} setTheme={pickTheme} />
+                theme={theme} setTheme={pickTheme} unread={unread} />
             <div className="runtime-main">
+            <ShareContext.Provider value={shareValue}>
             <Navigation.Provider value={navigation}>
                 <UseCaseTrail navigation={navigation} />
                 {shown && pages[shown].custom ? (() => { const Own = pages[shown].Component; return <div className="custom-page" key={`${shown}:${visit}`}><Own model={model} roles={acting} origin={origin} headers={headers} navigation={navigation} /></div>; })()
-                    : shown ? <Page key={`${shown}:${visit}`} page={pages[shown]} model={model} source={source} roles={acting} authorize={authorize}
+                    : shown ? <Page key={`${shown}:${visit}`} pageId={shown} page={pages[shown]} model={model} source={source} roles={acting} authorize={authorize}
                     canDesign={state.design} store={state.design ? storeFor(shown) : undefined} saved={!!ui.layouts?.[shown]} /> : <p>There is no page for your roles.</p>}
             </Navigation.Provider>
+            </ShareContext.Provider>
             </div>
         </div>
     );

@@ -4,3 +4,5 @@ export { Page } from './Page.jsx';
 export { RuntimeApp } from './RuntimeApp.jsx';
 export { Navigation, useNavigation } from './Navigation.js';
 export { Extensions } from '../extensions.js';
+export { ShareButton, RecordThreads, Thread, ShareContext, useShare } from './Share.jsx';
+export { Inbox } from './Inbox.jsx';

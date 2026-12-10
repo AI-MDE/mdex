@@ -347,3 +347,66 @@ h2 .psummary strong { font-weight: 600; overflow: hidden; text-overflow: ellipsi
 .side-theme .swatch:focus-visible { outline: 2px solid var(--side-fg, #fff); outline-offset: 1px; }
 .side-theme-reset { all: unset; cursor: pointer; color: var(--side-muted, #bdccc2); padding: 0 4px; border-radius: 4px; }
 .side-theme-reset:hover { background: var(--side-hover, #304237); }
+
+/* The Share component (react/Share.jsx, react/Inbox.jsx; mde specs/design/framework/share-component.md): the Share
+   button and the count of the page's notes in its header, its panel, the threads beside the page, the numbered markers,
+   pointing at something, a record's notes under its details, the Messages page */
+.share { position: relative; display: inline-flex; gap: 6px; align-items: center; }
+.page header .share .quiet { margin-left: 0; }
+.share-button { background: var(--accent, #2457c5); color: #fff; border: 0; border-radius: 6px; padding: 4px 12px; cursor: pointer; }
+.share-count { border: 1px solid #d0d5dd; border-radius: 12px; padding: 1px 8px; cursor: pointer; }
+.share-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; width: 360px; max-height: 80vh; overflow: auto;
+  background: #fff; color: #1f2937; border: 1px solid #d0d5dd; border-radius: 10px; box-shadow: 0 8px 28px rgba(16,24,40,.18); padding: 10px; }
+.share-menu { display: flex; flex-direction: column; gap: 4px; }
+.share-menu button { all: unset; cursor: pointer; display: flex; flex-direction: column; padding: 8px 10px; border-radius: 6px; }
+.share-menu button:hover, .share-menu button:focus-visible { background: #f3f4f6; }
+.share-menu small, .share-thread header small, .share-comments small { color: #6b7280; }
+.share-form { display: flex; flex-direction: column; gap: 8px; }
+.share-form h3 { margin: 0; font-size: 1rem; }
+.share-form fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.share-form legend, .share-form .field { font-size: .85rem; color: #4b5563; font-weight: 600; }
+.share-form textarea, .share-form input[type="search"], .share-form select, .share-reply input { width: 100%; box-sizing: border-box; font: inherit; padding: 6px; border: 1px solid #d0d5dd; border-radius: 6px; }
+.share-form .actions, .share-thread .actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.share-form .why, .share-thread .why { color: #6b7280; font-size: .85rem; margin: 0; }
+.share-shot img, .share-thumb { max-width: 100%; max-height: 140px; border: 1px solid #e5e7eb; border-radius: 6px; display: block; }
+.share-people .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.share-people .chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 4px 1px 8px; border: 1px solid #d0d5dd; border-radius: 12px; }
+.share-people .chip button { all: unset; cursor: pointer; padding: 0 4px; }
+.share-people ul { list-style: none; margin: 4px 0 0; padding: 0; border: 1px solid #e5e7eb; border-radius: 6px; }
+.share-people li button { width: 100%; text-align: left; padding: 6px 8px; }
+.share-threads { position: fixed; right: 12px; top: 64px; bottom: 12px; z-index: 35; width: 360px; overflow: auto; background: #fff; color: #1f2937;
+  border: 1px solid #d0d5dd; border-radius: 10px; box-shadow: 0 8px 28px rgba(16,24,40,.18); padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+.share-threads > header { display: flex; align-items: center; gap: 8px; }
+.share-threads > header strong { flex: 1; }
+.share-thread { border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.share-thread.focused { border-color: var(--accent, #2457c5); box-shadow: 0 0 0 2px rgba(36,87,197,.15); }
+.share-thread.resolved { opacity: .7; }
+.share-thread header { display: flex; gap: 6px; align-items: center; }
+.share-comments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.share-comments p { margin: 2px 0 0; white-space: pre-wrap; }
+.share-comments .own button { font-size: .8rem; padding: 0 4px; }
+.share-reply { display: flex; gap: 6px; }
+.share-marker { position: fixed; z-index: 30; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; padding: 0; cursor: pointer;
+  background: var(--accent, #2457c5); color: #fff; font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.share-marker.static { position: static; flex: none; cursor: default; }
+body.share-picking, body.share-picking * { cursor: crosshair !important; }
+.share-pick-box { position: fixed; z-index: 50; pointer-events: none; outline: 2px solid var(--accent, #2457c5); border-radius: 3px; box-shadow: 0 0 0 9999px rgba(15,23,42,.35); }
+.share-pick-dim { position: fixed; inset: 0; z-index: 50; pointer-events: none; background: rgba(15,23,42,.35); }
+.share-pick-hint { position: fixed; z-index: 51; top: 12px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 6px 12px; border-radius: 8px; }
+.share-pick-hint button { color: #cfdcfb; }
+.share-record { margin-top: 12px; border-top: 1px solid #e5e7eb; padding-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+.share-record h4 { margin: 0; font-size: .9rem; color: #4b5563; }
+.runtime-menu .badge { margin-left: auto; background: #b42318; color: #fff; border-radius: 10px; padding: 0 6px; font-size: .75rem; font-weight: 700; }
+.runtime-menu a { position: relative; }
+.runtime-side.rail .runtime-menu .badge { position: absolute; margin: 0; top: 2px; right: 2px; }
+.inbox { padding: 1rem 1.5rem; max-width: 820px; }
+.inbox-boxes { display: flex; gap: 6px; margin-bottom: 10px; }
+.inbox-boxes button.chosen { background: var(--accent, #384b3f); color: #fff; border: 0; border-radius: 6px; padding: 4px 12px; }
+.inbox-list { list-style: none; margin: 0; padding: 0; border: 1px solid #e5e7eb; border-radius: 8px; }
+.inbox-list li + li { border-top: 1px solid #e5e7eb; }
+.inbox-head { all: unset; cursor: pointer; display: grid; grid-template-columns: 180px 1fr auto; gap: 12px; padding: 10px 12px; width: 100%; box-sizing: border-box; }
+.inbox-head:hover, .inbox-head:focus-visible { background: #f9fafb; }
+.inbox-gist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #4b5563; }
+.inbox-list li.unread .inbox-head b, .inbox-list li.unread .inbox-gist { font-weight: 700; color: #111827; }
+.inbox-body { padding: 0 12px 10px; }
+.inbox-body p { margin: 4px 0; white-space: pre-wrap; }

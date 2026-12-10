@@ -28,6 +28,7 @@ import { RuntimeSchemas, RuntimeSchema } from "../meta/RuntimeSchemas.ts";
 import { ModelError } from "../meta/ModelError.ts";
 import { OpenApiDocument } from "../meta/OpenApiDocument.ts";
 import { WorkflowDefinitions } from "../meta/WorkflowDefinitions.ts";
+import { ShareComponent } from "../share/ShareComponent.ts";
 
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
@@ -77,8 +78,13 @@ export class HttpApi {
         api: () => OpenApiDocument.build(entities, { title: path.basename(config.project), version: appVersion }).toJSON(),
       },
     });
+    // Notes, messages and shares (specs/design/framework/share-component.md), over the store and the users.
+    const share = ShareComponent.forApplication({
+      specs: config.folders.specs, project: config.project, dataFile: config.folders.dataFile, store: engine.store, users: auth.auth.users,
+      readRecord: (entity, id, caller) => engine.get(entity, id, caller), logins: !!auth.local, production: config.get("NODE_ENV") === "production",
+    });
     this.#handle = createRoutes({
-      engine, auth, events, runtimeLogFile: config.folders.logFile, runtimeLogLevel: config.logLevel,
+      engine, auth, events, share, runtimeLogFile: config.folders.logFile, runtimeLogLevel: config.logLevel,
       help: new RuntimeHelp({ model, engine, appDir: config.folders.app, callerOf: (req) => auth.callerOf(req) }),
       entityFromPath: (segment: string) => {
         const wanted = decodeURIComponent(segment || "").toLowerCase();

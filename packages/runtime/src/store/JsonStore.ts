@@ -140,6 +140,13 @@ export class JsonStore implements Store {
     byId.set(String(id), structuredClone(document));
   }
 
+  removeDocument(collection: string, id: string) {
+    const byId = this.documentData.get(collection);
+    if (!byId?.has(String(id))) return false;
+    this.note("document", collection, String(id), byId.get(String(id)));
+    return byId.delete(String(id));
+  }
+
   /** Notes how to undo a change made in the open transaction (a write outside one is not undone). */
   private note(kind: Kind, table: string, id: string, before: StoredRecord | number | undefined) {
     if (!this.inside.getStore()) return;

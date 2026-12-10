@@ -1,6 +1,6 @@
 {
   "name": "@ai-mde/runtime",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "description": "The MDE runtime: runs an application from its design (model, engine, store, HTTP API), with no generated code.",
   "type": "module",
   "license": "MIT",
@@ -51,6 +51,10 @@
     "./events": {
       "types": "./src/events/index.ts",
       "default": "./src/events/index.ts"
+    },
+    "./share": {
+      "types": "./src/share/index.ts",
+      "default": "./src/share/index.ts"
     },
     "./work": {
       "types": "./src/work/index.ts",

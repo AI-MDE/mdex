@@ -4,6 +4,20 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/pages 0.25.0, @ai-mde/runtime 0.24.0 (2026-12-10)
+
+**The Share component** (Ralph; mde `specs/design/framework/share-component.md`): from any page, a person leaves a note, sends a message, or shares the page or a record. It realizes the Method's `annotations`, `messaging` and `sharing` (Method 0.7.11).
+
+- **The pages** (`react/Share.jsx`, `react/Inbox.jsx`, `src/share.js`, `src/anchor.js`, `src/localNotes.js`):
+  - a **Share** button in every page's header, beside Save: **Note**, **Message**, **Share**;
+  - **a note** is a thread: on the page, on the record shown, or on an element (**Point at something**: the page dims, a click picks it), with a screenshot if wanted, private or shared. Others reply; anyone who sees it resolves or reopens it; a comment's author edits or deletes it. A numbered marker sits on each anchored element, a count in the header opens the page's threads, and a record's threads show under its details. **Send to the agent** hands it to the project's AI; its answer comes back as a reply;
+  - **a message** goes to team members found by name, about this page, this record or nothing; **a share** sends the page as it is now, or the record, with a note. The recipient sees only what their own role allows;
+  - **Messages** in the menu, with the number unread: what was sent to the person (opening one marks it read; its link opens the page) and what they sent;
+  - with no logins, **Note** only, kept in the browser;
+  - the anchoring (`@ai-mde/pages/anchor`): an element by its id, then its `data-testid`, then its DOM path; the Workbench uses it too.
+- **The runtime** (`src/share/`, `http/ShareRoutes.ts`): `GET /api/share`, `/api/annotations` (threads, comments, resolve, the screenshot, `/agent`), `GET /api/people`, `/api/messages`, as the signed-in person. Kept beside the users in the store's transactions: JSON documents, or PostgreSQL tables `mde_annotations`, `mde_annotation_comments`, `mde_messages`, `mde_message_recipients`; screenshots as files under `app/data/screenshots/`. Each note and message carries its correlation ID. On by default; an application turns one off in its design catalog (`"features": { "messaging": { "enabled": false } }`); `404` when off or with no logins. `Store` gains `removeDocument`.
+- Tests: `runtime/test/share.test.js` (JSON; PostgreSQL too with `MDE_TEST_DATABASE_URL`), `pages/test/ui/share.test.mjs`.
+
 ## @ai-mde/pages 0.24.0 (2026-12-10)
 
 - **The person's colours: a theme picker at the bottom of the menu** (Ralph). Six themes, a swatch each: Forest (the default, as before), Ocean, Graphite, Plum, Sand and Light. ↺ goes back to the application's own (`ui.json` `style.accent`). Folded to a rail, one swatch goes to the next theme.

@@ -250,6 +250,7 @@ export class PostgresStore implements Store {
   async document(collection: string, id: string) { return PostgresDocuments.of(collection).get(this.#q, id); }
   async documents(collection: string) { return PostgresDocuments.of(collection).all(this.#q); }
   async putDocument(collection: string, id: string, document: StoredRecord) { await PostgresDocuments.of(collection).put(this.#q, id, document); }
+  async removeDocument(collection: string, id: string) { return PostgresDocuments.remove(this.#q, collection, id); }
 
   async transaction<T>(work: () => Promise<T>): Promise<T> {
     await this.prepare();

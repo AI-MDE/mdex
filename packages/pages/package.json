@@ -1,6 +1,6 @@
 {
   "name": "@ai-mde/pages",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "description": "The MDE framework's pages: drawn from the runtime's model by convention (a profile page for each root entity), or written as JSON on a layout tree, checked against the model, one orchestrator per page; a designer. React, its own copy for none: the application's.",
   "type": "module",
   "license": "MIT",
@@ -22,6 +22,8 @@
   "exports": {
     "./runtime": "./src/runtime/index.js",
     "./react": "./src/react/index.js",
+    "./anchor": "./src/anchor.js",
+    "./share": "./src/share.js",
     "./page.css": "./web/page.css"
   },
   "scripts": {

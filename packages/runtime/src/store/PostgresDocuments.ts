@@ -2,7 +2,8 @@
 // collection the runtime keeps through `Store.document*` has tables of its own, made here, never by
 // the application's migrations. The users are rows and columns throughout (`@ai-mde/auth`'s PgUserStore); a business event is a row
 // with its whole message in `jsonb` (kept whole, as sent, never edited), its deliveries and attempts
-// rows. There is no generic document table: a collection with no tables here is an error.
+// rows; the Share component's notes and messages are rows, a thread with its comments, a message with its
+// recipients. There is no generic document table: a collection with no tables here is an error.
 //
 // Every query goes through the store's own `query`, so it runs in the store's transaction: a record,
 // its user and its events are stored together or not at all.
@@ -21,6 +22,8 @@ interface Collection {
   get(q: Query, id: string): Promise<StoredRecord | undefined>;
   all(q: Query): Promise<StoredRecord[]>;
   put(q: Query, id: string, document: StoredRecord): Promise<void>;
+  /** Removes one, when the collection's documents may be removed (a note thread); whether there was one. */
+  remove?(q: Query, id: string): Promise<boolean>;
 }
 
 /** The users: `@ai-mde/auth`'s PgUserStore, relational (`mde_users`, its roles, its links and their roles), one schema for MDX and any backend. */
@@ -143,15 +146,127 @@ class Attempts implements Collection {
   }
 }
 
+/**
+ * The notes (the Share component's annotations, src/share/): a thread a row, its anchor (the page, the record, the
+ * element's id, test id and DOM path) as columns, and its comments a row each.
+ */
+class Annotations implements Collection {
+  readonly ddl = `
+    CREATE TABLE IF NOT EXISTS mde_annotations (
+      id text PRIMARY KEY, page text, entity text, record_id text,
+      element_id text, element_testid text, element_path text, element_text text, element_tag text,
+      shared boolean NOT NULL, status text NOT NULL, author_id text NOT NULL, author_name text NOT NULL,
+      screenshot text, agent_note_id text, agent_sent_at timestamptz, agent_answered_at timestamptz,
+      created_at timestamptz NOT NULL, updated_at timestamptz NOT NULL, correlation_id text);
+    CREATE INDEX IF NOT EXISTS mde_annotations_page ON mde_annotations (page);
+    CREATE INDEX IF NOT EXISTS mde_annotations_record ON mde_annotations (entity, record_id);
+    CREATE TABLE IF NOT EXISTS mde_annotation_comments (
+      annotation_id text NOT NULL REFERENCES mde_annotations (id) ON DELETE CASCADE, n integer NOT NULL,
+      author_id text NOT NULL, author_name text NOT NULL, text text NOT NULL,
+      created_at timestamptz NOT NULL, updated_at timestamptz, correlation_id text,
+      PRIMARY KEY (annotation_id, n));`;
+
+  async get(q: Query, id: string) { return (await this.#read(q, "WHERE id = $1", [id]))[0]; }
+  async all(q: Query) { return this.#read(q, "", []); }
+
+  async #read(q: Query, where: string, values: unknown[]): Promise<StoredRecord[]> {
+    const { rows } = await q(`SELECT * FROM mde_annotations ${where} ORDER BY created_at`, values);
+    if (!rows.length) return [];
+    const { rows: comments } = await q("SELECT * FROM mde_annotation_comments WHERE annotation_id = ANY($1) ORDER BY n", [rows.map((r) => r.id)]);
+    return rows.map((r) => {
+      const element = r.element_path || r.element_id || r.element_testid
+        ? { ...(r.element_id ? { id: r.element_id } : {}), ...(r.element_testid ? { testid: r.element_testid } : {}), ...(r.element_path ? { path: r.element_path } : {}), ...(r.element_text ? { text: r.element_text } : {}), ...(r.element_tag ? { tag: r.element_tag } : {}) }
+        : null;
+      return {
+        id: r.id, ...(r.page ? { page: r.page } : {}), ...(r.entity ? { entity: r.entity, recordId: r.record_id } : {}), element,
+        shared: r.shared, status: r.status, author: { id: r.author_id, name: r.author_name }, screenshot: r.screenshot ?? null,
+        ...(r.agent_note_id ? { agent: { noteId: r.agent_note_id, sentAt: iso(r.agent_sent_at), ...(r.agent_answered_at ? { answeredAt: iso(r.agent_answered_at) } : {}) } } : {}),
+        createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), ...(r.correlation_id ? { correlationId: r.correlation_id } : {}),
+        comments: comments.filter((c) => c.annotation_id === r.id).map((c) => ({
+          n: Number(c.n), author: { id: c.author_id, name: c.author_name }, text: c.text, createdAt: iso(c.created_at),
+          ...(c.updated_at ? { updatedAt: iso(c.updated_at) } : {}), ...(c.correlation_id ? { correlationId: c.correlation_id } : {}),
+        })),
+      };
+    });
+  }
+
+  async put(q: Query, id: string, t: StoredRecord) {
+    const element = (t.element ?? {}) as Row, author = t.author as Row, agent = (t.agent ?? {}) as Row;
+    await q(`INSERT INTO mde_annotations (id, page, entity, record_id, element_id, element_testid, element_path, element_text, element_tag,
+        shared, status, author_id, author_name, screenshot, agent_note_id, agent_sent_at, agent_answered_at, created_at, updated_at, correlation_id)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+      ON CONFLICT (id) DO UPDATE SET shared = EXCLUDED.shared, status = EXCLUDED.status, screenshot = EXCLUDED.screenshot,
+        agent_note_id = EXCLUDED.agent_note_id, agent_sent_at = EXCLUDED.agent_sent_at, agent_answered_at = EXCLUDED.agent_answered_at, updated_at = EXCLUDED.updated_at`,
+    [id, t.page ?? null, t.entity ?? null, t.recordId ?? null, element.id ?? null, element.testid ?? null, element.path ?? null, element.text ?? null, element.tag ?? null,
+      t.shared, t.status, author.id, author.name, t.screenshot ?? null, agent.noteId ?? null, agent.sentAt ?? null, agent.answeredAt ?? null, t.createdAt, t.updatedAt, t.correlationId ?? null]);
+    await q("DELETE FROM mde_annotation_comments WHERE annotation_id = $1", [id]);
+    for (const c of (t.comments as Row[] | undefined) ?? []) {
+      const by = c.author as Row;
+      await q(`INSERT INTO mde_annotation_comments (annotation_id, n, author_id, author_name, text, created_at, updated_at, correlation_id)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, [id, c.n, by.id, by.name, c.text, c.createdAt, c.updatedAt ?? null, c.correlationId ?? null]);
+    }
+  }
+
+  async remove(q: Query, id: string) { return ((await q("DELETE FROM mde_annotations WHERE id = $1", [id])).rowCount ?? 0) > 0; }
+}
+
+/** The messages (a share is one with its link): a message a row, each recipient a row with when they read it. */
+class Messages implements Collection {
+  readonly ddl = `
+    CREATE TABLE IF NOT EXISTS mde_messages (
+      id text PRIMARY KEY, from_id text NOT NULL, from_name text NOT NULL, text text NOT NULL,
+      about_entity text, about_id text, about_page text, link text, sent_at timestamptz NOT NULL, correlation_id text);
+    CREATE INDEX IF NOT EXISTS mde_messages_from ON mde_messages (from_id, sent_at);
+    CREATE TABLE IF NOT EXISTS mde_message_recipients (
+      message_id text NOT NULL REFERENCES mde_messages (id) ON DELETE CASCADE, user_id text NOT NULL, user_name text NOT NULL,
+      read_at timestamptz, PRIMARY KEY (message_id, user_id));
+    CREATE INDEX IF NOT EXISTS mde_message_recipients_user ON mde_message_recipients (user_id);`;
+
+  async get(q: Query, id: string) { return (await this.#read(q, "WHERE id = $1", [id]))[0]; }
+  async all(q: Query) { return this.#read(q, "", []); }
+
+  async #read(q: Query, where: string, values: unknown[]): Promise<StoredRecord[]> {
+    const { rows } = await q(`SELECT * FROM mde_messages ${where} ORDER BY sent_at`, values);
+    if (!rows.length) return [];
+    const { rows: to } = await q("SELECT * FROM mde_message_recipients WHERE message_id = ANY($1) ORDER BY user_name", [rows.map((r) => r.id)]);
+    return rows.map((r) => ({
+      id: r.id, from: { id: r.from_id, name: r.from_name }, text: r.text,
+      to: to.filter((x) => x.message_id === r.id).map((x) => ({ id: x.user_id, name: x.user_name, readAt: iso(x.read_at) })),
+      ...(r.about_entity ? { about: { entity: r.about_entity, id: r.about_id } } : r.about_page ? { about: { page: r.about_page } } : {}),
+      ...(r.link ? { link: r.link } : {}), sentAt: iso(r.sent_at), ...(r.correlation_id ? { correlationId: r.correlation_id } : {}),
+    }));
+  }
+
+  async put(q: Query, id: string, m: StoredRecord) {
+    const from = m.from as Row, about = (m.about ?? {}) as Row;
+    await q(`INSERT INTO mde_messages (id, from_id, from_name, text, about_entity, about_id, about_page, link, sent_at, correlation_id)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (id) DO NOTHING`,
+    [id, from.id, from.name, m.text, about.entity ?? null, about.id ?? null, about.page ?? null, m.link ?? null, m.sentAt, m.correlationId ?? null]);
+    // A message is never edited once sent: only when each recipient read it changes.
+    for (const x of (m.to as Row[] | undefined) ?? []) {
+      await q(`INSERT INTO mde_message_recipients (message_id, user_id, user_name, read_at) VALUES ($1, $2, $3, $4)
+        ON CONFLICT (message_id, user_id) DO UPDATE SET read_at = EXCLUDED.read_at`, [id, x.id, x.name, x.readAt ?? null]);
+    }
+  }
+}
+
 /** MDX's own tables, by the collection the runtime names (RuntimeUserStore, StoreEventOutbox). */
 export class PostgresDocuments {
   static readonly collections: ReadonlyMap<string, Collection> = new Map<string, Collection>([
     ["users", new Users()], ["events", new Events()], ["event-meta", new EventMeta()],
     ["event-subscriptions", new Subscriptions()], ["event-deliveries", new Deliveries()], ["event-attempts", new Attempts()],
+    ["annotations", new Annotations()], ["messages", new Messages()],
   ]);
 
   /** Every table MDX keeps, made when missing: the runtime at start, and `mde prepare`, run it. */
   static readonly ddl = [...PostgresDocuments.collections.values()].map((c) => c.ddl).filter(Boolean).join("\n");
+
+  /** Removes a document of a collection whose documents may be removed (the notes); refused for any other. */
+  static remove(q: Query, collection: string, id: string): Promise<boolean> {
+    const c = PostgresDocuments.of(collection);
+    if (!c.remove) throw new Error(`The runtime's collection "${collection}" keeps its documents: none is removed`);
+    return c.remove(q, id);
+  }
 
   static of(collection: string): Collection {
     const c = PostgresDocuments.collections.get(collection);

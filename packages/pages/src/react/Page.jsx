@@ -15,6 +15,7 @@ import { PanelBoundary } from './PanelBoundary.jsx';
 import { Layout, TitleBar, Strip } from './Layout.jsx';
 import { usePanelView } from './panelView.js';
 import { useDesigner, DesignBar, DesignLeaf, CellOptions } from './Designer.jsx';
+import { ShareButton } from './Share.jsx';
 
 const title = n => n.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
 const KEY = page => `page-layout:${page.id ?? page.title}`;
@@ -27,7 +28,7 @@ function withWays(layout, ways) {
     return t;
 }
 
-export function Page({ page: given, saved: wasSaved = false, model, source, store, canDesign = false, tryRoles = false, roles: signedIn = [], authorize = null }) {
+export function Page({ pageId = null, page: given, saved: wasSaved = false, model, source, store, canDesign = false, tryRoles = false, roles: signedIn = [], authorize = null }) {
     // The person's roles: the signed-in person's (on the runtime, /auth/me), or none (every operation shown) until chosen.
     const [roles, setRoles] = useState(signedIn);
     const [page, setPage] = useState(given);
@@ -50,6 +51,18 @@ export function Page({ page: given, saved: wasSaved = false, model, source, stor
     if (!p.ready) return <main className="page"><p className="loading">Loading…</p></main>;
 
     const nameOf = n => page.panels[n]?.title ?? title(n);
+    // The record the page shows (its first Detail's, once saved), for the Share button: a note, a message or a share about it.
+    const shownRecord = (() => {
+        for (const [n, spec] of Object.entries(page.panels)) {
+            if (spec.type !== 'Detail') continue;
+            const v = p.view(n);
+            if (!v?.record || v.isNew || v.key == null) continue;
+            const heading = v.fields.find(f => f.control === 'title') ?? v.fields[0];
+            const label = heading ? v.record[heading.field] : null;
+            return { entity: v.entity, id: String(v.key), label: label && typeof label === 'object' ? label.label ?? label.id : label ?? null };
+        }
+        return null;
+    })();
     const panelOf = (name, panels = page.panels) => {
         const spec = panels[name], Panel = panelComponent(spec?.type);
         // each panel in its own error boundary: a failing one says so in its block, and the page keeps working
@@ -167,6 +180,7 @@ export function Page({ page: given, saved: wasSaved = false, model, source, stor
                                     <button onClick={p.save} disabled={p.busy}>Save</button>
                                 </div>
                             )}
+                            <ShareButton pageId={pageId ?? page.id ?? page.title} record={shownRecord} />
                             {tryRoles && <RoleSwitch model={model} roles={roles} dirty={p.dirty} onChange={setRoles} />}
                             <details className="view-menu">
                                 <summary title="The panels of this page: on or off">View ▾</summary>

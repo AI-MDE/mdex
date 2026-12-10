@@ -4,6 +4,15 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/pages 0.21.0 (2026-12-10)
+
+- **"How do I…": the application's use cases, as a guide beside its pages** (`react/UseCaseGuide.jsx`, the logic in `src/useCases.js`). A page of the framework's own, at the end of every role's menu.
+  - It lists the use cases whose actors name one of the person's roles (`GET /use-cases`, as the runtime already serves them).
+  - One chosen shows its goal, actors, preconditions, steps, alternatives and outcome.
+  - **Each step links to the page that does it**, through the page catalog, for this person: a step's own operations when the use case lists them under it; else the invoked operations its words name (the entity, possessive or not, a compound one over its parts; each verb it says; a transition by its name).
+  - The person does the work on the page itself: nothing here runs anything.
+  - Tried on req's "Maintain employee profile": its six steps each link to the right page.
+
 ## @ai-mde/pages 0.20.0, @ai-mde/runtime 0.23.0 (2026-12-10)
 
 The UI framework (`@ai-mde/pages`) is now this work's, owned from 2026-12-10. Spec: mde `specs/design/framework/ui-tree-and-system-fields.md`.

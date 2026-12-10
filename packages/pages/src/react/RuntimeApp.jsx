@@ -24,6 +24,7 @@ import { RuntimeSource } from '../runtime/RuntimeSource.js';
 import { Extensions } from '../extensions.js';
 import { newCorrelationId, correlationOf } from '../correlation.js';
 import { Ref } from './Ref.jsx';
+import './UseCaseGuide.jsx';   // the framework's own page: "How do I…", the use cases as a guide
 
 // One call to the runtime, as part of an action (its correlation ID: src/correlation.js); a refusal keeps the runtime's ID.
 async function json(path, headers, correlationId = newCorrelationId()) {
@@ -168,7 +169,9 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
         const nav = roles.map(r => ui.navigation?.[r]).find(Boolean);
         const ids = nav ? [...new Set([nav.landing, ...(nav.menu ?? [])].filter(Boolean))]
             : [...Object.keys(pages).filter(k => pages[k].pattern === 'dashboard'), ...Object.keys(pages).filter(k => pages[k].pattern !== 'dashboard')];
-        return ids.filter(k => pages[k] && allowed(pages[k])).map(k => [k, pages[k]]);
+        // the framework's own pages (How do I…) close every menu, whatever the role's navigation lists
+        const own = Object.keys(pages).filter(k => pages[k].builtIn && !ids.includes(k));
+        return [...ids, ...own].filter(k => pages[k] && allowed(pages[k])).map(k => [k, pages[k]]);
     }, [pages, ui, roles, allowed]);
     const shown = pages[id] && allowed(pages[id]) ? id : menu[0]?.[0];
     const source = useMemo(() => (shown && !pages[shown]?.custom ? RuntimeSource.forPage(pages[shown], { origin, headers }) : null), [shown, pages, origin]); // eslint-disable-line

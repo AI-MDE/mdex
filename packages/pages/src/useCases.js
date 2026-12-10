@@ -63,3 +63,31 @@ export function stepsOf(useCase, entityTitles = {}) {
     });
 }
 const LABEL = { list: 'open', view: 'open', create: 'new', edit: 'edit', delete: 'delete' };
+
+// The use case being followed (the trail): which one, its steps and where the person is, kept in this browser tab
+// so it stays on every page while they work (react/UseCaseGuide.jsx: UseCaseTrail). Changes are announced on
+// window ('mde-use-case-trail'), so the trail redraws wherever it is.
+const TRAIL = 'mde.pages.use-case-trail';
+const announce = () => { try { dispatchEvent(new Event('mde-use-case-trail')); } catch { /* not in a browser */ } };
+
+/** The trail followed now: { title, steps: [{ n, text, links }], current }, or null. */
+export function trail() {
+    try { return JSON.parse(sessionStorage.getItem(TRAIL) ?? 'null'); } catch { return null; }
+}
+/** Follow a use case from step n (its steps as stepsOf gives them). */
+export function follow(useCase, steps, n) {
+    try { sessionStorage.setItem(TRAIL, JSON.stringify({ title: useCase.title ?? useCase.name, steps, current: n })); } catch { /* not kept */ }
+    announce();
+}
+/** The person is at step n. */
+export function at(n) {
+    const t = trail();
+    if (!t) return;
+    try { sessionStorage.setItem(TRAIL, JSON.stringify({ ...t, current: n })); } catch { /* not kept */ }
+    announce();
+}
+/** Stop following it. */
+export function stop() {
+    try { sessionStorage.removeItem(TRAIL); } catch { /* nothing kept */ }
+    announce();
+}

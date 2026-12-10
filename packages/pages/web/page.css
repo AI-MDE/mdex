@@ -294,3 +294,56 @@ ul.tree, ul.tree ul { list-style: none; margin: 0; padding: 0; }
 .guide-link:hover { background: #e8eefc; }
 .guide-wait { font-style: italic; }
 @media (max-width: 650px) { .guide { grid-template-columns: 1fr; } }
+
+/* a folded panel's bar: its key value still shown (a record to choose, the chosen one's label) */
+h2 .psummary { margin-left: 12px; font-weight: 400; display: inline-flex; align-items: center; min-width: 0; }
+h2 .psummary select { max-width: 260px; font-size: 13px; padding: 2px 6px; }
+h2 .psummary strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the use case being followed (UseCaseTrail): a small box on every page, its steps, the next one */
+.use-case-trail { position: fixed; right: 16px; bottom: 16px; z-index: 20; width: min(320px, calc(100vw - 32px)); max-height: 50vh; overflow: auto;
+  background: #fff; border: 1px solid #d1d5db; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.12); font-size: 13px; }
+.use-case-trail header { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid #eef0f3; position: sticky; top: 0; background: #fff; }
+.use-case-trail header strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.use-case-trail ol { margin: 6px 0; padding-left: 26px; }
+.use-case-trail li { margin: 2px 0; }
+.use-case-trail li button { text-align: left; padding: 2px 4px; white-space: normal; }
+.use-case-trail li.now button { font-weight: 600; background: #e8eefc; border-radius: 4px; }
+.use-case-trail li.done button { color: #6b7280; }
+.use-case-trail .next { margin: 0; padding: 6px 10px 8px; border-top: 1px solid #eef0f3; color: #374151; }
+.use-case-trail .next button { text-align: left; white-space: normal; padding: 0; text-decoration: underline; }
+.use-case-trail.small { width: auto; max-width: 320px; }
+.guide-follow { font-size: 12px; font-weight: 400; margin-left: 8px; }
+.use-case-trail header { cursor: move; touch-action: none; user-select: none; }
+
+/* the guide and the trail in the app's colours: plain text buttons; the current one in the accent (as the menu's
+   chosen page); the trail's bar as the menu panel (#202c27 with its light text) */
+.guide button, .use-case-trail button { background: none; border: 0; color: #1f2937; border-radius: 4px; }
+.guide button:hover, .use-case-trail ol button:hover { background: #f3f4f6; }
+.guide-list button.chosen { background: var(--accent, #384b3f); color: #fff; }
+.guide-follow { color: var(--accent, #2457c5) !important; text-decoration: underline; }
+.use-case-trail header { background: #202c27; color: #e6ebe5; border-bottom: 0; border-radius: 10px 10px 0 0; }
+.use-case-trail header button { color: #e6ebe5; padding: 2px 6px; }
+.use-case-trail header button:hover { background: #304237; }
+.use-case-trail li.now button { background: var(--accent, #384b3f); color: #fff; }
+.use-case-trail li.done button { color: #6b7280; }
+.use-case-trail .next button { color: var(--accent, #2457c5); }
+.guide-link { color: var(--accent, #2457c5); }
+
+/* The theme (RuntimeApp: THEMES, the picker at the bottom of the menu): the menu panel and the step navigator's bar
+   take its colours; the defaults are Forest, as before */
+.runtime-side { background: var(--side-bg, #202c27); color: var(--side-fg, #e6ebe5); }
+.side-app, .side-user .who b { color: var(--side-fg, #fff); }
+.side-fold, .side-out, .runtime-menu a, .side-act, .side-user .who small { color: var(--side-muted, #bdccc2); }
+.side-fold:hover, .side-out:hover, .runtime-menu a:hover { background: var(--side-hover, #304237); color: var(--side-fg, #fff); }
+.runtime-menu a.chosen { background: var(--accent, #384b3f); color: #fff; }
+.side-act select { background: var(--side-hover, #2a3933); color: var(--side-fg, #e6ebe5); border-color: var(--side-muted, #455a4c); }
+.use-case-trail header { background: var(--side-bg, #202c27); color: var(--side-fg, #e6ebe5); }
+.use-case-trail header button { color: var(--side-fg, #e6ebe5); }
+.use-case-trail header button:hover { background: var(--side-hover, #304237); }
+.side-theme { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: .5rem; border-top: 1px solid var(--side-hover, #304237); }
+.side-theme .swatch { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid transparent; cursor: pointer; box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
+.side-theme .swatch.on { border-color: var(--side-fg, #fff); }
+.side-theme .swatch:focus-visible { outline: 2px solid var(--side-fg, #fff); outline-offset: 1px; }
+.side-theme-reset { all: unset; cursor: pointer; color: var(--side-muted, #bdccc2); padding: 0 4px; border-radius: 4px; }
+.side-theme-reset:hover { background: var(--side-hover, #304237); }

@@ -4,6 +4,32 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/pages 0.24.0 (2026-12-10)
+
+- **The person's colours: a theme picker at the bottom of the menu** (Ralph). Six themes, a swatch each: Forest (the default, as before), Ocean, Graphite, Plum, Sand and Light. ↺ goes back to the application's own (`ui.json` `style.accent`). Folded to a rail, one swatch goes to the next theme.
+  - A theme colours the menu panel (its ground, text, quieter text, hover), the accent (the chosen page, the current step, links) and the step navigator's bar.
+  - It's kept in this browser (`THEMES` in `RuntimeApp.jsx`; the CSS takes `--side-bg`, `--side-fg`, `--side-muted`, `--side-hover`, `--accent`).
+- The use case guide and the step navigator are drawn in the app's colours: plain text buttons, the current one in the accent.
+
+## @ai-mde/pages 0.23.0 (2026-12-10)
+
+- **The use case being followed stays in view** (Ralph). A step's link in "How do I…", or its "Follow these steps", starts following that use case. A small box at the bottom right of every page then:
+  - lists its steps, the one the person is at marked and those before it ticked;
+  - names the next one;
+  - goes back to any step on a click (its page, when it has one);
+  - folds small; × or "Done" stops following.
+  - moves: drag it by its title bar; where it's put is kept in this browser, and a double click on the bar puts it back in the corner.
+
+  It's kept for the browser tab (`sessionStorage`), so it survives moving between pages and a reload. Nothing is checked or run: it's a reminder (`UseCaseTrail` in `react/UseCaseGuide.jsx`; `trail`, `follow`, `at`, `stop` in `src/useCases.js`).
+
+## @ai-mde/pages 0.22.0 (2026-12-10)
+
+- **A folded panel still shows its key value in its title bar** (Ralph), so the page stays usable with the panel small:
+  - a list or tree that chooses a record folds to a **dropdown** of its records, by label (choose a project, an employee): choosing one works as a click on its row;
+  - a record's details fold to the **chosen record's label** (the employee's name).
+
+  A panel's spec says `folded: false` for nothing. The dropdown and label take clicks without unfolding the panel (`Page.jsx` `foldedSummary`, `TitleBar`'s `summary`).
+
 ## @ai-mde/pages 0.21.0 (2026-12-10)
 
 - **"How do I…": the application's use cases, as a guide beside its pages** (`react/UseCaseGuide.jsx`, the logic in `src/useCases.js`). A page of the framework's own, at the end of every role's menu.

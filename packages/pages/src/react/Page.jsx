@@ -75,12 +75,36 @@ export function Page({ page: given, saved: wasSaved = false, model, source, stor
         }
         return out;
     };
+    // What a folded panel still shows in its bar (its spec's `folded: false`: nothing): a list or tree that chooses a
+    // record, a dropdown to choose another; a record's details, its label. The page stays usable with the panel small.
+    const foldedSummary = name => {
+        const spec = page.panels[name];
+        if (!spec || spec.folded === false) return null;
+        const v = p.view(name);
+        const labelOf = r => { const f = v.fields.find(x => x.field !== spec.parent) ?? v.fields[0]; const x = f ? r?.[f.field] : null; return x && typeof x === 'object' ? x.label ?? x.id : x; };
+        if (spec.chooses && v.rows?.length) {
+            const chosen = v.rows.find(r => r.chosen);
+            return (
+                <select aria-label={`Choose in ${nameOf(name)}`} value={chosen ? String(chosen.key) : ''} onChange={e => e.target.value && p.choose(spec.chooses, e.target.value)}>
+                    {!chosen && <option value="">Choose…</option>}
+                    {v.rows.filter(r => !r.removed).map(r => <option key={r.key} value={String(r.key)}>{String(labelOf(r.values) ?? r.key)}</option>)}
+                </select>
+            );
+        }
+        if (spec.type === 'Detail' && v.record) {
+            const heading = v.fields.find(f => f.control === 'title') ?? v.fields[0];
+            const x = heading ? v.record[heading.field] : null;
+            return x != null && x !== '' ? <strong>{typeof x === 'object' ? x.label ?? x.id : String(x)}</strong> : null;
+        }
+        return null;
+    };
     // a panel's (or panels together's) block: its bar, its body, its bottom edge; folded, auto-hidden, maximized
     const block = ({ key, cellId, names, controls = {}, resizable = true, body, noBar = false }) => {
         const t = names.map(nameOf).join(' · ');
         const folded = controls.min !== false && view.folded(key), auto = controls.autoHide !== false && view.autoHidden(key) && !view.peeking(key);
         const max = view.maximized === key, h = !folded && !max && resizable ? view.height(key) : null;
         const list = names.length === 1 && page.panels[names[0]]?.type === 'List' ? p.view(names[0]) : null;
+        const summary = folded && names.length === 1 ? foldedSummary(names[0]) : null;
         const narrow = (folded || auto) && parentOf(cellId)?.group?.orientation === 'horizontal';
         if (auto) return <section className={`block strip${narrow ? ' upright' : ''}`} data-panel={names[0]} data-key={key} data-cell={cellId}><Strip title={t} upright={narrow} onOpen={() => view.peek(key)} /></section>;
         if (folded && narrow) return <section className="block strip upright" data-panel={names[0]} data-key={key} data-cell={cellId}><Strip title={t} upright onOpen={() => view.fold(key)} /></section>;
@@ -98,7 +122,7 @@ export function Page({ page: given, saved: wasSaved = false, model, source, stor
                     <TitleBar panel={key} title={t} controls={controls} view={view} onSwap={(a, b) => keep(swap(latest.current, a, b))}
                         help={names.length === 1 && page.addons?.help !== false ? model.entities[page.panels[names[0]]?.entity]?.description : undefined}
                         helpItems={helpItems(names)}
-                        count={list ? (list.paging ? list.paging.total ?? undefined : list.rows.length) : undefined} way={wayFor(cellId)}
+                        count={list ? (list.paging ? list.paging.total ?? undefined : list.rows.length) : undefined} way={wayFor(cellId)} summary={summary}
                         menu={list && <ColumnsMenu fields={list.fields} cols={view.columns(names[0])} setCols={c => view.setColumns(names[0], c)} />} />
                 )}
                 {!folded && <div className="body">{body}</div>}

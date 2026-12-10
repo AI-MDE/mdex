@@ -24,7 +24,7 @@ import { RuntimeSource } from '../runtime/RuntimeSource.js';
 import { Extensions } from '../extensions.js';
 import { newCorrelationId, correlationOf } from '../correlation.js';
 import { Ref } from './Ref.jsx';
-import './UseCaseGuide.jsx';   // the framework's own page: "How do I…", the use cases as a guide
+import { UseCaseTrail } from './UseCaseGuide.jsx';   // the framework's own page, "How do I…" (registered there), and the use case followed
 
 // One call to the runtime, as part of an action (its correlation ID: src/correlation.js); a refusal keeps the runtime's ID.
 async function json(path, headers, correlationId = newCorrelationId()) {
@@ -45,7 +45,7 @@ const initialOf = text => (String(text ?? '').trim()[0] ?? '?').toUpperCase();
 const rolesOf = (model, superUserRole) => [...new Set([...Object.values(model.entities).flatMap(e => e.operations.flatMap(o => o.roles)), ...(superUserRole ? [superUserRole] : [])])].filter(r => r !== '*').sort();
 
 /** The menu panel: the application, the person, the pages. */
-function SidePanel({ app, me, roles, noLogins, allRoles, menu, shown, go, href, origin, headers }) {
+function SidePanel({ app, me, roles, noLogins, allRoles, menu, shown, go, href, origin, headers, theme, setTheme }) {
     const [rail, setRail] = useState(railKept);
     const fold = () => { const next = !rail; setRail(next); try { localStorage.setItem(RAIL, next ? '1' : '0'); } catch { /* kept for this visit only */ } };
     const name = me?.name || roles[0] || 'User', role = roles.join(', ');
@@ -76,7 +76,39 @@ function SidePanel({ app, me, roles, noLogins, allRoles, menu, shown, go, href, 
                     </a>
                 ))}
             </nav>
+            <ThemePicker theme={theme} setTheme={setTheme} rail={rail} />
         </aside>
+    );
+}
+
+// The person's colours (the theme picker at the bottom of the menu), kept in this browser: the menu panel's ground,
+// its text, its quieter text, its hover, and the accent (the chosen page, the current step, links). None chosen: the
+// application's (ui.json style.accent) over the first.
+export const THEMES = [
+    { id: 'forest', title: 'Forest', bg: '#202c27', fg: '#e6ebe5', muted: '#bdccc2', hover: '#304237', accent: '#384b3f' },
+    { id: 'ocean', title: 'Ocean', bg: '#1b2838', fg: '#e5edf7', muted: '#b4c3d6', hover: '#2a3d55', accent: '#2457c5' },
+    { id: 'graphite', title: 'Graphite', bg: '#1f2328', fg: '#e8eaed', muted: '#b9bec6', hover: '#30363d', accent: '#4b5563' },
+    { id: 'plum', title: 'Plum', bg: '#2b1d31', fg: '#f0e7f3', muted: '#cdb9d4', hover: '#422e4a', accent: '#7c3a8c' },
+    { id: 'sand', title: 'Sand', bg: '#3a3024', fg: '#f4ede2', muted: '#d6c8b2', hover: '#4f4232', accent: '#a5652a' },
+    { id: 'light', title: 'Light', bg: '#eef0f3', fg: '#1f2937', muted: '#4b5563', hover: '#dfe3e8', accent: '#2457c5' },
+];
+const THEME = 'mde.pages.theme';
+const themeKept = () => { try { return localStorage.getItem(THEME); } catch { return null; } };
+const themeVars = t => (t ? { '--side-bg': t.bg, '--side-fg': t.fg, '--side-muted': t.muted, '--side-hover': t.hover, '--accent': t.accent } : {});
+
+/** The theme picker: a swatch per theme; in the rail, one swatch that goes to the next. */
+function ThemePicker({ theme, setTheme, rail }) {
+    const now = THEMES.find(t => t.id === theme) ?? null;
+    if (rail) {
+        const next = THEMES[(THEMES.indexOf(now ?? THEMES[0]) + 1) % THEMES.length];
+        return <div className="side-theme"><button type="button" className="swatch" style={{ background: (now ?? THEMES[0]).accent }} title={`Colours: ${(now ?? THEMES[0]).title} (click: ${next.title})`} aria-label={`Colours: ${next.title}`} onClick={() => setTheme(next.id)} /></div>;
+    }
+    return (
+        <div className="side-theme" role="radiogroup" aria-label="Colours">
+            {THEMES.map(t => <button key={t.id} type="button" role="radio" aria-checked={t.id === (now?.id ?? null)} className={`swatch${t.id === now?.id ? ' on' : ''}`}
+                style={{ background: `linear-gradient(135deg, ${t.bg} 50%, ${t.accent} 50%)` }} title={t.title} aria-label={t.title} onClick={() => setTheme(t.id)} />)}
+            {now && <button type="button" className="side-theme-reset" title="The application's own colours" onClick={() => setTheme(null)}>↺</button>}
+        </div>
     );
 }
 
@@ -88,6 +120,8 @@ const styleOf = (style = {}) => ({
 export function RuntimeApp({ origin = '', headers: given, pages: own = {}, authorize = null }) {
     // With no logins (AUTH_MODE=none) the caller names its role: ?role=<role> in the address, sent as x-role.
     const headers = useMemo(() => given ?? (new URLSearchParams(location.search).get('role') ? { 'x-role': new URLSearchParams(location.search).get('role') } : {}), [given]);
+    const [theme, setTheme] = useState(themeKept);
+    const pickTheme = id => { setTheme(id); try { if (id) localStorage.setItem(THEME, id); else localStorage.removeItem(THEME); } catch { /* this visit only */ } };
     const [state, setState] = useState({ model: null, ui: {}, catalog: null, roles: [], me: null, app: '', design: false, superUserRole: null, error: '', errorId: null });
     const [id, setId] = useState(() => new URLSearchParams(location.search).get('page'));
     // Each arrival by a link, the menu, or back and forward: the page is drawn again from the address (its record).
@@ -209,11 +243,13 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
         open: link => { const r = catalog?.resolve(link, acting); if (!r || !pages[r.page]) return false; go(r.page, r.query); return true; },
     };
     return (
-        <div className="runtime-app" style={styleOf(ui.style)}>
+        <div className="runtime-app" style={{ ...styleOf(ui.style), ...themeVars(THEMES.find(t => t.id === theme)) }}>
             <SidePanel app={state.app} me={state.me} roles={roles} noLogins={!!headers['x-role']} allRoles={headers['x-role'] ? rolesOf(model, state.superUserRole) : []}
-                menu={menu.map(([k, p]) => [k, { ...p, icon: p.icon ?? ui.pages?.[k]?.icon }])} shown={shown} go={go} href={addressOf} origin={origin} headers={headers} />
+                menu={menu.map(([k, p]) => [k, { ...p, icon: p.icon ?? ui.pages?.[k]?.icon }])} shown={shown} go={go} href={addressOf} origin={origin} headers={headers}
+                theme={theme} setTheme={pickTheme} />
             <div className="runtime-main">
             <Navigation.Provider value={navigation}>
+                <UseCaseTrail navigation={navigation} />
                 {shown && pages[shown].custom ? (() => { const Own = pages[shown].Component; return <div className="custom-page" key={`${shown}:${visit}`}><Own model={model} roles={acting} origin={origin} headers={headers} navigation={navigation} /></div>; })()
                     : shown ? <Page key={`${shown}:${visit}`} page={pages[shown]} model={model} source={source} roles={acting} authorize={authorize}
                     canDesign={state.design} store={state.design ? storeFor(shown) : undefined} saved={!!ui.layouts?.[shown]} /> : <p>There is no page for your roles.</p>}

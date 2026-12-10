@@ -63,6 +63,17 @@ export function Page({ page: given, saved: wasSaved = false, model, source, stor
         const to = g.orientation === 'horizontal' ? 'vertical' : 'horizontal';
         return { label: to === 'vertical' ? 'Stacked' : 'Side by side', flip: () => { if (mine?.sizes?.[gid]) keep(base); view.setWay(gid, page.layout && find(page.layout, gid)?.cell.group.orientation === to ? null : to); } };
     };
+    // the Help add-on: the fields a panel shows that the model describes, for the one "?" on its title bar (each field
+    // once; the orchestrator gives no help when the page turns the add-on off)
+    const helpItems = names => {
+        const seen = new Set(), out = [];
+        for (const n of names) {
+            const v = p.view(n);
+            for (const f of [...(v?.fields ?? []), ...(v?.filters ?? []), ...(v?.more?.fields ?? [])])
+                if (f.help && !seen.has(f.label)) { seen.add(f.label); out.push({ label: f.label, text: f.help }); }
+        }
+        return out;
+    };
     // a panel's (or panels together's) block: its bar, its body, its bottom edge; folded, auto-hidden, maximized
     const block = ({ key, cellId, names, controls = {}, resizable = true, body, noBar = false }) => {
         const t = names.map(nameOf).join(' · ');
@@ -85,6 +96,7 @@ export function Page({ page: given, saved: wasSaved = false, model, source, stor
                 {controls.bar === false || noBar ? null : (
                     <TitleBar panel={key} title={t} controls={controls} view={view} onSwap={(a, b) => keep(swap(latest.current, a, b))}
                         help={names.length === 1 && page.addons?.help !== false ? model.entities[page.panels[names[0]]?.entity]?.description : undefined}
+                        helpItems={helpItems(names)}
                         count={list ? (list.paging ? list.paging.total ?? undefined : list.rows.length) : undefined} way={wayFor(cellId)}
                         menu={list && <ColumnsMenu fields={list.fields} cols={view.columns(names[0])} setCols={c => view.setColumns(names[0], c)} />} />
                 )}

@@ -86,7 +86,7 @@ export const CONTROLS = [['bar', 'Title bar'], ['autoHide', 'Auto-hide'], ['min'
 /** A panel's title bar (OWF panels.js): its title and count; a click folds it (or puts a maximized one back), a double
  *  click maximizes it; dragged onto another panel's, the two swap. Its … menu: auto-hide, maximize, side by side or
  *  stacked, close, and what its panel adds (a table's columns). `view` is the person's (panelView.js); none while designing. */
-export function TitleBar({ panel, title, onSwap, faint, controls, view, count, way, menu, help }) {
+export function TitleBar({ panel, title, onSwap, faint, controls, view, count, way, menu, help, helpItems }) {
     const [over, setOver] = useState(false);
     const may = k => controls?.[k] !== false && !!view;
     const close = e => e.currentTarget.closest('details')?.removeAttribute('open');
@@ -99,7 +99,7 @@ export function TitleBar({ panel, title, onSwap, faint, controls, view, count, w
             onDragOver={e => { if ([...e.dataTransfer.types].includes('text/x-panel')) { e.preventDefault(); setOver(true); } }}
             onDragLeave={() => setOver(false)}
             onDrop={e => { e.preventDefault(); setOver(false); const from = e.dataTransfer.getData('text/x-panel'); if (from && from !== panel) onSwap(from, panel); }}>
-            <span className="t">{title}{count != null && <span className="count" aria-label={`${count} in ${title}`}>{count}</span>}<Help text={help} about={title} /></span>
+            <span className="t">{title}{count != null && <span className="count" aria-label={`${count} in ${title}`}>{count}</span>}<Help text={help} about={title} items={helpItems} /></span>
             {view && (
                 <details className="pmore" onClick={e => e.stopPropagation()}>
                     <summary aria-label={`${title}: its options`} title={`${title}: its options`}>…</summary>

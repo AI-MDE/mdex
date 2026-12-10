@@ -4,6 +4,15 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/pages 0.17.3 (2026-12-10)
+
+- **Help: one "?" per panel, on its title bar** (asked by Ralph: a "?" beside everything was too much). No "?" beside
+  a field's label, a column heading, a filter or a More field. The title bar's "?" opens a note: the entity's
+  description, then each field the panel shows that the model describes, as "label: description". A panel with nothing
+  described has no "?". As before: `"addons": { "help": false }` turns it off, the "?" neither folds nor sorts, Esc or
+  a click outside closes it. The orchestrator still gives each field its `help`; only the drawing changed.
+- The sample with `?help=1` describes the employee and two of its fields; `test/ui/help.test.mjs` (2).
+
 ## @ai-mde/runtime 0.21.1 (2026-12-10)
 
 - **`AppRunner.build({ capture: true })`:** the build's output is kept, and a failure's error says why, with Vite's

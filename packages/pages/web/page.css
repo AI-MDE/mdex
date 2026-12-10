@@ -197,9 +197,12 @@ td.row-ops button { background: none; color: #a33; border: 0; }
   border-radius: 50%; border: 1px solid #b9bfc8; color: #6b7280; font: 600 10px/1 system-ui, sans-serif; cursor: help; text-transform: none; letter-spacing: 0; }
 .help-mark:hover, .help-mark:focus-visible, .help-mark[aria-expanded="true"] { border-color: var(--accent, #2457c5); color: var(--accent, #2457c5); }
 .help-mark:focus-visible { outline: 2px solid var(--accent, #2457c5); outline-offset: 1px; }
-.help-note { position: fixed; z-index: 1000; max-width: 280px; padding: .5rem .65rem; background: #fff; color: #191919; border: 1px solid #d5d9e0;
+.help-note { position: fixed; z-index: 1000; max-width: 340px; padding: .5rem .65rem; background: #fff; color: #191919; border: 1px solid #d5d9e0;
   border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.12); font: 400 13px/1.45 system-ui, sans-serif; text-transform: none; letter-spacing: 0; white-space: normal; text-align: left; }
 .help-note b { display: block; margin-bottom: .15rem; }
+.help-note ul { margin: .4rem 0 0; padding-left: 1rem; }
+.help-note li { margin: .15rem 0; }
+.help-note li b { display: inline; margin: 0; }
 /* a list read a page at a time: its pager (pages-extensions.md, core 2b) */
 .pager { display: flex; align-items: center; gap: 4px; justify-content: flex-end; padding: 6px 0 0; color: #5b6476; font-size: 13px; }
 .pager .where { min-width: 9em; text-align: center; }

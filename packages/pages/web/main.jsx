@@ -23,6 +23,13 @@ if (hooks) Extensions.shared.add({ controls: [{ name: 'user-name', title: 'User 
     View: ({ value }) => <span className="user-name" title={value}>{String(value ?? '').split('@')[0]}</span> }] });
 const hooked = page => (hooks ? { ...page, panels: { ...page.panels, 'employee-list': { ...page.panels['employee-list'], rowActions: ['employee.transfer'],
     select: page.panels['employee-list'].select.map(s => (s.field === 'email' ? { ...s, control: 'user-name' } : s)) } } } : page);
+// ?help=1: descriptions in the model, for the Help add-on's one "?" on a panel's title bar (pages-extensions.md, add-ons)
+if (new URLSearchParams(location.search).get('help') === '1') {
+    const e = model.entities.employee;
+    e.description = 'A person employed by the company.';
+    for (const [name, text] of [['Full Name', 'As on their contract.'], ['Department', 'Where they work now.']])
+        e.properties.find(x => x.name === name).description = text;
+}
 const call = async (method, body) => (await fetch(`/pages-api/${ID}`, { method, ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) })).json();
 const store = { save: (layout, panels) => call('PUT', { layout, panels }), reset: () => call('DELETE') };
 

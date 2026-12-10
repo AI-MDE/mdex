@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Field } from './Field.jsx';
 import { Extensions } from '../extensions.js';
 import { FilterCriteria } from '../orchestrator.js';
-import { Help } from './Help.jsx';
 
 /** A list's columns as this person set them (OWF: chosen, moved, resized): { order, hidden, widths }, over the page's. */
 export function columnsOf(fields, cols) {
@@ -73,7 +72,7 @@ export function List({ page, name, spec, cols, setCols }) {
                             onDragOver={e => { if ([...e.dataTransfer.types].includes('text/x-column')) { e.preventDefault(); e.currentTarget.classList.add('col-drop'); } }}
                             onDragLeave={e => e.currentTarget.classList.remove('col-drop')}
                             onDrop={e => { e.currentTarget.classList.remove('col-drop'); const from = e.dataTransfer.getData('text/x-column'); if (from && from !== f.field) { e.preventDefault(); e.stopPropagation(); move(from, f.field); } }}>
-                            {f.label}<Help text={f.help} about={f.label} />{sort?.field === f.field && <span className="sort-mark">{sort.dir === 'asc' ? ' ▲' : ' ▼'}</span>}
+                            {f.label}{sort?.field === f.field && <span className="sort-mark">{sort.dir === 'asc' ? ' ▲' : ' ▼'}</span>}
                             {setCols && <span className="col-resize" title="Drag to make it wider or narrower" draggable={false}
                                 onMouseDown={e => { e.preventDefault(); e.stopPropagation(); }} onDragStart={e => { e.preventDefault(); e.stopPropagation(); }}
                                 onPointerDown={e => widen(f.field, e)} />}
@@ -199,7 +198,7 @@ export function Detail({ page, name, model }) {
             <dl>
                 {v.fields.map(f => (
                     <div key={f.field}>
-                        <dt>{f.label}<Help text={f.help} about={f.label} /></dt>
+                        <dt>{f.label}</dt>
                         <dd>{editable(f)
                             ? <Input f={f} value={v.record[f.field]} record={v.record} onChange={x => page.edit(name, v.key, f.field, x)} />
                             : <Field f={f} value={v.record[f.field]} record={v.record} />}</dd>
@@ -254,7 +253,7 @@ export function OperationForm({ page, op, id, record, onDone }) {
             <dl>
                 {form.fields.map(f => (
                     <div key={f.name}>
-                        <dt>{f.label}{f.required && <span className="required" aria-hidden="true"> *</span>}<Help text={f.help} about={f.label} /></dt>
+                        <dt>{f.label}{f.required && <span className="required" aria-hidden="true"> *</span>}</dt>
                         <dd><Input f={f} value={values[f.name]} onChange={x => setValues(s => ({ ...s, [f.name]: x }))} /></dd>
                     </div>
                 ))}
@@ -332,14 +331,14 @@ export function FilterPanel({ page, name }) {
                         const flip = x => set((on.includes(x) ? on.filter(y => y !== x) : [...on, x]).join(','));
                         return (
                             <div key={f.name} className="filter chips" role="group" aria-label={f.label}>
-                                <span>{f.label}<Help text={f.help} about={f.label} /></span>
+                                <span>{f.label}</span>
                                 {options.map(o => <button type="button" key={o.value} className={on.includes(o.value) ? 'chip on' : 'chip'} aria-pressed={on.includes(o.value)} onClick={() => flip(o.value)}>{o.label}</button>)}
                             </div>
                         );
                     }
                     return (
                         <label key={f.name} className={f.value !== '' ? 'filter set' : 'filter'}>
-                            <span>{label}<Help text={f.help} about={f.label} /></span>
+                            <span>{label}</span>
                             {options
                                 ? <select aria-label={label} value={f.value} onChange={e => set(e.target.value)}>
                                     <option value="">All</option>

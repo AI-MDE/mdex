@@ -122,6 +122,19 @@ test('what the source cannot do is done here, on the page it gave; a page it ref
     assert.equal(r.nothing('employee-list'), true);
 });
 
+test('a source that pages by a cursor: no total, whether there is more', async () => {
+    const pg = paged(5);
+    const s = sampleSource(twelve(), { paged: { lists: ['employees'] } });
+    const cursorSource = { ...s, readPage: async (from, q) => { const r = await s.readPage(from, q); return { rows: r.rows, more: q.offset + r.rows.length < r.total }; } };
+    const p = await createPage(pg, model(), cursorSource).open('');
+    let v = await drawn(p, 'employee-list');
+    assert.equal(v.paging.total, null);
+    assert.equal(v.paging.more, true);
+    p.pageTo('employee-list', 10);
+    v = await drawn(p, 'employee-list');
+    assert.equal(v.paging.more, false, 'the last page');
+});
+
 test('pageQuery answers a page over records in memory: filtered, searched, sorted, cut', () => {
     const rows = twelve().employees;
     const r = pageQuery(rows, { offset: 2, limit: 3, filters: [{ field: 'status', op: 'equals', value: 'active' }], search: [{ fields: ['email'], text: 'example' }], sort: { field: 'hireDate', dir: 'desc' } });

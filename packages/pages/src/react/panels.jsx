@@ -108,7 +108,7 @@ export function List({ page, name, spec, cols, setCols }) {
 function Pager({ page, name, paging, shown }) {
     const { offset, size, total, loading } = paging;
     const last = total == null ? null : Math.max(0, Math.floor((total - 1) / size) * size);
-    const more = total == null ? shown >= size : offset + size < total;
+    const more = paging.more ?? (total == null ? shown >= size : offset + size < total);
     if (!loading && offset === 0 && !more) return null;                 // all of it on one page
     const go = to => page.pageTo(name, to);
     const upTo = offset + Math.max(shown, 0);

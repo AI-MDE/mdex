@@ -317,7 +317,8 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
             try {
                 const r = await readPage(p.from, { offset: s.offset, limit: pageSizeOf(p), filters: q.filters, search: q.search, sort: q.sort });
                 if (seq !== s.seq) return;
-                Object.assign(s, { records: r?.rows ?? [], total: r?.total ?? null, error: '', refused: '' });
+                // a source that pages by a cursor knows no total: it says whether there is more after this page
+                Object.assign(s, { records: r?.rows ?? [], total: r?.total ?? null, more: typeof r?.more === 'boolean' ? r.more : null, error: '', refused: '' });
                 pageReads++;
             } catch (e) {
                 if (seq !== s.seq) return;
@@ -345,7 +346,7 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
             if (t && p.search && !q.here.search) mine = mine.filter(r => p.search.map(f => [].concat(r[f] ?? '').join(' ')).join(' ').toLowerCase().includes(t));
             if (q.here.sort) mine = sortRows(mine, sort);
             else { const order = new Map(s.records.map((r, i) => [String(r?.id), i])); mine = [...mine].sort((a, b) => (a._new ? -1 : order.get(String(a.id)) ?? 0) - (b._new ? -1 : order.get(String(b.id)) ?? 0)); }
-            return { rows: mine, paging: { offset: s.offset, size, total: s.total, loading: s.loading, error: s.error, server: true } };
+            return { rows: mine, paging: { offset: s.offset, size, total: s.total, ...(s.more != null ? { more: s.more } : {}), loading: s.loading, error: s.error, server: true } };
         }
         const baseKey = JSON.stringify([term, sort, criteriaOf(name, p), p.where && Object.values(p.where).map(fill)]);
         if (s.base !== baseKey) { s.base = baseKey; s.offset = 0; }

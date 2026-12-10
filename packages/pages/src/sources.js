@@ -3,7 +3,8 @@
 //
 // A source may also read a list a page at a time (pages-extensions.md, core 2b), for panels that say read: { pageSize }:
 //   readPage(from, { offset, limit, filters: [{ field, op, value }], search: [{ fields, text }], sort: { field, dir } })
-//                      → { rows, total }: only the parts its capabilities name are given to it
+//                      → { rows, total } (or { rows, more } for a source that pages by a cursor and knows no total:
+//                      whether there is a page after this one): only the parts its capabilities name are given to it
 //   readOne(from, id)  → the record, for a choice that is not on the page shown
 //   capabilities       { page: true, sort, search, filters: [ops] }
 import { meets, sortRows } from './orchestrator.js';

@@ -4,6 +4,13 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/pages 0.17.1 (2026-12-09)
+
+**A source that pages by a cursor** (OWF's case list: 50 at a time and a `next`, no total). Its `readPage` may answer
+`{ rows, more }` instead of `{ rows, total }`. The pager then moves on while `more` is true and has no Last, and the
+title bar shows no count. The source keeps each page's cursor, so previous and next work. A test in
+`test/paging.test.mjs`.
+
 ## @ai-mde/pages 0.17.0 (2026-12-09)
 
 **The rest of the extension points: controls, List hooks, panels that read their own data, page templates and pages

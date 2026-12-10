@@ -34,7 +34,7 @@ online help (`@ai-mde/help`) in this repository. It was `c:\mde\page-framework` 
 - `Extensions` (`src/extensions.js`) is where an application adds to the framework: panel types, controls, operation forms, page templates (`templatePages`, the built-in dashboards and profiles first) and pages of its own.
 
 Imported as `@ai-mde/pages/runtime`. |
-| `src/react/RuntimeApp.jsx` | A whole application on the runtime: its model, its profile pages, a menu of those the person may read, and their roles (`/auth/me`, or `?role=` with no logins). Imported as `@ai-mde/pages/react`. It is what `mde init --stack mde-runtime` puts in an application's `main.tsx`. |
+| `src/react/RuntimeApp.jsx` | A whole application on the runtime: its model, its profile pages, a menu of those the person may read in a panel on the left (the person at its top: Sign out, or with no logins the role to act as; « folds it to a rail of icons; a strip on a narrow screen), and their roles (`/auth/me`, or `?role=` with no logins). Imported as `@ai-mde/pages/react`. It is what `mde init --stack mde-runtime` puts in an application's `main.tsx`. |
 
 `npm test`: 37 tests, Node only. `npm run test:ui`: 15 in a browser: the live page's controls (fold, maximize and Esc, the … menu, View ▾, auto-hide strip, an upright strip, a height, a count, columns hidden, moved and resized, ⇄), tabs on the address, panels together; the designer's split, place, add, remove, a refused change, undo and redo, swap, dock, save for everyone, back to the original, a boundary undone; and (Playwright): opened, a row chosen and back, by its address, search, save, a status changed, a refused action, the whole layout (no block over another), a person's resize and swap kept after a reload and reset.
 

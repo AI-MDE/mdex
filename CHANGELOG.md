@@ -4,6 +4,20 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/pages 0.18.0 (2026-12-10)
+
+- **RuntimeApp's menu is a panel on the left** (asked by Ralph: like HR-Prototype's), in place of the row of buttons
+  across the top; the page is to its right.
+  - At its top: the application's name (`/meta`'s `application`), then the person: a round avatar with their initial,
+    their name (`/auth/me`) and role. With logins, Sign out (POST `/auth/logout`). With no logins, the role to act as
+    is chosen here (the super-user's offered too); the Act as page is still the start when no role is named.
+  - Then the role's pages, in the same order as before, each a link with its icon (a page's `icon`) or its initial.
+    The page shown is marked in the application's accent (ui.json `style.accent`).
+  - « folds it to a 56px rail: the avatar and the icons, each page's title as its tooltip. The choice is kept in this
+    browser (`mde.pages.menu.rail`); » opens it. Under 650px wide it is a strip across the top.
+  - Unchanged: who sees which pages, the page, its designer and help.
+- `web/runtime.html` draws RuntimeApp against a runtime the browser tests answer; `test/ui/runtime-menu.test.mjs` (3).
+
 ## @ai-mde/pages 0.17.3 (2026-12-10)
 
 - **Help: one "?" per panel, on its title bar** (asked by Ralph: a "?" beside everything was too much). No "?" beside

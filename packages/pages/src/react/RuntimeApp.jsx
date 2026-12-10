@@ -5,7 +5,10 @@
 //   - a dashboard for each designed dashboard (DashboardPages), a profile page for each main entity (ProfilePages);
 //   - the person's roles (GET /auth/me), and the runtime's API as the source.
 // The menu is the role's in ui.json's `navigation` (its `menu`, its `landing` first), else the role's dashboards
-// then the profiles it may read; ?page=<id> is the one shown. An application's frontend is
+// then the profiles it may read; ?page=<id> is the one shown. It is a panel on the left (as HR-Prototype's): the
+// application's name, the person (their initial, name and role; Sign out, or with no logins the role to act as), then
+// the pages, each with its icon or initial. « folds it to a rail of icons, kept in this browser; on a narrow screen it
+// is a strip across the top. An application's frontend is
 //
 //   createRoot(root).render(<RuntimeApp />)
 //
@@ -27,6 +30,49 @@ async function json(path, headers) {
 }
 
 // ui.json's style as the page's CSS variables: an accent colour, and a density.
+// The menu panel folded to a rail: the person's choice, in this browser
+const RAIL = 'mde.pages.menu.rail';
+const railKept = () => { try { return localStorage.getItem(RAIL) === '1'; } catch { return false; } };
+const initialOf = text => (String(text ?? '').trim()[0] ?? '?').toUpperCase();
+// Every role of the model (its operations'), and the super-user's: those one may act as with no logins
+const rolesOf = (model, superUserRole) => [...new Set([...Object.values(model.entities).flatMap(e => e.operations.flatMap(o => o.roles)), ...(superUserRole ? [superUserRole] : [])])].filter(r => r !== '*').sort();
+
+/** The menu panel: the application, the person, the pages. */
+function SidePanel({ app, me, roles, noLogins, allRoles, menu, shown, go, href, origin, headers }) {
+    const [rail, setRail] = useState(railKept);
+    const fold = () => { const next = !rail; setRail(next); try { localStorage.setItem(RAIL, next ? '1' : '0'); } catch { /* kept for this visit only */ } };
+    const name = me?.name || roles[0] || 'User', role = roles.join(', ');
+    const actAs = r => { const q = new URLSearchParams(location.search); q.set('role', r); location.search = `?${q}`; };
+    const signOut = async () => {
+        await fetch(`${origin}/auth/logout`, { method: 'POST', credentials: 'include', headers: { Accept: 'application/json', ...headers } }).catch(() => {});
+        location.reload();
+    };
+    return (
+        <aside className={`runtime-side${rail ? ' rail' : ''}`} aria-label="Menu">
+            <div className="side-top">
+                {app && <span className="side-app">{app}</span>}
+                <button type="button" className="side-fold" onClick={fold} aria-expanded={!rail}
+                    aria-label={rail ? 'Expand the menu' : 'Collapse the menu'} title={rail ? 'Expand the menu' : 'Collapse the menu'}>{rail ? '»' : '«'}</button>
+            </div>
+            <div className="side-user" title={`${name}${role ? ` (${role})` : ''}`}>
+                <span className="avatar" aria-hidden="true">{initialOf(name)}</span>
+                <span className="who"><b>{name}</b>{role && <small>{role}</small>}</span>
+            </div>
+            {noLogins
+                ? <label className="side-act"><span>Act as</span><select value={roles[0] ?? ''} onChange={e => actAs(e.target.value)}>{allRoles.map(r => <option key={r} value={r}>{r}</option>)}</select></label>
+                : <button type="button" className="side-out" onClick={signOut} title="Sign out"><span className="ico" aria-hidden="true">↪</span><span className="lbl">Sign out</span></button>}
+            <nav className="runtime-menu" aria-label="Pages">
+                {menu.map(([pid, p]) => (
+                    <a key={pid} href={href(pid)} title={p.title} aria-current={pid === shown ? 'page' : undefined} className={pid === shown ? 'chosen' : undefined}
+                        onClick={e => { if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); go(pid); }}>
+                        <span className="ico" aria-hidden="true">{p.icon ?? initialOf(p.title)}</span><span className="lbl">{p.title}</span>
+                    </a>
+                ))}
+            </nav>
+        </aside>
+    );
+}
+
 const styleOf = (style = {}) => ({
     ...(style.accent ? { '--accent': style.accent } : {}),
     ...(style.density === 'compact' ? { '--gap': '.35rem', fontSize: '14px' } : {}),
@@ -35,7 +81,7 @@ const styleOf = (style = {}) => ({
 export function RuntimeApp({ origin = '', headers: given, pages: own = {}, authorize = null }) {
     // With no logins (AUTH_MODE=none) the caller names its role: ?role=<role> in the address, sent as x-role.
     const headers = useMemo(() => given ?? (new URLSearchParams(location.search).get('role') ? { 'x-role': new URLSearchParams(location.search).get('role') } : {}), [given]);
-    const [state, setState] = useState({ model: null, ui: {}, catalog: null, roles: [], design: false, superUserRole: null, error: '' });
+    const [state, setState] = useState({ model: null, ui: {}, catalog: null, roles: [], me: null, app: '', design: false, superUserRole: null, error: '' });
     const [id, setId] = useState(() => new URLSearchParams(location.search).get('page'));
     // Each arrival by a link, the menu, or back and forward: the page is drawn again from the address (its record).
     const [visit, setVisit] = useState(0);
@@ -46,7 +92,7 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
         // The UI definition (GET /meta/ui, runtime schema ui.schema.json) and its page catalog (GET /meta/ui/catalog).
         Promise.all([json(`${origin}/model`, headers), json(`${origin}/meta/ui`, headers).catch(() => ({})), json(`${origin}/meta/ui/catalog`, headers).catch(() => ({})), json(`${origin}/auth/me`, headers).catch(() => null), json(`${origin}/meta`, headers).catch(() => ({}))])
             .then(([runtime, ui, catalog, me, meta]) => !gone && setState({
-                model: RuntimeModel.from(runtime), ui,
+                model: RuntimeModel.from(runtime), ui, me, app: meta.application ?? '',
                 // Whether this application lets its pages be designed and saved for everyone (anyone signed in).
                 design: !!meta.design,
                 // The role that passes every authorization check (AUTH_SUPER_USER_ROLE), when there is one.
@@ -122,7 +168,7 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
     if (!model) return <p className="busy">Loading…</p>;
     // No one signed in and no role named: the model's roles to act as (development, AUTH_MODE=none).
     if (!roles.length) {
-        const all = [...new Set([...Object.values(model.entities).flatMap(e => e.operations.flatMap(o => o.roles)), ...(state.superUserRole ? [state.superUserRole] : [])])].filter(r => r !== '*').sort();
+        const all = rolesOf(model, state.superUserRole);
         return (
             <div className="runtime-roles">
                 <h1>Act as</h1>
@@ -152,14 +198,15 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
     };
     return (
         <div className="runtime-app" style={styleOf(ui.style)}>
-            <nav className="runtime-menu" aria-label="Pages">
-                {menu.map(([pid, p]) => <button key={pid} className={pid === shown ? 'chosen' : 'quiet'} aria-current={pid === shown ? 'page' : undefined} onClick={() => go(pid)}>{p.title}</button>)}
-            </nav>
+            <SidePanel app={state.app} me={state.me} roles={roles} noLogins={!!headers['x-role']} allRoles={headers['x-role'] ? rolesOf(model, state.superUserRole) : []}
+                menu={menu} shown={shown} go={go} href={addressOf} origin={origin} headers={headers} />
+            <div className="runtime-main">
             <Navigation.Provider value={navigation}>
                 {shown && pages[shown].custom ? (() => { const Own = pages[shown].Component; return <div className="custom-page" key={`${shown}:${visit}`}><Own model={model} roles={acting} origin={origin} headers={headers} navigation={navigation} /></div>; })()
                     : shown ? <Page key={`${shown}:${visit}`} page={pages[shown]} model={model} source={source} roles={acting} authorize={authorize}
                     canDesign={state.design} store={state.design ? storeFor(shown) : undefined} saved={!!ui.layouts?.[shown]} /> : <p>There is no page for your roles.</p>}
             </Navigation.Provider>
+            </div>
         </div>
     );
 }

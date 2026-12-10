@@ -139,8 +139,49 @@ td.row-ops button { background: none; color: #a33; border: 0; }
 .table-scroll > table.fixed { min-width: 100%; }
 
 /* An application on the MDE runtime (src/react/RuntimeApp.jsx): its menu of profiles, and the roles to act as. */
-.runtime-menu { display: flex; flex-wrap: wrap; gap: .25rem; padding: .5rem .75rem; border-bottom: 1px solid #d9dde3; background: #fff; }
-.runtime-menu button.chosen { font-weight: 600; }
+/* RuntimeApp's menu: a panel on the left (as HR-Prototype's), folded to a rail of icons, a strip on a narrow screen */
+.runtime-app { display: flex; min-height: 100vh; }
+.runtime-main { flex: 1; min-width: 0; }
+.runtime-side { width: 232px; flex-shrink: 0; box-sizing: border-box; position: sticky; top: 0; height: 100vh; overflow: auto;
+  display: flex; flex-direction: column; gap: .75rem; padding: 1rem .75rem; background: #202c27; color: #e6ebe5; font-size: 14px; }
+.runtime-side.rail { width: 56px; padding: 1rem .4rem; align-items: center; }
+.side-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 28px; }
+.side-app { font-weight: 600; font-size: 17px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-fold, .side-out { all: unset; box-sizing: border-box; cursor: pointer; color: #bdccc2; border-radius: 4px; }
+.side-fold { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
+.side-fold:hover, .side-out:hover { background: #304237; color: #fff; }
+.side-fold:focus-visible, .side-out:focus-visible, .runtime-menu a:focus-visible { outline: 2px solid #97c29b; outline-offset: 1px; }
+.side-user { display: flex; align-items: center; gap: .6rem; padding: .25rem 0; }
+.side-user .avatar { width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: #d7e2d2; color: #3c5844; font-weight: 600; }
+.side-user .who { display: flex; flex-direction: column; min-width: 0; }
+.side-user .who b { font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-user .who small { color: #abbcaf; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-act { display: flex; flex-direction: column; gap: .2rem; font-size: 12px; color: #abbcaf; }
+.side-act select { font: inherit; font-size: 13px; padding: .25rem; border-radius: 4px; border: 1px solid #455a4c; background: #2a3933; color: #e6ebe5; }
+.side-out { display: flex; align-items: center; gap: .6rem; padding: .35rem .5rem; font-size: 13px; }
+.runtime-menu { display: flex; flex-direction: column; gap: 4px; margin-top: .5rem; }
+.runtime-menu a { display: flex; align-items: center; gap: .75rem; padding: .6rem .6rem; border-radius: 4px; color: #bdccc2; text-decoration: none; }
+.runtime-menu a:hover { background: #304237; color: #fff; }
+.runtime-menu a.chosen { background: var(--accent, #384b3f); color: #fff; font-weight: 600; }
+.runtime-side .ico { width: 22px; flex-shrink: 0; text-align: center; font-size: 15px; }
+.runtime-menu .lbl, .side-out .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.runtime-side.rail .side-app, .runtime-side.rail .who, .runtime-side.rail .lbl, .runtime-side.rail .side-act { display: none; }
+.runtime-side.rail .side-top { justify-content: center; }
+.runtime-side.rail .runtime-menu a, .runtime-side.rail .side-out { justify-content: center; padding: .6rem 0; width: 40px; }
+@media (max-width: 650px) {
+  .runtime-app { display: block; }
+  .runtime-side, .runtime-side.rail { position: static; width: auto; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: .5rem .75rem; }
+  .runtime-side .side-fold { display: none; }
+  .runtime-side.rail .side-app, .runtime-side.rail .who, .runtime-side.rail .lbl, .runtime-side.rail .side-act { display: revert; }
+  .runtime-side .side-user .who { display: none; }
+  .runtime-side .side-out, .runtime-side.rail .side-out { flex-shrink: 0; margin-left: auto; width: auto; padding: .35rem .5rem; }
+  .runtime-side .side-out .lbl { overflow: visible; }
+  .runtime-side .side-act { flex-direction: row; align-items: center; gap: .4rem; margin-left: auto; }
+  .runtime-menu { flex-direction: row; overflow-x: auto; margin: 0; width: 100%; }
+  .runtime-menu a, .runtime-side.rail .runtime-menu a { white-space: nowrap; padding: .4rem .6rem; width: auto; font-size: 13px; }
+  .runtime-menu .ico { display: none; }
+}
 .runtime-roles { max-width: 28rem; margin: 3rem auto; }
 .runtime-roles ul { list-style: none; padding: 0; display: grid; gap: .4rem; }
 

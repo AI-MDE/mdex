@@ -130,6 +130,8 @@ A profile page needs no definition. Everything you choose is here, as your recom
 - **`profiles`**, per entity:
   - `omit` leaves out a profile that no one starts from (a list of types);
   - `columns` sets the list's columns, in order;
+  - `filters` sets the fields of the Filter panel above the list, in order, or `[]` for none. By default a profile
+    filters by its list's enum, status and reference columns, up to three; the list's own search box stays;
   - `hidden` lists fields not shown;
   - `children` sets which records that refer to it are shown, and in what order (the relationships' names);
   - `tabs: false` stacks them instead of tabs.
@@ -141,6 +143,48 @@ A profile page needs no definition. Everything you choose is here, as your recom
   - **A page of your own**, for the page catalog:
     `"shipping-desk": { "kind": "page", "title": "Shipping desk", "roles": ["manager"], "serves": [{ "entity": "Order", "function": "ship" }], "record": "order" }`.
     Its React page goes in `<RuntimeApp pages={{ "shipping-desk": … }} />`.
+- **A Filter panel** in a page of your own, or a saved layout: `{ "type": "Filter", "entity": "Order",
+  "filters": [{ "field": "status", "op": "equals" }, { "field": "placed", "op": "from" }], "applies": ["orders"] }`.
+  `op` is `equals`, `contains`, `from`, `to` or `in`; an empty filter narrows nothing; its values are in the address
+  (`?status=Open`). See mde `specs/design/framework/pages-by-convention.md#search-and-filters`.
+  It can also have:
+  - **a quick search**, `"search": ["title", "description"]`, where every word typed must be in one of those fields
+    (`?q=`);
+  - **chips**, `{ "field": "status", "chips": true }`, to tick several values at once;
+  - **More ▾**, `"more": true`, which lets a person add a criterion on any field (`?more=field~op~value;…`).
+
+  What is set shows as chips with ×. A Filter narrows every panel of its entity that draws records, your own types
+  included, but not a Detail.
+- **Help:** each attribute's and entity's `description` in the capability design shows as a "?" beside its field,
+  column, filter and panel title. Write descriptions for what isn't obvious from the name. A page turns help off with
+  `"addons": { "help": false }`.
+- **A Chart panel:** `{ "type": "Chart", "entity": "Order", "from": "Order", "by": "status", "value": "total",
+  "display": "pie" }` draws the records by a field, counted or, with `value`, totalled, as bars or a pie. The person
+  switches between them. Filters narrow it, and past 8 groups the smallest are one slice, Other.
+- **Panel types of your own** (mde `specs/design/framework/pages-extensions.md`): register them once, before
+  drawing the application, then use them in your pages like List or Detail. The page check and the designer know
+  them from then on, and each panel is drawn in its own error boundary.
+
+  ```js
+  import { Extensions } from "@ai-mde/pages/react";
+  Extensions.shared.add({ panels: [{ type: "Board", title: "Board (a Kanban)", Component: Board,
+    options: [{ name: "lane", title: "Lanes by", kind: "field", accepts: ["badge", "link"], required: true }] }] });
+  ```
+
+  `options` are what a panel of the type says beyond every panel's fields: the designer's panel editor offers them
+  (a `field` is chosen from the entity's properties of a kind it `accepts`), and the page check checks them. Add a
+  `check` function for anything more.
+
+  A component gets `{ page, name, spec, model }` and its data from `page.view(name)`: the fields, rows, actions and
+  rights a List gets. It changes data through `page.edit` (the page's draft and its one Save) or `page.run` (an
+  operation at once). The model gives each entity's `transitions` (`from`, `to`, `operation`). See `apps/pages-demo`
+  for a Kanban (`Board`) and a Gantt chart (`Gantt`).
+- **`layouts`**: written by the page designer, not by you. Anyone signed in may open **View ▾ → Design this
+  page…**, arrange its panels and save the page for everyone. The runtime checks the layout (the schema, and that
+  the page exists), writes it here by page id as `{ layout, panels? }`, and serves it at once. **Back to the
+  original** removes it. The API is `PUT` and `DELETE /meta/ui/layouts/<page>`; `/meta` says `design: true`
+  when the running application offers it. Keep `ui.json` in version control so saved layouts are reviewed like any
+  other change.
 
 ### Links: the page catalog
 
@@ -204,6 +248,25 @@ export class Order extends EntityClass {
     rule's id. For each operation, a role that may run it and one that may not (`403`).
   - **A refusal** is `{ code, message, rule? }`, with its status: `400` invalid input, `401`, `403`, `404`, `409`,
     and `422` business rule.
+
+## The super-user
+
+A super-user passes every authorization check: every operation of every entity, and every record, whatever the
+grants in `authorization.json` or your own Authorizer say. Name the role in `.env`:
+
+```
+AUTH_SUPER_USER_ROLE=superUser
+```
+
+- **Who:** anyone holding that role. With logins, the user administrator gives it like any role. With no logins
+  (`AUTH_MODE=none`), `?role=superUser`, and only with `NODE_ENV=development`: the runtime refuses to start
+  otherwise, because anyone could name it.
+- **What it does not bypass:** business rules, constraints, state transitions, validation. A super-user can do what
+  no role of theirs was granted, never what no one may do.
+- **Traced:** each change the grants would have refused is logged at info (`super-user` in `app/logs/runtime.log`),
+  each read at debug. The history records who made each change, as for anyone.
+- **The pages** show a super-user every page, panel, and action; `/meta` names the role (`superUserRole`).
+- **Leave it unset** and there is no super-user.
 
 ## Commands
 

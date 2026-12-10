@@ -1,0 +1,1170 @@
+{
+  "type": "capability-design",
+  "capability": "ad-hoc-work",
+  "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
+  "entities": {
+    "WorkItem": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
+      "provider": {
+        "feature": "work-items",
+        "version": "0.6.0",
+        "options": {
+          "about": {
+            "records": [
+              "Employee",
+              "Client",
+              "Project",
+              "ProjectAssignment",
+              "PerformanceReview",
+              "ClientContact"
+            ],
+            "design": []
+          },
+          "workItems": {
+            "maxDepth": 2
+          },
+          "comments": {
+            "records": [
+              "WorkItem"
+            ],
+            "design": []
+          },
+          "assignees": {
+            "users": false,
+            "roles": false,
+            "records": [
+              "Employee",
+              "ClientContact"
+            ],
+            "agents": []
+          },
+          "lists": {
+            "administeredBy": null
+          }
+        }
+      },
+      "title": "Work item",
+      "plural": "Work items",
+      "description": "Anything that can be acted on and tracked, in a hierarchy: a case at the top (type Case), its tasks directly under it (type Task or Follow-up).",
+      "storage": {
+        "table": "wi_work_item"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "title": {
+          "title": "Title",
+          "businessType": "string",
+          "column": "title",
+          "type": "text",
+          "nullable": false
+        },
+        "description": {
+          "title": "Description",
+          "businessType": "text",
+          "column": "description",
+          "type": "text",
+          "nullable": true
+        },
+        "status": {
+          "title": "Status",
+          "businessType": "enum",
+          "column": "status",
+          "type": "text",
+          "nullable": false,
+          "values": [
+            "open",
+            "completed",
+            "cancelled"
+          ]
+        },
+        "origin": {
+          "title": "Origin",
+          "businessType": "enum",
+          "column": "origin",
+          "type": "text",
+          "nullable": false,
+          "values": [
+            "entered",
+            "website",
+            "workbench",
+            "comment",
+            "process",
+            "import"
+          ]
+        },
+        "originRef": {
+          "title": "Origin reference",
+          "businessType": "string",
+          "column": "origin_ref",
+          "type": "text",
+          "nullable": true
+        },
+        "originalType": {
+          "title": "Original type",
+          "businessType": "string",
+          "column": "original_type",
+          "type": "text",
+          "nullable": false
+        },
+        "originalText": {
+          "title": "Original text",
+          "businessType": "text",
+          "column": "original_text",
+          "type": "text",
+          "nullable": true
+        },
+        "createdAt": {
+          "title": "Created",
+          "businessType": "datetime",
+          "column": "created_at",
+          "type": "timestamptz",
+          "nullable": false
+        },
+        "createdBy": {
+          "title": "Created by",
+          "businessType": "string",
+          "column": "created_by",
+          "type": "text",
+          "nullable": false
+        },
+        "completedAt": {
+          "title": "Completion date",
+          "businessType": "datetime",
+          "column": "completed_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "description": "The system-recorded time a task becomes completed."
+        },
+        "process": {
+          "title": "Process",
+          "businessType": "string",
+          "column": "process_ref",
+          "type": "text",
+          "nullable": true
+        },
+        "element": {
+          "title": "Process element",
+          "businessType": "string",
+          "column": "process_element",
+          "type": "text",
+          "nullable": true
+        },
+        "input": {
+          "title": "Input",
+          "businessType": "object",
+          "column": "input",
+          "type": "jsonb",
+          "nullable": true
+        },
+        "output": {
+          "title": "Output",
+          "businessType": "object",
+          "column": "output",
+          "type": "jsonb",
+          "nullable": true
+        }
+      },
+      "relationships": {
+        "parent": {
+          "title": "Case",
+          "description": "The case a task sits directly under; none for a case.",
+          "column": "parent_id",
+          "references": "WorkItem",
+          "nullable": true,
+          "onDelete": "restrict",
+          "index": true
+        },
+        "type": {
+          "title": "Type",
+          "description": "Case, Task or Follow-up, from the list.",
+          "column": "type_code",
+          "references": "WorkItemType",
+          "nullable": false,
+          "onDelete": "restrict",
+          "index": true
+        }
+      },
+      "label": [
+        "title"
+      ],
+      "states": {
+        "attribute": "status",
+        "values": [
+          "open",
+          "completed",
+          "cancelled"
+        ],
+        "initial": "open",
+        "transitions": [
+          {
+            "from": "open",
+            "to": "completed",
+            "operation": "complete"
+          },
+          {
+            "from": "open",
+            "to": "cancelled",
+            "operation": "cancel"
+          },
+          {
+            "from": "completed",
+            "to": "open",
+            "operation": "reopen"
+          },
+          {
+            "from": "cancelled",
+            "to": "open",
+            "operation": "reopen"
+          }
+        ]
+      },
+      "operations": {
+        "create": {
+          "inputs": [
+            "title",
+            "description",
+            "type",
+            "parent"
+          ],
+          "outputs": "record",
+          "title": "Create",
+          "enforces": [
+            {
+              "rule": "case-structure",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ]
+        },
+        "read": {
+          "title": "View cases and tasks",
+          "inputs": [],
+          "outputs": "list"
+        },
+        "update": {
+          "inputs": [
+            "title",
+            "description"
+          ],
+          "outputs": "record",
+          "title": "Save"
+        },
+        "reclassify": {
+          "inputs": [
+            "type"
+          ],
+          "outputs": "record",
+          "title": "Change type",
+          "enforces": [
+            {
+              "rule": "case-structure",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ]
+        },
+        "move": {
+          "inputs": [
+            "parent"
+          ],
+          "outputs": "record",
+          "title": "Move",
+          "enforces": [
+            {
+              "rule": "case-structure",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ]
+        },
+        "complete": {
+          "inputs": [],
+          "outputs": "record",
+          "title": "Complete",
+          "sets": {
+            "fields": [
+              "completedAt"
+            ]
+          }
+        },
+        "cancel": {
+          "inputs": [],
+          "outputs": "record",
+          "title": "Cancel"
+        },
+        "reopen": {
+          "inputs": [],
+          "outputs": "record",
+          "title": "Reopen"
+        },
+        "link": {
+          "inputs": [],
+          "outputs": "record",
+          "title": "Link record",
+          "description": "Links an existing business record the case is about, without copying its data."
+        },
+        "unlink": {
+          "inputs": [],
+          "outputs": "record",
+          "title": "Unlink"
+        },
+        "tree": {
+          "inputs": [],
+          "outputs": "record",
+          "title": "Open case",
+          "description": "Shows the case with its tasks."
+        },
+        "history": {
+          "inputs": [],
+          "outputs": "list",
+          "title": "History"
+        }
+      }
+    },
+    "WorkItemType": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
+      "provider": {
+        "feature": "work-items",
+        "version": "0.6.0",
+        "options": {
+          "about": {
+            "records": [
+              "Employee",
+              "Client",
+              "Project",
+              "ProjectAssignment",
+              "PerformanceReview",
+              "ClientContact"
+            ],
+            "design": []
+          },
+          "workItems": {
+            "maxDepth": 2
+          },
+          "comments": {
+            "records": [
+              "WorkItem"
+            ],
+            "design": []
+          },
+          "assignees": {
+            "users": false,
+            "roles": false,
+            "records": [
+              "Employee",
+              "ClientContact"
+            ],
+            "agents": []
+          },
+          "lists": {
+            "administeredBy": null
+          }
+        }
+      },
+      "title": "Work item type",
+      "description": "What a work item is called: Case, Task or Follow-up.",
+      "storage": {
+        "table": "wi_work_item_type"
+      },
+      "attributes": {
+        "code": {
+          "title": "Code",
+          "businessType": "string",
+          "column": "code",
+          "type": "text",
+          "nullable": false,
+          "key": "primary"
+        },
+        "title": {
+          "title": "Title",
+          "businessType": "string",
+          "column": "title",
+          "type": "text",
+          "nullable": false
+        },
+        "description": {
+          "title": "Description",
+          "businessType": "text",
+          "column": "description",
+          "type": "text",
+          "nullable": true
+        },
+        "active": {
+          "title": "Active",
+          "businessType": "boolean",
+          "column": "active",
+          "type": "boolean",
+          "nullable": false,
+          "default": true
+        },
+        "process": {
+          "title": "Process",
+          "businessType": "string",
+          "column": "process",
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "relationships": {},
+      "label": [
+        "title"
+      ],
+      "states": null,
+      "operations": {
+        "create": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "read": {
+          "title": "View work item types",
+          "inputs": [],
+          "outputs": "list"
+        },
+        "update": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "deactivate": {
+          "inputs": [],
+          "outputs": "record"
+        }
+      }
+    },
+    "AssignmentType": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
+      "provider": {
+        "feature": "work-items",
+        "version": "0.6.0",
+        "options": {
+          "about": {
+            "records": [
+              "Employee",
+              "Client",
+              "Project",
+              "ProjectAssignment",
+              "PerformanceReview",
+              "ClientContact"
+            ],
+            "design": []
+          },
+          "workItems": {
+            "maxDepth": 2
+          },
+          "comments": {
+            "records": [
+              "WorkItem"
+            ],
+            "design": []
+          },
+          "assignees": {
+            "users": false,
+            "roles": false,
+            "records": [
+              "Employee",
+              "ClientContact"
+            ],
+            "agents": []
+          },
+          "lists": {
+            "administeredBy": null
+          }
+        }
+      },
+      "title": "Assignment type",
+      "description": "How an assignee is involved: Responsible or Candidate.",
+      "storage": {
+        "table": "wi_assignment_type"
+      },
+      "attributes": {
+        "code": {
+          "title": "Code",
+          "businessType": "string",
+          "column": "code",
+          "type": "text",
+          "nullable": false,
+          "key": "primary"
+        },
+        "title": {
+          "title": "Title",
+          "businessType": "string",
+          "column": "title",
+          "type": "text",
+          "nullable": false
+        },
+        "description": {
+          "title": "Description",
+          "businessType": "text",
+          "column": "description",
+          "type": "text",
+          "nullable": true
+        },
+        "active": {
+          "title": "Active",
+          "businessType": "boolean",
+          "column": "active",
+          "type": "boolean",
+          "nullable": false,
+          "default": true
+        }
+      },
+      "relationships": {},
+      "label": [
+        "title"
+      ],
+      "states": null,
+      "operations": {
+        "create": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "read": {
+          "title": "View assignment types",
+          "inputs": [],
+          "outputs": "list"
+        },
+        "update": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "deactivate": {
+          "inputs": [],
+          "outputs": "record"
+        }
+      }
+    },
+    "Assignment": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
+      "provider": {
+        "feature": "work-items",
+        "version": "0.6.0",
+        "options": {
+          "about": {
+            "records": [
+              "Employee",
+              "Client",
+              "Project",
+              "ProjectAssignment",
+              "PerformanceReview",
+              "ClientContact"
+            ],
+            "design": []
+          },
+          "workItems": {
+            "maxDepth": 2
+          },
+          "comments": {
+            "records": [
+              "WorkItem"
+            ],
+            "design": []
+          },
+          "assignees": {
+            "users": false,
+            "roles": false,
+            "records": [
+              "Employee",
+              "ClientContact"
+            ],
+            "agents": []
+          },
+          "lists": {
+            "administeredBy": null
+          }
+        }
+      },
+      "title": "Assignment",
+      "plural": "Assignments",
+      "description": "One Employee or ClientContact involved in a work item, as an assignment type; ended, never deleted.",
+      "storage": {
+        "table": "wi_assignment"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "assignee": {
+          "title": "Assignee",
+          "businessType": "target",
+          "column": "assignee",
+          "type": "target",
+          "nullable": false
+        },
+        "active": {
+          "title": "Active",
+          "businessType": "boolean",
+          "column": "active",
+          "type": "boolean",
+          "nullable": false
+        },
+        "assignedBy": {
+          "title": "Assigned by",
+          "businessType": "string",
+          "column": "assigned_by",
+          "type": "text",
+          "nullable": false
+        },
+        "assignedAt": {
+          "title": "Assigned",
+          "businessType": "datetime",
+          "column": "assigned_at",
+          "type": "timestamptz",
+          "nullable": false
+        },
+        "endedAt": {
+          "title": "Ended",
+          "businessType": "datetime",
+          "column": "ended_at",
+          "type": "timestamptz",
+          "nullable": true
+        }
+      },
+      "relationships": {
+        "workItem": {
+          "title": "Work item",
+          "column": "work_item_id",
+          "references": "WorkItem",
+          "nullable": false,
+          "onDelete": "restrict",
+          "index": true
+        },
+        "type": {
+          "title": "Type",
+          "column": "type_code",
+          "references": "AssignmentType",
+          "nullable": false,
+          "onDelete": "restrict",
+          "index": true
+        }
+      },
+      "label": [
+        "type"
+      ],
+      "states": null,
+      "operations": {
+        "read": {
+          "title": "View assignments",
+          "inputs": [],
+          "outputs": "list"
+        },
+        "assign": {
+          "inputs": [
+            "workItem",
+            "type",
+            "assignee"
+          ],
+          "outputs": "record",
+          "title": "Assign",
+          "description": "Makes an Employee or a client contact Responsible for a task; a new Responsible ends the current one.",
+          "enforces": [
+            {
+              "rule": "single-responsible",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ]
+        },
+        "unassign": {
+          "inputs": [],
+          "outputs": "record",
+          "title": "Unassign"
+        }
+      }
+    },
+    "Link": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
+      "provider": {
+        "feature": "work-items",
+        "version": "0.6.0",
+        "options": {
+          "about": {
+            "records": [
+              "Employee",
+              "Client",
+              "Project",
+              "ProjectAssignment",
+              "PerformanceReview",
+              "ClientContact"
+            ],
+            "design": []
+          },
+          "workItems": {
+            "maxDepth": 2
+          },
+          "comments": {
+            "records": [
+              "WorkItem"
+            ],
+            "design": []
+          },
+          "assignees": {
+            "users": false,
+            "roles": false,
+            "records": [
+              "Employee",
+              "ClientContact"
+            ],
+            "agents": []
+          },
+          "lists": {
+            "administeredBy": null
+          }
+        }
+      },
+      "title": "Link",
+      "plural": "Links",
+      "description": "One existing business record a case is about, without copying its data.",
+      "storage": {
+        "table": "wi_link"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "target": {
+          "title": "Record",
+          "businessType": "target",
+          "column": "target",
+          "type": "target",
+          "nullable": false
+        },
+        "name": {
+          "title": "Name",
+          "businessType": "string",
+          "column": "name",
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "relationships": {
+        "workItem": {
+          "title": "Work item",
+          "column": "work_item_id",
+          "references": "WorkItem",
+          "nullable": false,
+          "onDelete": "restrict",
+          "index": true
+        }
+      },
+      "label": [
+        "name"
+      ],
+      "states": null,
+      "operations": {
+        "create": {
+          "inputs": [],
+          "outputs": "record"
+        },
+        "read": {
+          "title": "View linked records",
+          "inputs": [],
+          "outputs": "list"
+        },
+        "delete": {
+          "inputs": [],
+          "outputs": "record"
+        }
+      }
+    },
+    "Comment": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
+      "provider": {
+        "feature": "comments",
+        "version": "0.6.0",
+        "options": {
+          "about": {
+            "records": [
+              "Employee",
+              "Client",
+              "Project",
+              "ProjectAssignment",
+              "PerformanceReview",
+              "ClientContact"
+            ],
+            "design": []
+          },
+          "workItems": {
+            "maxDepth": 2
+          },
+          "comments": {
+            "records": [
+              "WorkItem"
+            ],
+            "design": []
+          },
+          "assignees": {
+            "users": false,
+            "roles": false,
+            "records": [
+              "Employee",
+              "ClientContact"
+            ],
+            "agents": []
+          },
+          "lists": {
+            "administeredBy": null
+          }
+        }
+      },
+      "title": "Comment",
+      "plural": "Comments",
+      "description": "An immutable remark about a work item, with its author and creation date.",
+      "storage": {
+        "table": "wi_comment"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "about": {
+          "title": "About",
+          "businessType": "target",
+          "column": "about",
+          "type": "target",
+          "nullable": false
+        },
+        "text": {
+          "title": "Comment",
+          "businessType": "text",
+          "column": "text",
+          "type": "text",
+          "nullable": false
+        },
+        "createdAt": {
+          "title": "Created",
+          "businessType": "datetime",
+          "column": "created_at",
+          "type": "timestamptz",
+          "nullable": false
+        },
+        "createdBy": {
+          "title": "Author",
+          "businessType": "string",
+          "column": "created_by",
+          "type": "text",
+          "nullable": false
+        }
+      },
+      "relationships": {},
+      "label": [
+        "text"
+      ],
+      "states": null,
+      "operations": {
+        "add": {
+          "inputs": [
+            "about",
+            "text"
+          ],
+          "outputs": "record",
+          "title": "Add comment"
+        },
+        "read": {
+          "title": "View comments",
+          "inputs": [],
+          "outputs": "list"
+        },
+        "promote": {
+          "inputs": [],
+          "outputs": "record",
+          "title": "Promote"
+        }
+      }
+    }
+  },
+  "rules": {
+    "case-structure": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/business-rules/case-structure.md",
+      "title": "Case structure",
+      "text": "A case is a work item of type Case at the top of its tree; a task (a work item of any other type) sits directly under a case.",
+      "entity": "WorkItem",
+      "kind": "code",
+      "method": "caseStructure",
+      "message": "A case sits at the top, and a task directly under a case."
+    },
+    "single-responsible": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/business-rules/single-responsible.md",
+      "title": "Single responsible",
+      "text": "A work item has at most one active Responsible assignment: an Employee or a ClientContact. Assigning a new Responsible ends the current one, which is kept, ended.",
+      "entity": "Assignment",
+      "kind": "code",
+      "method": "singleResponsible",
+      "message": "A work item has at most one active Responsible."
+    }
+  },
+  "useCases": {
+    "coordinate-case-work": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/use-cases/coordinate-case-work.md",
+      "title": "Coordinate case work",
+      "goal": "People can agree and track the follow-up work needed for a business situation, with clear responsibility and a dated discussion.",
+      "steps": [
+        "The user creates or selects a named case; the system shows its tasks.",
+        "The user links relevant business records; the system validates each and keeps it on the case.",
+        "The user adds a task under the case, of type Task or Follow-up; the system records it open, with its creation date.",
+        "The user selects an Employee or ClientContact as Responsible, or leaves the task unassigned; the system records the assignment, ending any earlier one.",
+        "The user views or edits the task, changes its type, and adds comments; the system keeps each comment with its author and creation date.",
+        "The user completes a task; the system records it completed with its completion date, keeping the rest of the case work."
+      ],
+      "alternatives": [
+        "At 2, the record is missing, of a kind the case may not link, or already linked: the system refuses the link and keeps the case.",
+        "At 3 or 5, required text is blank: the system refuses the change and keeps the entered text.",
+        "At 3 or 5, the task would not sit directly under a case: the system refuses it (Case structure).",
+        "At any step, the user cancels an unsaved form: that change is discarded; earlier saved work remains.",
+        "At 6, other work remains: the case remains open for further tasks."
+      ],
+      "actors": [
+        "hrAdministrator",
+        "peopleManager",
+        "projectCoordinator"
+      ],
+      "operations": [
+        "WorkItem.read",
+        "WorkItem.create",
+        "WorkItem.update",
+        "WorkItem.tree",
+        "WorkItem.link",
+        "WorkItem.reclassify",
+        "WorkItem.complete",
+        "WorkItemType.read",
+        "Link.read",
+        "AssignmentType.read",
+        "Assignment.read",
+        "Assignment.assign",
+        "Assignment.unassign",
+        "Comment.read",
+        "Comment.add",
+        "Employee.read",
+        "ClientContact.read"
+      ],
+      "pages": [
+        "cases",
+        "case"
+      ]
+    }
+  },
+  "pages": {
+    "cases": {
+      "realizes": "specs/design/page-set.md#cases",
+      "title": "Cases",
+      "description": "The shared cases, newest first; open one to see its tasks, or start a new case.",
+      "route": "/cases",
+      "kind": "list",
+      "entity": "WorkItem",
+      "useCase": "coordinate-case-work",
+      "roles": [
+        "hrAdministrator",
+        "peopleManager",
+        "projectCoordinator"
+      ],
+      "fields": [
+        "title",
+        "description",
+        "status",
+        "createdAt"
+      ],
+      "actions": [
+        "WorkItem.read",
+        "WorkItem.create",
+        "WorkItemType.read"
+      ],
+      "links": [
+        "case"
+      ]
+    },
+    "case": {
+      "realizes": "specs/design/page-set.md#case",
+      "title": "Case",
+      "description": "A case with the records it is about, its tasks, their Responsible and their discussion.",
+      "route": "/cases/:id",
+      "kind": "detail",
+      "entity": "WorkItem",
+      "useCase": "coordinate-case-work",
+      "roles": [
+        "hrAdministrator",
+        "peopleManager",
+        "projectCoordinator"
+      ],
+      "fields": [
+        "title",
+        "description",
+        "type",
+        "status",
+        "createdAt",
+        "completedAt"
+      ],
+      "actions": [
+        "WorkItem.read",
+        "WorkItem.tree",
+        "WorkItem.create",
+        "WorkItem.update",
+        "WorkItem.link",
+        "WorkItem.reclassify",
+        "WorkItem.complete",
+        "Link.read",
+        "Assignment.read",
+        "Assignment.assign",
+        "Assignment.unassign",
+        "Comment.read",
+        "Comment.add"
+      ],
+      "links": [
+        "cases"
+      ]
+    }
+  },
+  "events": {
+    "work-item-created": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
+      "title": "Work Item Created",
+      "subject": "WorkItem",
+      "on": [
+        "WorkItem.create"
+      ],
+      "facts": [
+        "type",
+        "parent"
+      ],
+      "version": 1
+    },
+    "work-item-reclassified": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
+      "title": "Work Item Reclassified",
+      "subject": "WorkItem",
+      "on": [
+        "WorkItem.reclassify"
+      ],
+      "facts": [
+        "type",
+        "parent",
+        "originalType"
+      ],
+      "version": 1
+    },
+    "work-item-moved": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
+      "title": "Work Item Moved",
+      "subject": "WorkItem",
+      "on": [
+        "WorkItem.move"
+      ],
+      "facts": [
+        "type",
+        "parent"
+      ],
+      "version": 1
+    },
+    "work-item-completed": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
+      "title": "Work Item Completed",
+      "subject": "WorkItem",
+      "on": [
+        "WorkItem.complete"
+      ],
+      "facts": [
+        "type",
+        "parent",
+        "output"
+      ],
+      "version": 1
+    },
+    "work-item-cancelled": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
+      "title": "Work Item Cancelled",
+      "subject": "WorkItem",
+      "on": [
+        "WorkItem.cancel"
+      ],
+      "facts": [
+        "type",
+        "parent"
+      ],
+      "version": 1
+    },
+    "work-item-reopened": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
+      "title": "Work Item Reopened",
+      "subject": "WorkItem",
+      "on": [
+        "WorkItem.reopen"
+      ],
+      "facts": [
+        "type",
+        "parent"
+      ],
+      "version": 1
+    },
+    "work-item-assigned": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
+      "title": "Work Item Assigned",
+      "subject": "Assignment",
+      "on": [
+        "Assignment.assign"
+      ],
+      "facts": [
+        "type",
+        "assignee",
+        "workItem"
+      ],
+      "version": 1
+    },
+    "work-item-unassigned": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
+      "title": "Work Item Unassigned",
+      "subject": "Assignment",
+      "on": [
+        "Assignment.unassign"
+      ],
+      "facts": [
+        "type",
+        "assignee",
+        "workItem"
+      ],
+      "version": 1
+    },
+    "comment-added": {
+      "realizes": "specs/requirements/capabilities/ad-hoc-work/overview.md",
+      "title": "Comment Added",
+      "subject": "Comment",
+      "on": [
+        "Comment.add"
+      ],
+      "facts": [
+        "about"
+      ],
+      "version": 1
+    }
+  }
+}

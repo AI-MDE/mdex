@@ -30,6 +30,7 @@ export class RuntimeModel {
             if (a.type === 'reference') Object.assign(p, { kind: 'relationship', entity: a.entity, ...(a.kind ? { relationshipKind: a.kind } : {}) });
             else Object.assign(p, { kind: 'attribute', role: field === label ? 'display-label' : field === e.stateAttribute ? 'status' : ROLE_OF_TYPE[a.type] });
             if (a.values?.length) p.values = a.values;
+            if (a.description) p.description = a.description;   // its meaning, for help (the Help add-on)
             if (a.required) p.required = true;
             // Set by the runtime, never by a person: the key, a Feature's (audit, version), a generated value.
             if (field === (e.key ?? 'id') || a.generated || a.readOnly || a.source?.type === 'feature') p.readOnly = true;
@@ -44,7 +45,12 @@ export class RuntimeModel {
         }));
         return {
             name: e.title ?? name, plural: e.plural, key: e.key ?? 'id', label, properties,
+            ...(e.description ? { description: e.description } : {}),
             statuses: e.states?.values ?? [],
+            // Its state changes: from which states, to which, by which operation (a board moves a card by them).
+            ...(e.stateAttribute ? { stateField: e.stateAttribute } : {}),
+            transitions: Object.values(e.transitions ?? {}).filter(t => t?.to && t.operation)
+                .map(t => ({ from: [].concat(t.from ?? []), to: t.to, operation: RuntimeModel.operationId(name, t.operation) })),
             operations,
             // The records that refer to this one, by the child's reference: a composition's belong to it.
             relationships: Object.entries(e.relationships ?? {}).map(([rel, r]) => ({ name: rel, entity: r.entity, foreignKey: r.foreignKey, kind: r.kind ?? 'association' })),

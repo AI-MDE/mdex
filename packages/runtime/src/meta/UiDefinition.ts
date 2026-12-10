@@ -17,12 +17,15 @@ export type Ui = {
   $schema: string; version?: number;
   style?: { accent?: string; density?: string };
   navigation?: Record<string, { landing?: string; menu?: string[] }>;
-  profiles?: Record<string, { omit?: boolean; columns?: string[]; hidden?: string[]; children?: string[]; tabs?: boolean }>;
+  profiles?: Record<string, { omit?: boolean; columns?: string[]; filters?: string[]; hidden?: string[]; children?: string[]; tabs?: boolean }>;
   pages?: Record<string, Page>;
+  /** Pages as their designer saved them for everyone: the layout tree and the panels it changed, by page id. */
+  layouts?: Record<string, { layout: unknown; panels?: unknown }>;
 };
 
 export class UiDefinition {
-  readonly ui: Ui;
+  /** The definition in use: replaced when the designer saves a layout (saveLayout). */
+  ui: Ui;
   /** Where it was read from; none: the application has no ui.json (the conventions alone). */
   readonly file: string | null;
 
@@ -73,9 +76,10 @@ export class UiDefinition {
     for (const [entity, o] of Object.entries(this.ui.profiles ?? {})) {
       const e = entities.get(entity);
       if (!e) { out.push(`profiles.${entity}: no such entity in the data model`); continue; }
-      for (const f of [...(o.columns ?? []), ...(o.hidden ?? [])]) if (!attr(entity, f)) out.push(`profiles.${entity}: ${entity} has no ${f}`);
+      for (const f of [...(o.columns ?? []), ...(o.filters ?? []), ...(o.hidden ?? [])]) if (!attr(entity, f)) out.push(`profiles.${entity}: ${entity} has no ${f}`);
       for (const c of o.children ?? []) if (!e.relationships?.[c]) out.push(`profiles.${entity}: ${entity} has no children ${c}`);
     }
+    for (const id of Object.keys(this.ui.layouts ?? {})) if (!pages.has(id)) out.push(`layouts.${id}: no page ${id}`);
     for (const [id, p] of Object.entries(this.ui.pages ?? {})) {
       for (const r of p.roles ?? []) if (!knownRole(r)) out.push(`pages.${id}: no role ${r} in the access control`);
       for (const m of p.measures ?? []) {
@@ -85,6 +89,34 @@ export class UiDefinition {
       for (const s of p.serves ?? []) if (!entities.has(s.entity)) out.push(`pages.${id}: serves ${s.entity}, which is not in the data model`);
     }
     return out;
+  }
+
+  /**
+   * A page as its designer saved it for everyone (ui.json's `layouts`), or removed (`entry` null: back to the page the
+   * conventions give). The definition with it is checked as at start, against the schema and the model; a definition
+   * that would not load is refused with its problems, and nothing is written. Otherwise ui.json is written (created if
+   * there is none), at once, and this definition is the new one. Returns the problems; none: [].
+   */
+  saveLayout(pageId: string, entry: { layout: unknown; panels?: unknown } | null, specsDir: string, entities: Map<string, EntityDefinition>, roles: string[]): string[] {
+    const layouts = { ...(this.ui.layouts ?? {}) };
+    if (entry) layouts[pageId] = { layout: entry.layout, ...(entry.panels ? { panels: entry.panels } : {}) };
+    else delete layouts[pageId];
+    // What ui.json holds: as written, without the dashboards merged in from a capability design.
+    const file = path.join(specsDir, "design", "ui.json");
+    const written: Ui = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : { $schema: UI_SCHEMA_ID };
+    const next: Ui = { ...written, layouts };
+    if (!Object.keys(layouts).length) delete next.layouts;
+    const problems = [
+      ...validateJson(next, UiDefinition.schema()).map((p) => p || "(the definition)"),
+      ...new UiDefinition({ ...next, pages: { ...(this.ui.pages ?? {}), ...(next.pages ?? {}) } }, file).problems(entities, roles),
+    ];
+    if (problems.length) return problems;
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(`${file}.tmp`, JSON.stringify(next, null, 2) + "\n");
+    fs.renameSync(`${file}.tmp`, file);
+    this.ui = { ...this.ui, layouts };
+    if (!Object.keys(layouts).length) delete this.ui.layouts;
+    return [];
   }
 
   /** A profile page's id: its entity's name in kebab case (as PageCatalog and the pages name it). */

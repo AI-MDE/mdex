@@ -1,0 +1,32 @@
+{
+  "type": "design-catalog",
+  "features": {
+    "optimistic-concurrency": {
+      "realization": "version-column",
+      "adds": ["version"]
+    },
+    "user-account": {
+      "realization": "@ai-mde/auth users linked to the records that are people, kept in the runtime's store"
+    },
+    "work-items": {
+      "realization": "mde-runtime"
+    },
+    "comments": {
+      "realization": "mde-runtime"
+    },
+    "online-help": {
+      "realization": "mde-runtime: the runtime serves /help/route; the pages show the panel beside each page",
+      "parameters": { "open": "wide" }
+    },
+    "standard-errors": {
+      "realization": "the runtime's refusals: status, fixed code and the rule they name"
+    },
+    "role-based-access": {
+      "realization": "authorization.json, enforced by the engine for every operation"
+    }
+  },
+  "defaults": {
+    "application": ["standard-errors", "role-based-access", "online-help"],
+    "entity": []
+  }
+}

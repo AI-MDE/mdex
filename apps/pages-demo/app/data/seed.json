@@ -1,0 +1,66 @@
+{
+  "_note": "Fictional demonstration records. Loaded once, as the system, when app/data/data.json does not exist (npm run reset removes it).",
+  "WorkItemType": [
+    { "code": "Case", "title": "Case", "description": "A business situation whose follow-up work is coordinated." },
+    { "code": "Task", "title": "Task", "description": "A piece of follow-up work within a case." },
+    { "code": "Follow-up", "title": "Follow-up", "description": "A follow-up conversation or check within a case." }
+  ],
+  "AssignmentType": [
+    { "code": "Responsible", "title": "Responsible", "description": "The one Employee or ClientContact who does the work." },
+    { "code": "Candidate", "title": "Candidate", "description": "Someone who may take the work on." }
+  ],
+  "Employee": [
+    { "id": "e1", "fullName": "Maya Chen", "email": "maya.chen@example.com", "jobTitle": "Engineering Manager", "startDate": "2019-03-01" },
+    { "id": "e2", "fullName": "Ravi Kumar", "email": "ravi.kumar@example.com", "jobTitle": "Software Engineer", "startDate": "2021-06-14" },
+    { "id": "e3", "fullName": "Lena Novak", "email": "lena.novak@example.com", "jobTitle": "Business Analyst", "startDate": "2022-01-10" },
+    { "id": "e4", "fullName": "Tom Becker", "email": "tom.becker@example.com", "jobTitle": "UX Designer", "startDate": "2026-10-01" },
+    { "id": "e5", "fullName": "Sara Ahmed", "email": "sara.ahmed@example.com", "jobTitle": "Data Engineer", "startDate": "2020-09-01", "endDate": "2026-06-30" }
+  ],
+  "Client": [
+    { "id": "c1", "name": "Northwind Logistics" },
+    { "id": "c2", "name": "Bluebird Health" }
+  ],
+  "Project": [
+    { "id": "p1", "deliversWorkFor": "c1", "name": "Route Optimizer", "description": "Route planning for Northwind's regional fleet.", "startDate": "2026-09-01", "endDate": "2027-03-31" },
+    { "id": "p2", "deliversWorkFor": "c2", "name": "Patient Portal", "description": "A self-service portal for Bluebird's clinics.", "startDate": "2026-12-12", "endDate": "2027-06-30" },
+    { "id": "p3", "deliversWorkFor": "c1", "name": "Warehouse Analytics", "description": "Stock and throughput reporting for two warehouses.", "startDate": "2026-12-28", "endDate": "2027-04-30" }
+  ],
+  "ClientContact": [
+    { "id": "cc1", "represents": "c1", "worksWith": "p1", "name": "Clara Diaz", "email": "clara.diaz@northwind.example", "role": "Decision maker" },
+    { "id": "cc2", "represents": "c2", "worksWith": "p2", "name": "Omar Haddad", "email": "omar.haddad@bluebird.example", "role": "Sponsor" },
+    { "id": "cc3", "represents": "c1", "worksWith": "p3", "name": "Jin Park", "email": "jin.park@northwind.example", "role": "Operational contact" }
+  ],
+  "ProjectAssignment": [
+    { "id": "pa1", "belongsTo": "p1", "assigns": "e2", "responsibility": "Backend development", "startDate": "2026-09-01", "endDate": "2027-01-31", "allocationPercent": 60 },
+    { "id": "pa2", "belongsTo": "p1", "assigns": "e3", "responsibility": "Requirements analysis", "startDate": "2026-10-01", "endDate": "2027-03-31", "allocationPercent": 50 },
+    { "id": "pa3", "belongsTo": "p2", "assigns": "e1", "responsibility": "Delivery oversight", "startDate": "2026-12-12", "endDate": "2027-06-30", "allocationPercent": 20 },
+    { "id": "pa4", "belongsTo": "p3", "assigns": "e3", "responsibility": "Reporting requirements", "startDate": "2026-12-28", "endDate": "2027-03-31", "allocationPercent": 30 }
+  ],
+  "PerformanceReview": [
+    { "id": "r1", "assesses": "e2", "reviewedBy": "e1", "periodStart": "2026-01-01", "periodEnd": "2026-06-30", "reviewDate": "2026-10-15", "summary": "Delivered the routing service on time.", "strengths": "Clear technical design; helps colleagues.", "developmentActions": "Lead one design review per quarter." },
+    { "id": "r2", "assesses": "e3", "reviewedBy": "e1", "periodStart": "2025-01-01", "periodEnd": "2025-06-30", "reviewDate": "2025-07-20", "summary": "Strong stakeholder work.", "strengths": "Workshops and clear requirements.", "developmentActions": "Learn SQL for data analysis." }
+  ],
+  "AssignmentRequest": [
+    { "id": "ar1", "project": "p2", "employee": "e3", "manager": "e1", "clientContact": "cc2", "responsibility": "Portal requirements", "startDate": "2026-12-14", "endDate": "2027-02-26", "allocationPercent": 40, "rate": 95, "currency": "EUR", "rateBasis": "hour" },
+    { "id": "ar2", "project": "p3", "employee": "e2", "manager": "e1", "clientContact": "cc3", "responsibility": "Data pipeline", "startDate": "2027-01-04", "endDate": "2027-04-30", "allocationPercent": 30, "rate": 95, "currency": "EUR", "rateBasis": "hour" },
+    { "id": "ar3", "project": "p1", "employee": "e4", "manager": "e1", "clientContact": "cc1", "responsibility": "Driver app UX", "startDate": "2026-12-21", "endDate": "2027-03-12", "allocationPercent": 50, "rate": 95, "currency": "EUR", "rateBasis": "hour" },
+    { "id": "ar4", "project": "p2", "employee": "e2", "manager": "e1", "clientContact": "cc2", "responsibility": "Portal integration", "startDate": "2027-02-01", "endDate": "2027-05-28", "allocationPercent": 20, "rate": 95, "currency": "EUR", "rateBasis": "hour" }
+  ],
+  "WorkItem": [
+    { "id": "w1", "type": "Case", "title": "Onboarding Tom Becker", "description": "Make sure Tom has a first review and a first project." },
+    { "id": "w2", "type": "Task", "parent": "w1", "title": "Plan Tom's first performance conversation" },
+    { "id": "w3", "type": "Task", "parent": "w1", "title": "Order Tom's laptop and accounts" },
+    { "id": "w4", "type": "Follow-up", "title": "Ask Bluebird to sign off the portal requirements" },
+    { "id": "w5", "type": "Case", "title": "Staff the Warehouse Analytics project", "description": "Two people from January: a data engineer and an analyst." },
+    { "id": "w6", "type": "Task", "parent": "w5", "title": "Find a data engineer for Warehouse Analytics" },
+    { "id": "w7", "type": "Task", "title": "Renew Northwind's framework agreement" },
+    { "id": "w8", "type": "Follow-up", "title": "Collect Ravi's self-assessment" }
+  ],
+  "$users": [
+    { "email": "hana.ito@example.com", "name": "Hana Ito", "roles": ["hrAdministrator"] },
+    { "email": "paul.okafor@example.com", "name": "Paul Okafor", "roles": ["projectCoordinator"] }
+  ],
+  "_roles": {
+    "maya.chen@example.com": ["peopleManager"]
+  }
+}

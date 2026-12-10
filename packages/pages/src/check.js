@@ -2,8 +2,24 @@
 // the model (entities, properties, operations), its bindings against the context, and, given a sample of the page data,
 // against that data. An AI's page is checked the same way as a person's.
 import { check as checkLayout, panelsOf } from './tree.js';
+import { FILTER_OPS, FilterCriteria } from './orchestrator.js';
+import { Extensions } from './extensions.js';
+import { controlFor } from './controls.js';
 
-export const PANEL_TYPES = ['List', 'Detail', 'Measures'];
+/** The panel types a page may use: the built-ins and every registered one (extensions.js). */
+export const panelTypes = () => Extensions.shared.panelTypes();
+
+/** A registered type's option (extensions.js): set when required; a field one of the panel's, of a kind it accepts. */
+export function checkOption(p, o, e) {
+    const v = p[o.name], title = o.title ?? o.name;
+    if (v == null || v === '') return o.required ? [`its ${title} is not set`] : [];
+    if (o.kind !== 'field') return [];
+    const prop = e.properties.find(q => (q.field ?? q.name) === v);
+    if (!prop) return [`its ${title}: ${p.entity} has no ${v}`];
+    if (o.select !== false && !(p.select ?? []).some(s => s.field === v)) return [`its ${title} ${v} is not among its fields`];
+    if (o.accepts && !o.accepts.includes(controlFor(prop, e).control)) return [`its ${title} ${v} is not ${o.accepts.join(' or ')}`];
+    return [];
+}
 
 /** Every problem with the page, as sentences; none: []. */
 export function checkPage(page, model, data) {
@@ -26,8 +42,12 @@ export function checkPage(page, model, data) {
     // panels
     for (const [n, p] of Object.entries(panels)) {
         const e = model.entities[p.entity];
-        if (!PANEL_TYPES.includes(p.type)) out.push(`${n}: no panel type ${p.type}`);
+        const type = Extensions.shared.panel(p.type);
+        if (!type) out.push(`${n}: no panel type ${p.type}`);
         if (!e) { out.push(`${n}: no entity ${p.entity}`); continue; }
+        // a registered type's own options (its check), beyond what every panel is checked for below
+        for (const o of type?.options ?? []) out.push(...checkOption(p, o, e).map(x => `${n}: ${x}`));
+        if (type?.check) out.push(...type.check(p, e, model).map(x => `${n}: ${x}`));
         for (const s of p.select ?? [])
             if (!e.properties.some(q => q.name === s.property)) out.push(`${n}: ${p.entity} has no property ${s.property}`);
         // a dashboard's measures (measures.js): a known aggregate, of an attribute the entity has
@@ -36,6 +56,28 @@ export function checkPage(page, model, data) {
             for (const f of [m.aggregate !== 'count' ? m.attribute : null, m.by, ...Object.keys(m.where ?? {})].filter(Boolean))
                 if (!e.properties.some(q => (q.field ?? q.name) === f)) out.push(`${n}: ${m.title}: ${p.entity} has no ${f}`);
         }
+        // a Filter panel (pages-by-convention.md#search-and-filters): its criteria, the panels it narrows; it reads no data
+        if (p.type === 'Filter') {
+            const filters = p.filters ?? [];
+            if (!filters.length && !p.search && !p.more) out.push(`${n}: a Filter panel with no filters, search or More`);
+            const names = filters.map(x => x.name ?? x.field);
+            for (const x of filters) {
+                const nm = x.name ?? x.field;
+                if (!x.field) out.push(`${n}: a filter with no field`);
+                else if (!e.properties.some(q => (q.field ?? q.name) === x.field || q.name === x.property)) out.push(`${n}: ${p.entity} has no ${x.field}`);
+                if (x.op && !FILTER_OPS.includes(x.op)) out.push(`${n}: ${nm}: no filter op ${x.op} (one of ${FILTER_OPS.join(', ')})`);
+                if (names.indexOf(nm) !== names.lastIndexOf(nm) && names.indexOf(nm) === filters.indexOf(x)) out.push(`${n}: two filters named ${nm}`);
+                if (page.context?.[nm]) out.push(`${n}: ${nm} is the page's context (a choice), not a filter's name`);
+            }
+            for (const a of p.applies ?? []) if (!panels[a]) out.push(`${n}: applies to ${a}, not a panel of the page`);
+            // its quick search: fields the entity has
+            for (const f of p.search ?? []) if (!e.properties.some(q => (q.field ?? q.name) === f)) out.push(`${n}: searches ${f}, which ${p.entity} has not`);
+            if (p.search && !p.search.length) out.push(`${n}: a quick search over no fields`);
+            const extra = [p.search ? FilterCriteria.searchName(p) : null, p.more ? FilterCriteria.moreName(p) : null].filter(Boolean);
+            for (const x of extra) if (names.includes(x) || page.context?.[x]) out.push(`${n}: ${x} is the name of its ${x === FilterCriteria.searchName(p) ? 'quick search' : 'More filters'} and of another filter or choice`);
+            continue;
+        }
+        if (type?.rows === false) continue;   // a registered type that draws no records: its own check said what it needs
         for (const op of p.operations ?? [])
             if (!Object.values(model.entities).some(x => x.operations.some(o => o.id === op))) out.push(`${n}: no operation ${op}`);
         for (const kind of ['update', 'add', 'remove'])
@@ -51,8 +93,13 @@ export function checkPage(page, model, data) {
             const rows = data[p.from];
             if (!Array.isArray(rows)) { out.push(`${n}: the page data has no ${p.from}`); continue; }
             const row = p.each ? rows.find(r => Array.isArray(r[p.each]) && r[p.each].length)?.[p.each]?.[0] : rows[0];
+            // A field the entity's model defines is the model's to judge (above): a record leaves out a field it has no
+            // value for (an optional one never set), so its absence from the data says nothing. Only a field the model
+            // does not define (a page over data alone) is looked for in the data, in any of its records.
+            const defined = f => !!e?.properties.some(q => (q.field ?? q.name) === f);
+            const items = p.each ? rows.flatMap(r => (Array.isArray(r?.[p.each]) ? r[p.each] : [])) : rows;
             if (row !== undefined) for (const s of p.select ?? [])
-                if (s.field !== '.' && !(row && typeof row === 'object' && s.field in row)) out.push(`${n}: the page data's ${p.from} has no ${s.field}`);
+                if (s.field !== '.' && !defined(s.field) && !items.some(r => r && typeof r === 'object' && s.field in r)) out.push(`${n}: the page data's ${p.from} has no ${s.field}`);
         }
     }
     return out;

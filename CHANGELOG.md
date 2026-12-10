@@ -4,6 +4,236 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/pages 0.14.0 (2026-12-09)
+
+**The Help add-on: the model's descriptions as help** (mde `specs/design/framework/pages-extensions.md`, add-ons).
+
+- **`RuntimeModel`** keeps each entity's and attribute's `description` (the capability design's). They were dropped.
+- **A "?" (`Help.jsx`)** beside a Detail's field labels, a List's column headings, a Filter's fields and More's, and
+  a panel's title bar (its entity's description). It shows the description as a tooltip and, on a click, as a note
+  (Esc or a click elsewhere closes it). Nothing where the model has no description. The "?" doesn't pass its click on,
+  so a heading doesn't sort and a title bar doesn't fold.
+- **A page turns it off** with `"addons": { "help": false }`.
+
+## @ai-mde/pages 0.13.0 (2026-12-09)
+
+**A Chart panel, bar or pie** (the user: "add chart panel, with a switch pie/bar"). A built-in type, registered like
+the others.
+
+- **`{ type: 'Chart', entity, from, by, value?, display? }`:** the panel's records grouped `by` a field, each group
+  counted or, with `value` (a number field), totalled. `display` is what it opens as, `'bar'` (the default) or
+  `'pie'`. A Bar | Pie switch in the panel changes it, remembered per panel in this browser.
+- **How it is drawn** (the charting guidance in the dataviz skill):
+  - bars are one hue, each named and valued;
+  - pie slices take the categorical hues in a fixed order, by the group's place in its field (its values, or the
+    linked records), never its rank, so a filter doesn't repaint them;
+  - past 8 groups, the smallest are one grey slice, Other (n);
+  - the legend names and values every slice, since four hues are under 3:1 against white;
+  - hovering a slice or a legend row brings it forward.
+- **The designer** offers its By (a choice, link or text field) and Total of (a number field). Options can now say
+  `select: false`: they needn't be among the panel's fields.
+- **A Filter narrows it**, as any panel that draws records.
+- **Fix:** a date-time (`2026-12-09T20:49:42Z`) showed "Invalid Date"; it shows the date and time.
+- **`apps/pages-demo`:** Work board has Work items by type (a pie); Project plan has Allocation by employee (bars).
+
+## @ai-mde/pages 0.12.2 (2026-12-09)
+
+**The designer survives a failing check or panel editor.** A page check that throws is shown as a problem ("the page
+check failed: …"), and the panel editor is in its own error boundary. Before, either took the whole page down and it
+was drawn again without the designer, losing the design in progress.
+
+## @ai-mde/pages 0.12.1 (2026-12-09)
+
+**A registered panel type declares its options, and the designer offers them.** A new Gantt panel said "a Gantt with
+no start field" with no way to choose one in the panel editor.
+
+- **`options`** in a type's registration: `[{ name, title, kind: 'field', accepts?, required?, hint? }]`.
+  - **The panel editor** shows them under "As a <type>", each a choice of the entity's properties of a kind it
+    accepts (`accepts`: the controls the model gives them, such as `['date']`). A field chosen that isn't one of the
+    panel's fields is added to them.
+  - **The page check** checks them (`checkOption`): set if required, one of the panel's fields, of an accepted kind.
+- **The panel editor:**
+  - changing the entity sets From to its records, when the page data has them, and clears the type's options;
+  - a registered type that draws records gets "A click chooses".
+- **`apps/pages-demo`:** Board declares Lanes by; Gantt declares Starts, Ends and Rows grouped by. Their own checks
+  are gone.
+
+## @ai-mde/pages 0.12.0 (2026-12-09)
+
+**Panel types an application adds, and an extended Filter panel: a proof of concept in `apps/pages-demo`** (mde
+`specs/design/framework/pages-extensions.md`, its step 1 for panel types and its search item 1).
+
+- **`Extensions`** (`src/extensions.js`, exported from `@ai-mde/pages/react` and `/runtime`): the registry of panel
+  types. The built-ins (List, Detail, Measures, Filter) are registered the same way as an application's. Each type
+  has `{ type, title, Component, rows?, check? }`.
+  - The page (`Page.jsx`), the page check (`check.js`, which runs a type's own `check`) and the designer's panel
+    editor read the registry. `PANELS`, `PANEL_TYPES` and `TYPE_LABEL` are gone.
+  - Registering a type twice is refused unless it says `replaces`.
+- **An error boundary per panel** (`PanelBoundary.jsx`): a failing panel shows its error in its block, with Try again,
+  and the page keeps working.
+- **The Filter panel:**
+  - a quick search, `search: [fields]`, kept as `?q=`;
+  - chips, `{ field, chips: true }`, where several ticked values mean any of them;
+  - More ▾, `more: true`, which adds a criterion on any field, kept as `?more=field~op~value;…`;
+  - what is set shown as chips with ×; Clear empties all of it. `FilterCriteria` parses and formats the More criteria.
+- **A Filter narrows every panel of its entity that draws records**, registered types included; before, only List
+  and Measures.
+- **`RuntimeModel`:** each entity's `transitions` (`from`, `to`, `operation`) and `stateField`.
+- **`apps/pages-demo`:**
+  - its own panel types, a Kanban (`Board`: dragging a card runs the transition, or edits the lane field in the draft)
+    and a Gantt chart (`Gantt`: bars by start and end, grouped, today marked; dragging a bar or its end edits the dates
+    in the draft);
+  - three pages of its own: Work board, Staffing, Project plan;
+  - more sample records in its seed (`npm run reset` and a restart load them).
+
+## @ai-mde/pages 0.11.0, @ai-mde/runtime 0.19.2 (2026-12-09)
+
+**Under the hood moves to the Workbench.** The application's Under the hood page and each page's drawer are removed:
+the Workbench's App view shows the same, read from `/health` and `/meta` (mde
+`specs/design/workbench/running-app.md`).
+
+- **Removed:** `UnderTheHood.jsx`, `PageHood.jsx`, `RuntimeApp`'s `underTheHood` prop, and the Page's `hood` and
+  `pageId` props, with their styles.
+- **Kept, for the Workbench's bridge when the application is embedded:** `RuntimeSource.describe` (which `operate`
+  sends), `RuntimeSource.calls`, and the orchestrator's `drafted()`.
+- **`@ai-mde/pages`:** React and React DOM are optional peers, so a tool that uses only `@ai-mde/pages/runtime` (the
+  Workbench) installs no React.
+- **The starter's `pages.d.ts`** no longer declares `underTheHood` (runtime 0.19.2).
+
+## @ai-mde/pages 0.10.0, @ai-mde/runtime 0.19.1 (2026-12-09)
+
+**Filters: a panel of their own.** Search stays in the list: its box narrows that list's rows as read. Filters are
+criteria that shape the page: they narrow every panel they apply to, and they are kept in the address. Spec: mde
+`specs/design/framework/pages-by-convention.md#search-and-filters`.
+
+- **The `Filter` panel:**
+  - `filters`: each `{ field, property?, name?, title?, op }`, where `op` is `equals`, `contains`, `from`, `to` or `in`;
+  - `applies`: the panels it narrows; by default, its entity's lists and measures.
+  - Each control comes from the property: a choice for an enum, a status or a reference (its records by label), a date
+    or number input, else text. A Clear button empties them all.
+- **The orchestrator:**
+  - `filter(name, value)`, `clearFilters(panel)`, `contextNames(page)`, `FILTER_OPS`;
+  - filter values are context, kept in the address and given to back and forward;
+  - an empty filter is no condition;
+  - details and `each` parents are never filtered.
+- **By convention:** a profile has a Filter panel above its list, for its list's enum, status and reference columns,
+  up to three. `ui.json` `profiles.<Entity>.filters` names its fields, or `[]` for none. The UI schema and the
+  runtime's check take it (runtime 0.19.1).
+- **Checked (`checkPage`):** filters present, each a property of its entity with a known op; names unique and not a
+  choice's; `applies` names panels of the page.
+- **The designer:** a Filter panel's filters (field, test) and the panels it narrows, in the panel editor. The type
+  list names every type.
+- **Under the hood:** the data map draws a Filter panel's arrows to the panels it narrows.
+- **Checked:** all 16 demo pages pass the check with their data. Filters narrow, round-trip through the address and
+  clear on the demo's data. The panel was rendered server-side. Tests added.
+
+## @ai-mde/pages 0.9.1 (2026-12-09)
+
+**The designer no longer reports optional fields as missing.** Designing the Work items page said "6 problems: the
+page shows it as it was until fixed", listing "the page data's WorkItem has no originRef" (and `process`, `element`,
+`input`, `output`, `parent`). Those are optional fields no work item had a value for, and the runtime leaves an unset
+field out of a record.
+
+- **`checkPage`:** a field the panel's entity defines in the model is judged by the model alone. Only a field the model
+  does not define is looked for in the data, in any record (it was the first record only).
+- **Checked:** every page of the demo, with its data as read: none has a problem. Plus a test.
+
+## @ai-mde/auth 0.3.0, @ai-mde/runtime 0.19.0, @ai-mde/pages 0.9.0 (2026-12-09)
+
+**The super-user:** `AUTH_SUPER_USER_ROLE=<role>`. Its holders pass every authorization check (every operation,
+every record), around whatever Authorizer the application has. Business rules, constraints, transitions and
+validation still hold. Spec: mde `specs/design/framework/super-user.md`.
+
+- **`@ai-mde/auth`:** `AuthSettings.superUserRole`. With `AUTH_MODE=none` it needs `NODE_ENV=development` (or test),
+  since anyone could name it; with logins it may be used in production.
+- **`@ai-mde/runtime`:**
+  - `SuperUserAuthorizer` wraps the application's Authorizer;
+  - each change it lets through is logged at info, each read at debug;
+  - the role is known to user management;
+  - `/meta` names it (`superUserRole`);
+  - the starter's `.env` offers it, commented out.
+- **`@ai-mde/pages`:** `RuntimeApp` shows a super-user every page, panel, action and link, and offers the role under
+  "Act as".
+- **The demo:** `?role=superUser` (`NODE_ENV=development`, `AUTH_SUPER_USER_ROLE=superUser`).
+- **Checked:** on a copy of the demo, `superUser` read what hrAdministrator is refused (any case of the role), and
+  opened all 16 pages with no panel hidden. A change was logged; a business rule still refused it. Tests for the
+  setting and the Authorizer.
+
+## @ai-mde/runtime 0.18.2 (2026-12-09)
+
+**`mdex-app stop` works when the record of the start is lost.** `stop` and `status` read `app/logs/run.json`; with
+it gone (the logs deleted, a crash), `stop` did nothing and `status` said stopped while the application ran.
+
+- **With no record,** they find the process listening on the application's port, and use it only when its command
+  line runs this application's entry (its full path). Anything else on the port is left alone, as before.
+- **The port's process:** `Get-NetTCPConnection` on Windows, `lsof` elsewhere.
+
+## @ai-mde/pages 0.8.1 (2026-12-09)
+
+**A list a role may not read no longer fails the page.** Before, an HR administrator opening an Employee got "Could not read
+the page: hrAdministrator is not allowed to run PerformanceReview.list."; four roles hit this on Employee, and HR
+administrators on Client contact too.
+
+- **`RuntimeSource.read`** leaves out a list refused with 403 and keeps the reason in `_refused`. Any other failure still
+  fails the read. A refusal now carries its `status`.
+- **The orchestrator** treats a panel on a refused list as having nothing to show, so it is hidden, as a panel with no
+  choice is.
+- **Under the hood** shows the lists refused, with the reason.
+- **Checked:** every page opened as every role against `apps/pages-demo`: none fails. Plus a test.
+
+## @ai-mde/pages 0.8.0 (2026-12-09)
+
+**A page's Under the hood:** **</> Under the hood** in each page's header opens a drawer beside the page (`?hood=1`
+opens it with the page). It reads the page as it is now, and follows each change.
+
+- **Data map:**
+  - the panels and the context between them, drawn as a diagram (a list *chooses* `{customer}`; the detail and the
+    orders read `id = {customer}` and `customerId = {customer}`);
+  - the mapping of the panel clicked: `from`, `where`, `chooses`, and each field's property, control, editing and
+    binding;
+  - its entity's relationships, and the page's lookups.
+- **APIs:** the page's reads, each operation its panels offer (request, roles, whether you may), and the requests
+  made (the last 50: status, ms, body).
+- **Data:** the context; each list as read, with its shape (field types) and JSON; each panel's part as drawn.
+- **Changes:** the unsaved changes, the requests Save will send in order with their bodies (a new child's parent id
+  filled in at save), and the draft as kept.
+- **Under it:**
+  - `RuntimeSource.describe(op, args)` gives a request without sending it; `operate` uses it, and still refuses a read;
+  - `RuntimeSource.calls` keeps the requests made;
+  - the orchestrator's `drafted()`, and `usePage`'s `drafted`, `context`, `reads`;
+  - tests for each.
+
+## @ai-mde/pages 0.7.0, @ai-mde/runtime 0.18.1 (2026-12-09)
+
+**Under the hood:** one page of the framework's own in every application (`?page=under-the-hood`, at the end of the
+menu), for anyone signed in. It reads the running runtime:
+
+- **Server:** its address, the application, the runtime's version, the model, persistence, authentication, and the
+  page designer; its health (`GET /health`) with how long it took to answer, and a **Check again** button.
+- **APIs:** `GET /meta/api`'s operations, by entity, with their roles and rules, and a search; then the runtime's own
+  endpoints.
+- **Meta model:** `/meta`'s parts with their runtime schemas, and the entities with their attributes, states,
+  operations and relationships.
+- **Raw answers:** each can be read as JSON on the page, or opened at its address.
+- **Turning it off:** `<RuntimeApp underTheHood={false} />`. The starter's `pages.d.ts` declares the prop (runtime 0.18.1).
+
+## @ai-mde/runtime 0.18.0, @ai-mde/pages 0.6.0 (2026-12-09)
+
+**The page designer in a running application.** A page is designed in the application itself and saved for
+everyone in `specs/design/ui.json`. Anyone signed in may design.
+
+- **`ui.json` takes `layouts`**, by page id: `{ layout, panels? }` (the UI runtime schema). The runtime checks at
+  start that each one is for a page there is.
+- **`UiDefinition.saveLayout(page, entry | null, …)`** sets or removes a page's layout in `ui.json` as written (the
+  dashboards merged from capability designs are not written into it). It checks the result against the schema and
+  the model, writes it atomically, and serves it at once. It returns the problems; on a problem it writes nothing.
+- **`PUT` / `DELETE /meta/ui/layouts/<page>`** (`MetaApi.change`, the routes) for any caller with a session, or
+  any caller under `AUTH_MODE=none`. It returns 200 `{ page, layout }` or 400 with the problems. `/meta` says
+  `design: true`.
+- **`RuntimeApp`** applies the saved layouts to the pages and gives the designer its store (save, and back to the
+  original). **Design this page…** appears under View ▾.
+- **A demo: `apps/pages-demo`**, hr-runtime's design on the starter, `AUTH_MODE=none`, port 3094.
+
 ## @ai-mde/runtime 0.17.0 (2026-12-09)
 
 **The workflow part of `/meta`**, built from the design the `bpmn-integration` branch already had. Workflow is OWF's

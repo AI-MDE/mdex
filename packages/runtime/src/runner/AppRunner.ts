@@ -5,7 +5,9 @@
 //   start     stops what a previous start left running, waits for the port, starts the application
 //             in the background, and waits until it is healthy (its /health names this project)
 //   status    whether it runs, and is healthy: { status: running | stopped | unhealthy, pid, url }
-//   stop      stops the process a start recorded, only if its command line is still that start's
+//   stop      stops the process a start recorded, only if its command line is still that start's; with no record
+//             (a crash, the logs deleted), the process listening on the application's port, only if its command
+//             line runs this application's entry
 //   restart   stop, then start
 //   build     the pages for production (Vite, when the application has app/frontend/)
 //   verify    the application's tests (app/tests/), against the running application
@@ -59,7 +61,7 @@ export class AppRunner {
   }
 
   async status(): Promise<RunStatus> {
-    const run = this.#recorded();
+    const run = this.#recorded() ?? this.#unrecorded();
     const base = { url: this.url, project: this.project };
     if (!run || !this.#alive(run.pid)) return { status: "stopped", ...base };
     try {
@@ -74,7 +76,7 @@ export class AppRunner {
   }
 
   async stop(): Promise<void> {
-    const run = this.#recorded();
+    const run = this.#recorded() ?? this.#unrecorded();
     if (!run) return;
     if (this.#alive(run.pid)) {
       const command = this.#commandLine(run.pid);
@@ -115,6 +117,28 @@ export class AppRunner {
 
   #recorded(): { pid: number; entry: string } | null {
     try { return JSON.parse(fs.readFileSync(this.#runFile, "utf8")); } catch { return null; }
+  }
+
+  /**
+   * This application running with no record of its start: the process listening on its port, when its command line
+   * runs this application's entry (the full path); anything else on the port is left alone.
+   */
+  #unrecorded(): { pid: number; entry: string } | null {
+    const pid = this.#listener();
+    if (!pid) return null;
+    const command = this.#commandLine(pid).replace(/\\/g, "/").toLowerCase();
+    return command.includes(this.entry.replace(/\\/g, "/").toLowerCase()) ? { pid, entry: this.entry } : null;
+  }
+
+  /** The process listening on the application's port, if any. */
+  #listener(): number | null {
+    try {
+      const out = process.platform === "win32"
+        ? execFileSync("powershell.exe", ["-NoProfile", "-Command", `(Get-NetTCPConnection -LocalPort ${Number(this.#config.port)} -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess`], { encoding: "utf8", windowsHide: true })
+        : execFileSync("lsof", ["-t", "-sTCP:LISTEN", `-iTCP:${Number(this.#config.port)}`], { encoding: "utf8" });
+      const pid = Number(out.trim().split(/\s+/)[0]);
+      return Number.isInteger(pid) && pid > 0 ? pid : null;
+    } catch { return null; }
   }
 
   #alive(pid: number): boolean {

@@ -66,6 +66,9 @@ export class HttpApi {
     const workflow = WorkflowDefinitions.load((model.files ?? []).filter((f) => path.basename(f) === "design.json"));
     const meta = new MetaApi({
       application: path.basename(config.project), ui, catalog: () => PageCatalog.build(entities, ui.toJSON()),
+      superUserRole: auth.auth.settings.superUserRole,
+      // The designer saves a page's layout for everyone in ui.json, checked as at start (anyone signed in may design).
+      designer: { save: (pageId, entry) => ui.saveLayout(pageId, entry, config.folders.specs, entities, [...(model.roles?.keys() ?? [])]) },
       sources: {
         dataModel: () => ({ designs: designs().map(({ capability, design }) => ({ capability, design: { ...design, useCases: undefined, pages: undefined } })) }),
         useCases: () => ({ designs: designs().map(({ capability, design }) => ({ capability, useCases: design.useCases ?? {} })) }),
@@ -84,6 +87,7 @@ export class HttpApi {
       modelObject: () => Object.fromEntries(entities),
       // What the application says of itself: GET /meta and its parts (./MetaApi.ts).
       meta: (pathname: string) => meta.answer(pathname),
+      metaChange: (pathname: string, method: string, body?: Record<string, unknown>) => meta.change(pathname, method, body),
       capabilities: () => (fs.existsSync(requirementsDir) ? loadCapabilities(requirementsDir, entities.sourceFiles, config.project) : []),
     } as Parameters<typeof createRoutes>[0]);
     this.server = http.createServer((req, res) => { void this.#serve(req, res); });

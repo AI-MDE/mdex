@@ -1,0 +1,31 @@
+/* This application's panel types: the Kanban (Board) and the Gantt chart. */
+.board { display: flex; gap: .6rem; overflow-x: auto; padding: .4rem; min-height: 10rem; }
+.board-lane { flex: 1 0 12rem; max-width: 20rem; background: #f4f5f7; border-radius: 6px; padding: .4rem; display: flex; flex-direction: column; gap: .4rem; border: 2px solid transparent; }
+.board-lane h4 { margin: 0 0 .2rem; font-size: 13px; text-transform: capitalize; display: flex; justify-content: space-between; color: #444; }
+.board-count { color: #888; font-weight: 400; }
+.board-lane.can-drop { border-color: var(--accent, #2457c5); background: #eef3ff; }
+.board-lane.no-drop { opacity: .55; }
+.board-card { background: #fff; border: 1px solid #dde1e6; border-radius: 5px; padding: .45rem .55rem; font-size: 13px; cursor: grab; display: flex; flex-direction: column; gap: .15rem; box-shadow: 0 1px 1px rgba(0,0,0,.04); }
+.board-card:active { cursor: grabbing; }
+.board-card.chosen { border-color: var(--accent, #2457c5); box-shadow: inset 3px 0 0 var(--accent, #2457c5); }
+.board-field { color: #555; font-size: 12px; }
+.board-field > span { color: #888; }
+.board-empty { color: #999; font-size: 12px; margin: .2rem; }
+
+.gantt { font-size: 12px; padding: .3rem .4rem; overflow-x: auto; min-width: 36rem; }
+.gantt-head, .gantt-row { display: flex; align-items: center; }
+.gantt-label { flex: 0 0 13rem; padding-right: .5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gantt-track { position: relative; flex: 1; height: 1.6rem; }
+.gantt-head .gantt-track { height: 1.3rem; border-bottom: 1px solid #ddd; }
+.gantt-month { position: absolute; top: 0; padding-left: 3px; color: #666; white-space: nowrap; border-left: 1px solid #ddd; height: 100%; }
+.gantt-tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid #f0f0f0; }
+.gantt-today { position: absolute; top: 0; bottom: 0; border-left: 2px solid #d9534f; z-index: 1; }
+.gantt-group-title { font-weight: 600; color: #333; padding: .35rem 0 .1rem; border-top: 1px solid #eee; }
+.gantt-row { cursor: default; }
+.gantt-row.chosen .gantt-label { font-weight: 600; color: var(--accent, #2457c5); }
+.gantt-bar { position: absolute; top: .25rem; height: 1.1rem; background: #7aa2e3; border-radius: 3px; color: #fff; overflow: hidden; display: flex; align-items: center; z-index: 2; }
+.gantt-row.chosen .gantt-bar { background: var(--accent, #2457c5); }
+.gantt-bar.movable { cursor: grab; }
+.gantt-bar.dragging { opacity: .8; outline: 2px dashed #2457c5; cursor: grabbing; }
+.gantt-bar-text { padding: 0 .35rem; white-space: nowrap; font-size: 11px; }
+.gantt-end { position: absolute; right: 0; top: 0; bottom: 0; width: 6px; cursor: ew-resize; background: rgba(0,0,0,.15); }

@@ -34,13 +34,21 @@ export type MetaSources = {
   workflow: () => unknown;
 };
 
+/** The designer's store on the server: a page's layout saved for everyone (or removed), checked; the problems, none: []. */
+export type MetaDesigner = { save(pageId: string, entry: { layout: unknown; panels?: unknown } | null): string[] };
+
 export class MetaApi {
+  readonly #designer?: MetaDesigner;
   readonly #application: string;
   readonly #ui: UiDefinition;
   readonly #catalog: () => PageCatalog;
   readonly #sources: MetaSources;
 
-  constructor({ application, ui, catalog, sources }: { application: string; ui: UiDefinition; catalog: () => PageCatalog; sources: MetaSources }) {
+  readonly #superUserRole?: string;
+
+  constructor({ application, ui, catalog, sources, designer, superUserRole }: { application: string; ui: UiDefinition; catalog: () => PageCatalog; sources: MetaSources; designer?: MetaDesigner; superUserRole?: string }) {
+    this.#superUserRole = superUserRole;
+    this.#designer = designer;
     this.#application = application;
     this.#ui = ui;
     this.#catalog = catalog;
@@ -67,9 +75,26 @@ export class MetaApi {
     }
   }
 
+  /**
+   * A change under /meta: the designer saving a page's layout for everyone (PUT /meta/ui/layouts/<page> { layout, panels? })
+   * or removing it (DELETE): `{ status, body }`, the page's layouts as they are now, or the problems; undefined: nothing there.
+   */
+  change(pathname: string, method: string, body?: { layout?: unknown; panels?: unknown }): { status: number; body: unknown } | undefined {
+    const m = /^\/meta\/ui\/layouts\/([a-z][a-z0-9-]*)$/.exec(pathname);
+    if (!m || !this.#designer) return undefined;
+    if (method === "PUT" && (!body || typeof body.layout !== "object" || !body.layout)) return { status: 400, body: { code: "invalid-input", message: "Send { layout, panels? }.", problems: ["no layout"] } };
+    const problems = this.#designer.save(m[1], method === "PUT" ? { layout: body!.layout, ...(body!.panels ? { panels: body!.panels } : {}) } : null);
+    if (problems.length) return { status: 400, body: { code: "invalid-input", message: "The layout was not saved.", problems } };
+    return { status: 200, body: { page: m[1], layout: this.#ui.toJSON().layouts?.[m[1]] ?? null } };
+  }
+
   index() {
     return {
       application: this.#application,
+      // Anyone signed in may design a page and save it for everyone (PUT /meta/ui/layouts/<page>).
+      design: !!this.#designer,
+      // The role that passes every authorization check, when there is one (AUTH_SUPER_USER_ROLE): the pages show its holder everything.
+      ...(this.#superUserRole ? { superUserRole: this.#superUserRole } : {}),
       runtime: { package: "@ai-mde/runtime", version: RUNTIME_VERSION },
       parts: RuntimeSchemas.all().map((s) => ({
         part: s.part, about: s.about, schema: RuntimeSchemas.id(s), url: `/meta/${s.part}`, schemaUrl: `/meta/${s.part}/schema`,

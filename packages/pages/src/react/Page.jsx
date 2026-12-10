@@ -9,7 +9,8 @@ import { checkPage } from '../check.js';
 import { PanelEditor } from './PanelEditor.jsx';
 import { personal, remember, resize, swap, walk, setArrangement, find } from '../tree.js';
 import { usePage } from './usePage.js';
-import { PANELS, ColumnsMenu } from './panels.jsx';
+import { panelComponent, ColumnsMenu } from './panels.jsx';
+import { PanelBoundary } from './PanelBoundary.jsx';
 import { Layout, TitleBar, Strip } from './Layout.jsx';
 import { usePanelView } from './panelView.js';
 import { useDesigner, DesignBar, DesignLeaf, CellOptions } from './Designer.jsx';
@@ -49,8 +50,9 @@ export function Page({ page: given, saved: wasSaved = false, model, source, stor
 
     const nameOf = n => page.panels[n]?.title ?? title(n);
     const panelOf = (name, panels = page.panels) => {
-        const spec = panels[name], Panel = PANELS[spec?.type];
-        return Panel ? <Panel page={p} name={name} spec={spec} model={model} cols={view.columns(name)} setCols={c => view.setColumns(name, c)} />
+        const spec = panels[name], Panel = panelComponent(spec?.type);
+        // each panel in its own error boundary: a failing one says so in its block, and the page keeps working
+        return Panel ? <PanelBoundary name={name}><Panel page={p} name={name} spec={spec} model={model} cols={view.columns(name)} setCols={c => view.setColumns(name, c)} /></PanelBoundary>
             : <p className="error">No panel type {spec?.type}</p>;
     };
     const parentOf = id => [...walk(layout)].find(x => x.cell.id === id)?.parent;
@@ -82,6 +84,7 @@ export function Page({ page: given, saved: wasSaved = false, model, source, stor
                 data-panel={names[0]} data-key={key} data-cell={cellId} style={h ? { height: h } : undefined}>
                 {controls.bar === false || noBar ? null : (
                     <TitleBar panel={key} title={t} controls={controls} view={view} onSwap={(a, b) => keep(swap(latest.current, a, b))}
+                        help={names.length === 1 && page.addons?.help !== false ? model.entities[page.panels[names[0]]?.entity]?.description : undefined}
                         count={list ? list.rows.length : undefined} way={wayFor(cellId)}
                         menu={list && <ColumnsMenu fields={list.fields} cols={view.columns(names[0])} setCols={c => view.setColumns(names[0], c)} />} />
                 )}
@@ -172,7 +175,11 @@ function Designing({ page, saved, store, panelOf, p, model, onSaved, onClose }) 
     const [panels, setPanels] = useState(page.panels);
     const [editing, setEditing] = useState(null);
     const d = useDesigner(page.layout, Object.keys(panels));
-    const problems = useMemo(() => checkPage({ ...page, layout: d.draft, panels }, model, p.sample()), [panels, d.draft]); // eslint-disable-line
+    // a check that fails (a registered type's own check, say) is a problem to show, not a crash that loses the design
+    const problems = useMemo(() => {
+        try { return checkPage({ ...page, layout: d.draft, panels }, model, p.sample()); }
+        catch (error) { console.error('[pages] the page check failed:', error); return [`the page check failed: ${error.message}`]; }
+    }, [panels, d.draft]); // eslint-disable-line
     const shown = useMemo(() => {                       // the panels drawn: each as edited, unless it has a problem
         const bad = n => problems.some(x => x.startsWith(`${n}: `));
         const x = Object.fromEntries(Object.entries(panels).map(([n, x]) => [n, bad(n) && page.panels[n] ? page.panels[n] : x]).filter(([n]) => !bad(n) || page.panels[n]));
@@ -217,12 +224,12 @@ function Designing({ page, saved, store, panelOf, p, model, onSaved, onClose }) 
                         onResizeStart={d.resizeStart} onResize={d.resize} onSwap={(a, b) => d.change(t => swap(t, a, b), 'Changed places')} />
                 </div>
                 {spec
-                    ? <PanelEditor name={editing} spec={spec} page={page} model={model} shape={p.shape()} panels={panels}
+                    ? <PanelBoundary name="the panel editor"><PanelEditor name={editing} spec={spec} page={page} model={model} shape={p.shape()} panels={panels}
                         onPick={n => { const c = [...walk(d.draft)].find(x => x.cell.panel === n)?.cell; if (c) d.select(c.id); setEditing(n); }}
                         may={problems.some(x => x.startsWith(`${editing}: `)) ? null : p.view(editing).may}
                         problems={problems.filter(x => x.startsWith(`${editing}: `) || x.endsWith(` ${editing}`))}
                         onChange={(next, said) => { setPanels({ ...panels, [editing]: Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined)) }); if (said) d.say(said); }}
-                        onClose={() => setEditing(null)} />
+                        onClose={() => setEditing(null)} /></PanelBoundary>
                     : <CellOptions d={d} panels={panels} onEditPanel={setEditing} />}
             </div>
         </>

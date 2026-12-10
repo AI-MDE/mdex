@@ -1,6 +1,9 @@
 // The generic panels. Each draws what the orchestrator's view() gives it: no fetch, no knowledge of the entity.
 import { useEffect, useRef, useState } from 'react';
 import { Field } from './Field.jsx';
+import { Extensions } from '../extensions.js';
+import { FilterCriteria } from '../orchestrator.js';
+import { Help } from './Help.jsx';
 
 /** A list's columns as this person set them (OWF: chosen, moved, resized): { order, hidden, widths }, over the page's. */
 export function columnsOf(fields, cols) {
@@ -63,7 +66,7 @@ export function List({ page, name, spec, cols, setCols }) {
                             onDragOver={e => { if ([...e.dataTransfer.types].includes('text/x-column')) { e.preventDefault(); e.currentTarget.classList.add('col-drop'); } }}
                             onDragLeave={e => e.currentTarget.classList.remove('col-drop')}
                             onDrop={e => { e.currentTarget.classList.remove('col-drop'); const from = e.dataTransfer.getData('text/x-column'); if (from && from !== f.field) { e.preventDefault(); e.stopPropagation(); move(from, f.field); } }}>
-                            {f.label}{sort?.field === f.field && <span className="sort-mark">{sort.dir === 'asc' ? ' ▲' : ' ▼'}</span>}
+                            {f.label}<Help text={f.help} about={f.label} />{sort?.field === f.field && <span className="sort-mark">{sort.dir === 'asc' ? ' ▲' : ' ▼'}</span>}
                             {setCols && <span className="col-resize" title="Drag to make it wider or narrower" draggable={false}
                                 onMouseDown={e => { e.preventDefault(); e.stopPropagation(); }} onDragStart={e => { e.preventDefault(); e.stopPropagation(); }}
                                 onPointerDown={e => widen(f.field, e)} />}
@@ -160,7 +163,7 @@ export function Detail({ page, name, model }) {
             <dl>
                 {v.fields.map(f => (
                     <div key={f.field}>
-                        <dt>{f.label}</dt>
+                        <dt>{f.label}<Help text={f.help} about={f.label} /></dt>
                         <dd>{editable(f)
                             ? <Input f={f} value={v.record[f.field]} onChange={x => page.edit(name, v.key, f.field, x)} />
                             : <Field f={f} value={v.record[f.field]} />}</dd>
@@ -209,4 +212,173 @@ export function MeasuresPanel({ page, name }) {
     );
 }
 
-export const PANELS = { List, Detail, Measures: MeasuresPanel };
+// A Filter panel (pages-by-convention.md#search-and-filters; pages-extensions.md, search 1): a quick search, its
+// criteria, and More (any field, an operator, a value), each narrowing the panels it applies to. A choice (an enum, a
+// status, a reference) is picked from its values, "All" being none, or ticked as chips (several at once); a date or a
+// number is typed, from or to; anything else is text it contains. What is set shows as chips with ×; all of it is in
+// the address; Clear empties it.
+const OP_WORD = { from: 'from', to: 'to', contains: 'contains', in: 'one of' };
+const OPS_FOR = { date: ['from', 'to', 'equals'], number: ['from', 'to', 'equals'], text: ['contains', 'equals'] };
+const choiceOf = f => {
+    if (f.control === 'checkbox') return [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }];
+    const list = f.options ?? (f.op === 'equals' || f.op === 'in' || !f.op ? f.values : null);
+    return list ? list.map(o => (typeof o === 'object' ? o : { value: o, label: o })) : null;
+};
+const labelOf = (f, value) => choiceOf(f)?.find(o => o.value === value)?.label ?? value;
+export function FilterPanel({ page, name }) {
+    const v = page.view(name);
+    const [adding, setAdding] = useState(null);                  // More: the criterion being made { field, op, value }
+    const setMore = list => page.filter(v.more.name, FilterCriteria.format(list));
+    const moreField = f => v.more?.fields.find(x => x.field === f);
+    const opsFor = f => (choiceOf(f) ? ['equals'] : OPS_FOR[f?.control] ?? OPS_FOR.text);
+    const chips = [
+        ...(v.search?.value ? [{ key: 'q', text: `“${v.search.value}”`, drop: () => page.filter(v.search.name, '') }] : []),
+        ...v.filters.filter(f => f.value !== '' && !f.chips).map(f => ({ key: f.name, text: `${f.label}${OP_WORD[f.op] ? ` ${OP_WORD[f.op]}` : ':'} ${labelOf(f, f.value)}`, drop: () => page.filter(f.name, '') })),
+        ...(v.more?.criteria ?? []).map((c, i) => {
+            const f = moreField(c.field);
+            return { key: `more-${i}`, text: `${f?.label ?? c.field} ${OP_WORD[c.op] ?? 'is'} ${labelOf(f ?? {}, c.value)}`, drop: () => setMore(v.more.criteria.filter((_, j) => j !== i)) };
+        }),
+    ];
+    return (
+        <form className="filters" role="search" aria-label={`Filter ${v.entity}`} onSubmit={e => e.preventDefault()}>
+            <div className="filter-row">
+                {v.search && <input className="quick-search" type="search" aria-label="Search" placeholder="Search…" value={v.search.value}
+                    onChange={e => page.filter(v.search.name, e.target.value)} />}
+                {v.filters.map(f => {
+                    const options = choiceOf(f), label = `${f.label}${OP_WORD[f.op] && !f.chips ? ` ${OP_WORD[f.op]}` : ''}`;
+                    const set = x => page.filter(f.name, x);
+                    if (f.chips && options) {
+                        const on = String(f.value).split(',').filter(Boolean);
+                        const flip = x => set((on.includes(x) ? on.filter(y => y !== x) : [...on, x]).join(','));
+                        return (
+                            <div key={f.name} className="filter chips" role="group" aria-label={f.label}>
+                                <span>{f.label}<Help text={f.help} about={f.label} /></span>
+                                {options.map(o => <button type="button" key={o.value} className={on.includes(o.value) ? 'chip on' : 'chip'} aria-pressed={on.includes(o.value)} onClick={() => flip(o.value)}>{o.label}</button>)}
+                            </div>
+                        );
+                    }
+                    return (
+                        <label key={f.name} className={f.value !== '' ? 'filter set' : 'filter'}>
+                            <span>{label}<Help text={f.help} about={f.label} /></span>
+                            {options
+                                ? <select aria-label={label} value={f.value} onChange={e => set(e.target.value)}>
+                                    <option value="">All</option>
+                                    {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                                </select>
+                                : <input aria-label={label} type={f.control === 'date' ? 'date' : f.control === 'number' ? 'number' : 'search'} value={f.value}
+                                    placeholder={f.op === 'in' ? 'a, b, c' : ''} onChange={e => set(e.target.value)} />}
+                        </label>
+                    );
+                })}
+                {v.more && !adding && <button type="button" className="quiet more" aria-haspopup="true" onClick={() => setAdding({ field: '', op: 'equals', value: '' })}>More ▾</button>}
+                {v.active > 0 && <button type="button" className="quiet" onClick={() => page.clearFilters(name)}>Clear{v.active > 1 ? ` (${v.active})` : ''}</button>}
+            </div>
+            {adding && (() => {
+                const f = moreField(adding.field), options = f && choiceOf(f), ops = f ? opsFor(f) : [];
+                const add = () => { setMore([...(v.more.criteria ?? []), adding]); setAdding(null); };
+                return (
+                    <div className="filter-more" role="group" aria-label="Add a filter">
+                        <select aria-label="Field" value={adding.field} onChange={e => { const g = moreField(e.target.value); setAdding({ field: e.target.value, op: g ? opsFor(g)[0] : 'equals', value: '' }); }}>
+                            <option value="">Field…</option>
+                            {v.more.fields.map(x => <option key={x.field} value={x.field}>{x.label}</option>)}
+                        </select>
+                        {f && ops.length > 1 && <select aria-label="Operator" value={adding.op} onChange={e => setAdding({ ...adding, op: e.target.value })}>
+                            {ops.map(o => <option key={o} value={o}>{OP_WORD[o] ?? 'is'}</option>)}
+                        </select>}
+                        {f && (options
+                            ? <select aria-label="Value" value={adding.value} onChange={e => setAdding({ ...adding, value: e.target.value })}>
+                                <option value="">Choose…</option>
+                                {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                            </select>
+                            : <input aria-label="Value" autoFocus type={f.control === 'date' ? 'date' : f.control === 'number' ? 'number' : 'text'} value={adding.value}
+                                onChange={e => setAdding({ ...adding, value: e.target.value })} onKeyDown={e => { if (e.key === 'Enter' && adding.value !== '') add(); }} />)}
+                        <button type="button" disabled={!f || adding.value === ''} onClick={add}>Add</button>
+                        <button type="button" className="quiet" onClick={() => setAdding(null)}>Cancel</button>
+                    </div>
+                );
+            })()}
+            {chips.length > 0 && (
+                <ul className="filter-chips" aria-label="Filters set">
+                    {chips.map(c => <li key={c.key} className="chip on">{c.text} <button type="button" className="quiet x" aria-label={`Remove ${c.text}`} onClick={c.drop}>×</button></li>)}
+                </ul>
+            )}
+        </form>
+    );
+}
+
+// A chart (Chart): the panel's records by a field, how many or the total of a number, as bars or a pie. The person
+// switches between them (remembered in this browser, per panel); the page says which it opens as (`display`). Bars
+// are one hue (each named and valued: colour tells nothing there); a pie's slices take the categorical hues in a
+// fixed order, by the group's place in its field, never its rank, with a legend that names and values each, so
+// nothing is told by colour alone. Past 8 groups the smallest are one slice, Other, in grey.
+const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+const OTHER = '#b5b5b5';
+const DISPLAY_KEY = name => `pages:chart:${name}`;
+export function ChartPanel({ page, name }) {
+    const v = page.view(name);
+    const [display, setDisplay] = useState(() => { try { return localStorage.getItem(DISPLAY_KEY(name)) || v.display; } catch { return v.display; } });
+    const choose = d => { setDisplay(d); try { localStorage.setItem(DISPLAY_KEY(name), d); } catch { /* private mode: for this visit only */ } };
+    const fmt = n => (Number.isInteger(n) ? n : Math.round(n * 100) / 100).toLocaleString();
+    const pct = n => (v.total ? `${Math.round((n / v.total) * 100)}%` : '');
+    const colour = g => (g.other ? OTHER : SERIES[g.slot % SERIES.length]);
+    return (
+        <div className="chart">
+            <div className="chart-head">
+                <span className="chart-what">{v.measure} by {v.by}: <b>{fmt(v.total)}</b></span>
+                <span className="chart-switch" role="group" aria-label="Show as">
+                    {[['bar', 'Bar'], ['pie', 'Pie']].map(([d, l]) => <button key={d} type="button" className={display === d ? 'chip on' : 'chip'} aria-pressed={display === d} onClick={() => choose(d)}>{l}</button>)}
+                </span>
+            </div>
+            {!v.groups.length ? <p className="empty">None.</p> : display === 'pie' ? <Pie v={v} colour={colour} fmt={fmt} pct={pct} /> : (
+                <ul className="chart-bars" aria-label={`${v.measure} by ${v.by}`}>
+                    {v.groups.map(g => (
+                        <li key={g.key} title={`${g.label}: ${fmt(g.value)} (${pct(g.value)})`}>
+                            <span className="chart-label">{g.label}</span>
+                            <span className="chart-track"><span className="chart-bar" style={{ width: `${Math.max(v.groups[0].value ? (g.value / Math.max(...v.groups.map(x => x.value))) * 100 : 0, g.value ? 1 : 0)}%`, background: g.other ? OTHER : SERIES[0] }} /></span>
+                            <span className="chart-value">{fmt(g.value)}</span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}
+
+function Pie({ v, colour, fmt, pct }) {
+    const [hover, setHover] = useState(null);
+    const r = 70, c = 80, sum = v.groups.reduce((n, g) => n + g.value, 0) || 1;
+    let at = -Math.PI / 2;
+    const slices = v.groups.filter(g => g.value > 0).map(g => {
+        const a = (g.value / sum) * Math.PI * 2, from = at; at += a;
+        const p = t => `${c + r * Math.cos(t)} ${c + r * Math.sin(t)}`;
+        const d = a >= Math.PI * 2 - 1e-6 ? `M ${c} ${c - r} A ${r} ${r} 0 1 1 ${c - 0.01} ${c - r} Z` : `M ${c} ${c} L ${p(from)} A ${r} ${r} 0 ${a > Math.PI ? 1 : 0} 1 ${p(at)} Z`;
+        return { g, d };
+    });
+    return (
+        <div className="chart-pie">
+            <svg viewBox="0 0 160 160" width="160" height="160" role="img" aria-label={`${v.measure} by ${v.by}`}>
+                {slices.map(({ g, d }) => (
+                    <path key={g.key} d={d} fill={colour(g)} stroke="#fff" strokeWidth="2" opacity={hover && hover !== g.key ? 0.45 : 1}
+                        onMouseEnter={() => setHover(g.key)} onMouseLeave={() => setHover(null)}>
+                        <title>{`${g.label}: ${fmt(g.value)} (${pct(g.value)})`}</title>
+                    </path>
+                ))}
+            </svg>
+            <ul className="chart-legend">
+                {v.groups.map(g => (
+                    <li key={g.key} className={hover === g.key ? 'on' : undefined} onMouseEnter={() => setHover(g.key)} onMouseLeave={() => setHover(null)}>
+                        <span className="chart-swatch" style={{ background: colour(g) }} />
+                        <span className="chart-label">{g.label}</span>
+                        <span className="chart-value">{fmt(g.value)}</span>
+                        <span className="chart-pct">{pct(g.value)}</span>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+// The built-in types' components, in the registry (extensions.js) beside any an application adds.
+for (const [type, Component] of Object.entries({ List, Detail, Measures: MeasuresPanel, Filter: FilterPanel, Chart: ChartPanel })) Extensions.shared.implement(type, Component);
+/** A panel type's component: a built-in or a registered one. */
+export const panelComponent = type => Extensions.shared.panel(type)?.Component;

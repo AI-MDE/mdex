@@ -3,3 +3,4 @@ export { RuntimeModel } from './RuntimeModel.js';
 export { ProfilePages } from './ProfilePages.js';
 export { RuntimeSource } from './RuntimeSource.js';
 export { DashboardPages } from './DashboardPages.js';
+export { Extensions } from '../extensions.js';

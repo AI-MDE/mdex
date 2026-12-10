@@ -1,0 +1,215 @@
+{
+  "$comment": "Derived from the use cases' actors and invoked operations (method/metamodel/design/model/authorization.md). Assign employee to project names each actor's part: the coordinator submits and cancels, the employee, nominated manager and client contact decide; ProjectAssignment.create is the confirmation's system result, run as the client contact who confirms (the assignment-approval-required rule refuses it anywhere else). An operation no use case invokes is listed with no roles.",
+  "roles": {
+    "hrAdministrator": {
+      "title": "HR Administrator",
+      "description": "Owns accurate employee identity and employment records."
+    },
+    "peopleManager": {
+      "title": "People Manager",
+      "description": "Records performance discussions and development actions."
+    },
+    "projectCoordinator": {
+      "title": "Project Coordinator",
+      "description": "Prepares client projects and commits capacity within dates and allocation limits."
+    },
+    "employee": {
+      "title": "Employee",
+      "description": "Reviews their proposed project assignments and records a decision with comments."
+    },
+    "clientApprover": {
+      "title": "Client Approver",
+      "description": "Acts as the selected client contact and agrees the assignment billing rate and start date."
+    }
+  },
+  "Employee": {
+    "read": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator",
+      "employee",
+      "clientApprover"
+    ],
+    "create": [
+      "hrAdministrator"
+    ],
+    "update": [
+      "hrAdministrator"
+    ]
+  },
+  "PerformanceReview": {
+    "read": [
+      "peopleManager"
+    ],
+    "create": [
+      "peopleManager"
+    ]
+  },
+  "Client": {
+    "read": [
+      "projectCoordinator"
+    ],
+    "create": [
+      "projectCoordinator"
+    ]
+  },
+  "Project": {
+    "read": [
+      "projectCoordinator",
+      "employee",
+      "peopleManager",
+      "clientApprover"
+    ],
+    "create": [
+      "projectCoordinator"
+    ]
+  },
+  "ClientContact": {
+    "read": [
+      "projectCoordinator",
+      "employee",
+      "peopleManager",
+      "clientApprover",
+      "hrAdministrator"
+    ],
+    "create": [
+      "projectCoordinator"
+    ],
+    "update": [
+      "projectCoordinator"
+    ]
+  },
+  "ProjectAssignment": {
+    "read": [
+      "projectCoordinator",
+      "employee",
+      "peopleManager",
+      "clientApprover"
+    ],
+    "create": [
+      "clientApprover"
+    ]
+  },
+  "AssignmentRequest": {
+    "read": [
+      "projectCoordinator",
+      "employee",
+      "peopleManager",
+      "clientApprover"
+    ],
+    "create": [
+      "projectCoordinator"
+    ],
+    "update": [
+      "projectCoordinator",
+      "employee",
+      "peopleManager",
+      "clientApprover"
+    ],
+    "updateToClientApproval": [],
+    "updateToRejected": [],
+    "updateToCancelled": [],
+    "updateToConfirmed": []
+  },
+  "WorkItem": {
+    "read": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "create": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "update": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "tree": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "link": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "reclassify": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "complete": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "move": [],
+    "cancel": [],
+    "reopen": [],
+    "unlink": [],
+    "history": []
+  },
+  "WorkItemType": {
+    "read": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "create": [],
+    "update": [],
+    "deactivate": []
+  },
+  "AssignmentType": {
+    "read": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "create": [],
+    "update": [],
+    "deactivate": []
+  },
+  "Assignment": {
+    "read": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "assign": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "unassign": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ]
+  },
+  "Link": {
+    "read": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "create": [],
+    "delete": []
+  },
+  "Comment": {
+    "read": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "add": [
+      "hrAdministrator",
+      "peopleManager",
+      "projectCoordinator"
+    ],
+    "promote": []
+  }
+}

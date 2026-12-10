@@ -1,0 +1,298 @@
+{
+  "type": "capability-design",
+  "capability": "performance-management",
+  "realizes": "specs/requirements/capabilities/performance-management/overview.md",
+  "entities": {
+    "PerformanceReview": {
+      "realizes": "specs/requirements/capabilities/performance-management/performance-review/performance-review.md",
+      "title": "Performance review",
+      "plural": "Performance reviews",
+      "description": "A recorded assessment of one employee over a period, with strengths and development actions.",
+      "storage": {
+        "table": "performance_reviews"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "description": "Review identity.",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "periodStart": {
+          "title": "Period start",
+          "description": "First day assessed.",
+          "businessType": "date",
+          "column": "period_start",
+          "type": "date",
+          "nullable": false
+        },
+        "periodEnd": {
+          "title": "Period end",
+          "description": "Last day assessed, inclusive.",
+          "businessType": "date",
+          "column": "period_end",
+          "type": "date",
+          "nullable": false
+        },
+        "reviewDate": {
+          "title": "Discussion date",
+          "description": "Date of the completed discussion.",
+          "businessType": "date",
+          "column": "review_date",
+          "type": "date",
+          "nullable": false
+        },
+        "summary": {
+          "title": "Summary",
+          "description": "Narrative assessment.",
+          "businessType": "text",
+          "column": "summary",
+          "type": "text",
+          "nullable": false
+        },
+        "strengths": {
+          "title": "Strengths",
+          "description": "Observed strengths and examples.",
+          "businessType": "text",
+          "column": "strengths",
+          "type": "text",
+          "nullable": false
+        },
+        "developmentActions": {
+          "title": "Development actions",
+          "description": "Narrative follow-up actions.",
+          "businessType": "text",
+          "column": "development_actions",
+          "type": "text",
+          "nullable": false
+        }
+      },
+      "relationships": {
+        "assesses": {
+          "title": "Employee",
+          "description": "PerformanceReview assesses Employee.",
+          "column": "employee_id",
+          "references": "Employee",
+          "nullable": false,
+          "onDelete": "restrict",
+          "index": true
+        },
+        "reviewedBy": {
+          "title": "Reviewer",
+          "description": "PerformanceReview reviewed by Employee.",
+          "column": "reviewer_id",
+          "references": "Employee",
+          "nullable": false,
+          "onDelete": "restrict",
+          "index": true
+        }
+      },
+      "label": [
+        "periodStart",
+        "periodEnd"
+      ],
+      "states": null,
+      "operations": {
+        "read": {
+          "title": "View reviews",
+          "description": "List or view reviews.",
+          "inputs": [],
+          "outputs": "list"
+        },
+        "create": {
+          "title": "Record discussion",
+          "description": "Record a completed performance discussion for an employee, identifying its reviewer.",
+          "inputs": [
+            "assesses",
+            "reviewedBy",
+            "periodStart",
+            "periodEnd",
+            "reviewDate",
+            "summary",
+            "strengths",
+            "developmentActions"
+          ],
+          "outputs": "record",
+          "enforces": [
+            {
+              "rule": "review-interval",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "rules": {
+    "review-interval": {
+      "realizes": "specs/requirements/capabilities/performance-management/performance-review/performance-review.md",
+      "title": "Review interval",
+      "text": "Period end must be on or after period start, and review date on or after period end. Refuse invalid dates.",
+      "entity": "PerformanceReview",
+      "kind": "constraint",
+      "forbid": {
+        "periodEnd": {
+          "condition": "less",
+          "field": "periodStart"
+        },
+        "reviewDate": {
+          "condition": "less",
+          "field": "periodEnd"
+        }
+      },
+      "message": "The period must end on or after it starts, and the discussion date must be on or after the period end."
+    }
+  },
+  "useCases": {
+    "record-performance-discussion": {
+      "realizes": "specs/requirements/capabilities/performance-management/use-cases/record-performance-discussion.md",
+      "title": "Record performance discussion",
+      "goal": "The discussion is recorded against the correct employee with narrative follow-up; no approval or acknowledgement is implied.",
+      "steps": [
+        "Manager identifies the assessed Employee and the reviewing Employee.",
+        "Manager reads previous PerformanceReview records for context.",
+        "Manager enters discussion date, assessment period, summary, strengths and development actions.",
+        "System validates and creates PerformanceReview linked to employee and reviewer.",
+        "Manager sees the recorded discussion and follow-up actions."
+      ],
+      "alternatives": [
+        "Missing employee or reviewer prevents recording.",
+        "Invalid dates are refused for correction.",
+        "Cancellation before confirmation creates no review."
+      ],
+      "actors": [
+        "peopleManager"
+      ],
+      "operations": [
+        "Employee.read",
+        "PerformanceReview.read",
+        "PerformanceReview.create"
+      ],
+      "pages": [
+        "reviews",
+        "new-review"
+      ]
+    }
+  },
+  "pages": {
+    "manager-dashboard": {
+      "realizes": "specs/design/page-set.md#manager-dashboard",
+      "title": "Manager dashboard",
+      "description": "Performance-discussion coverage over the eligible employees (active today, employed at least 90 days), in the 90-day window ending today.",
+      "route": "/manager",
+      "kind": "dashboard",
+      "entity": "PerformanceReview",
+      "roles": [
+        "peopleManager"
+      ],
+      "fields": [
+        "assesses",
+        "reviewDate",
+        "strengths",
+        "developmentActions"
+      ],
+      "actions": [
+        "Employee.read",
+        "PerformanceReview.read"
+      ],
+      "links": [
+        "reviews",
+        "new-review"
+      ],
+      "measures": [
+        {
+          "title": "Regular performance conversations",
+          "entity": "PerformanceReview",
+          "aggregate": "count",
+          "by": "assesses"
+        },
+        {
+          "title": "Recognized strengths",
+          "entity": "PerformanceReview",
+          "aggregate": "count",
+          "where": {
+            "strengths": {
+              "condition": "filled"
+            }
+          },
+          "by": "assesses"
+        },
+        {
+          "title": "Documented development steps",
+          "entity": "PerformanceReview",
+          "aggregate": "count",
+          "where": {
+            "developmentActions": {
+              "condition": "filled"
+            }
+          },
+          "by": "assesses"
+        }
+      ]
+    },
+    "reviews": {
+      "realizes": "specs/design/page-set.md#reviews",
+      "title": "Performance reviews",
+      "description": "Recorded discussions, newest first; filter by employee for context before a new one.",
+      "route": "/reviews",
+      "kind": "list",
+      "entity": "PerformanceReview",
+      "roles": [
+        "peopleManager"
+      ],
+      "fields": [
+        "assesses",
+        "reviewedBy",
+        "periodStart",
+        "periodEnd",
+        "reviewDate",
+        "summary",
+        "strengths",
+        "developmentActions"
+      ],
+      "actions": [
+        "PerformanceReview.read"
+      ],
+      "links": [
+        "new-review"
+      ]
+    },
+    "new-review": {
+      "realizes": "specs/design/page-set.md#new-review",
+      "title": "Record performance discussion",
+      "description": "Enter a completed discussion: who was assessed, who reviewed, the period, the date and the narrative.",
+      "route": "/reviews/new",
+      "kind": "form",
+      "entity": "PerformanceReview",
+      "useCase": "record-performance-discussion",
+      "roles": [
+        "peopleManager"
+      ],
+      "fields": [
+        "assesses",
+        "reviewedBy",
+        "periodStart",
+        "periodEnd",
+        "reviewDate",
+        "summary",
+        "strengths",
+        "developmentActions"
+      ],
+      "actions": [
+        "Employee.read",
+        "PerformanceReview.read",
+        "PerformanceReview.create"
+      ],
+      "links": [
+        "reviews"
+      ]
+    }
+  }
+}

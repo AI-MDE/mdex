@@ -81,6 +81,13 @@
             },
             "description": "The list's columns, in order (attributes)."
           },
+          "filters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/name"
+            },
+            "description": "The fields its Filter panel filters by, in order (attributes: enums, statuses, references); [] for no Filter panel. By default its list columns that are enums, statuses or references, up to three."
+          },
           "hidden": {
             "type": "array",
             "items": {
@@ -117,6 +124,33 @@
             "$ref": "#/$defs/page"
           }
         ]
+      }
+    },
+    "layouts": {
+      "type": "object",
+      "description": "A page as its designer saved it for everyone, by page id: its layout tree and the panels it changed (written by the designer, in development: PUT /meta/ui/layouts/<page>). It wins over the page the conventions give while it is here; removing it goes back to them. The tree and the panels are @ai-mde/pages' (docs/layout.md), checked by its designer before saving.",
+      "propertyNames": {
+        "$ref": "#/$defs/pageId"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "layout"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "layout": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "description": "The layout tree: a cell with a panel, or a group of cells."
+          },
+          "panels": {
+            "type": "object",
+            "description": "The panels the designer added or changed, by name."
+          }
+        }
       }
     }
   },

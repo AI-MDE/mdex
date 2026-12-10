@@ -35,7 +35,7 @@ const styleOf = (style = {}) => ({
 export function RuntimeApp({ origin = '', headers: given, pages: own = {} }) {
     // With no logins (AUTH_MODE=none) the caller names its role: ?role=<role> in the address, sent as x-role.
     const headers = useMemo(() => given ?? (new URLSearchParams(location.search).get('role') ? { 'x-role': new URLSearchParams(location.search).get('role') } : {}), [given]);
-    const [state, setState] = useState({ model: null, ui: {}, catalog: null, roles: [], error: '' });
+    const [state, setState] = useState({ model: null, ui: {}, catalog: null, roles: [], design: false, superUserRole: null, error: '' });
     const [id, setId] = useState(() => new URLSearchParams(location.search).get('page'));
     // Each arrival by a link, the menu, or back and forward: the page is drawn again from the address (its record).
     const [visit, setVisit] = useState(0);
@@ -44,9 +44,13 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {} }) {
     useEffect(() => {
         let gone = false;
         // The UI definition (GET /meta/ui, runtime schema ui.schema.json) and its page catalog (GET /meta/ui/catalog).
-        Promise.all([json(`${origin}/model`, headers), json(`${origin}/meta/ui`, headers).catch(() => ({})), json(`${origin}/meta/ui/catalog`, headers).catch(() => ({})), json(`${origin}/auth/me`, headers).catch(() => null)])
-            .then(([runtime, ui, catalog, me]) => !gone && setState({
+        Promise.all([json(`${origin}/model`, headers), json(`${origin}/meta/ui`, headers).catch(() => ({})), json(`${origin}/meta/ui/catalog`, headers).catch(() => ({})), json(`${origin}/auth/me`, headers).catch(() => null), json(`${origin}/meta`, headers).catch(() => ({}))])
+            .then(([runtime, ui, catalog, me, meta]) => !gone && setState({
                 model: RuntimeModel.from(runtime), ui,
+                // Whether this application lets its pages be designed and saved for everyone (anyone signed in).
+                design: !!meta.design,
+                // The role that passes every authorization check (AUTH_SUPER_USER_ROLE), when there is one.
+                superUserRole: meta.superUserRole ?? null,
                 // The page catalog (the yellow pages): every page and what it does; a link is resolved through it.
                 catalog: new PageCatalog(catalog.pages ?? []),
                 roles: me?.roles?.length ? me.roles : headers['x-role'] ? [headers['x-role']] : [], error: '',
@@ -56,6 +60,10 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {} }) {
     }, [origin]); // eslint-disable-line
 
     const { model, roles, ui, catalog } = state;
+    // A super-user passes every check: the pages show them everything, as for no roles at all (`acting`: the roles the
+    // pages decide by). Their own navigation in ui.json, if any, still applies.
+    const superUser = !!state.superUserRole && roles.some(r => String(r).toLowerCase() === state.superUserRole.toLowerCase());
+    const acting = useMemo(() => (superUser ? [] : roles), [superUser, roles]);
     // Back and forward: the page the address names.
     useEffect(() => {
         // Within a page, back moves between its records (the page itself follows); to another page, the page is drawn again.
@@ -68,18 +76,37 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {} }) {
     }, []);
     // The UI definition's dashboards (its pages of kind dashboard, with those a capability design kept merged in).
     const dashboards = useMemo(() => (model ? new DashboardPages(model, ui.pages ?? {}).pages() : {}), [model, ui]);
-    const pages = useMemo(() => (model ? { ...dashboards, ...new ProfilePages(model, ui.profiles).pages(), ...own } : {}), [model, dashboards, ui, own]);
+    // The pages, each as its designer saved it for everyone when it has been (ui.json's layouts): its layout and panels.
+    const base = useMemo(() => (model ? { ...dashboards, ...new ProfilePages(model, ui.profiles).pages(), ...own } : {}), [model, dashboards, ui.profiles, own]);
+    const withSaved = (page, saved) => (saved ? { ...page, layout: saved.layout, panels: { ...page.panels, ...(saved.panels ?? {}) } } : page);
+    const pages = useMemo(() => Object.fromEntries(Object.entries(base).map(([id, page]) => [id, withSaved(page, ui.layouts?.[id])])), [base, ui.layouts]);
+    // The designer's store for a page: its layout saved for everyone in ui.json (PUT /meta/ui/layouts/<page>), or removed.
+    const storeFor = pageId => {
+        const change = async (method, body) => {
+            const r = await fetch(`${origin}/meta/ui/layouts/${pageId}`, { method, credentials: 'include',
+                headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) });
+            const answer = await r.json().catch(() => ({}));
+            if (!r.ok) return { problems: answer.problems ?? [answer.message ?? `${r.status}`] };
+            setState(s => {
+                const layouts = { ...(s.ui.layouts ?? {}) };
+                if (answer.layout) layouts[pageId] = answer.layout; else delete layouts[pageId];
+                return { ...s, ui: { ...s.ui, layouts } };
+            });
+            return { page: withSaved(base[pageId], answer.layout) };   // the page as it now is, for the designer
+        };
+        return { save: (layout, panels) => change('PUT', { layout, panels }), reset: () => change('DELETE') };
+    };
 
     // Whether the person may see a page: a dashboard is for its roles; a profile for those who may read its list.
     const allowed = useMemo(() => {
         const ops = model ? Object.values(model.entities).flatMap(e => e.operations) : [];
         return p => {
-            if (!roles.length) return true;
-            if (p.pattern === 'dashboard') return !p.roles?.length || p.roles.some(r => roles.includes(r));
+            if (!acting.length) return true;
+            if (p.pattern === 'dashboard') return !p.roles?.length || p.roles.some(r => acting.includes(r));
             const op = ops.find(o => o.id === Object.values(p.panels)[0]?.operations?.[0]);
-            return !op || op.roles.includes('*') || op.roles.some(r => roles.includes(r));
+            return !op || op.roles.includes('*') || op.roles.some(r => acting.includes(r));
         };
-    }, [model, roles]);
+    }, [model, acting]);
     // The menu: the role's navigation in ui.json (its landing first, then its menu), else its dashboards, then its profiles.
     const menu = useMemo(() => {
         const nav = roles.map(r => ui.navigation?.[r]).find(Boolean);
@@ -94,7 +121,7 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {} }) {
     if (!model) return <p className="busy">Loading…</p>;
     // No one signed in and no role named: the model's roles to act as (development, AUTH_MODE=none).
     if (!roles.length) {
-        const all = [...new Set(Object.values(model.entities).flatMap(e => e.operations.flatMap(o => o.roles)))].filter(r => r !== '*').sort();
+        const all = [...new Set([...Object.values(model.entities).flatMap(e => e.operations.flatMap(o => o.roles)), ...(state.superUserRole ? [state.superUserRole] : [])])].filter(r => r !== '*').sort();
         return (
             <div className="runtime-roles">
                 <h1>Act as</h1>
@@ -119,8 +146,8 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {} }) {
     };
     // A link names an entity and a function, never a page: the catalog says which page performs it for these roles.
     const navigation = {
-        href: link => { const r = catalog?.resolve(link, roles); return r && pages[r.page] ? addressOf(r.page, r.query) : null; },
-        open: link => { const r = catalog?.resolve(link, roles); if (!r || !pages[r.page]) return false; go(r.page, r.query); return true; },
+        href: link => { const r = catalog?.resolve(link, acting); return r && pages[r.page] ? addressOf(r.page, r.query) : null; },
+        open: link => { const r = catalog?.resolve(link, acting); if (!r || !pages[r.page]) return false; go(r.page, r.query); return true; },
     };
     return (
         <div className="runtime-app" style={styleOf(ui.style)}>
@@ -128,7 +155,8 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {} }) {
                 {menu.map(([pid, p]) => <button key={pid} className={pid === shown ? 'chosen' : 'quiet'} aria-current={pid === shown ? 'page' : undefined} onClick={() => go(pid)}>{p.title}</button>)}
             </nav>
             <Navigation.Provider value={navigation}>
-                {shown ? <Page key={`${shown}:${visit}`} page={pages[shown]} model={model} source={source} roles={roles} /> : <p>There is no page for your roles.</p>}
+                {shown ? <Page key={`${shown}:${visit}`} page={pages[shown]} model={model} source={source} roles={acting}
+                    canDesign={state.design} store={state.design ? storeFor(shown) : undefined} saved={!!ui.layouts?.[shown]} /> : <p>There is no page for your roles.</p>}
             </Navigation.Provider>
         </div>
     );

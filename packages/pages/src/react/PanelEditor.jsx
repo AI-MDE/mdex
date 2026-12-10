@@ -2,7 +2,11 @@
 // lists and which of its records (where, each), its fields and which may be edited, what it chooses, and the operations
 // that save its changes. Every choice is offered from the model and the page data, so a panel is made by choosing, not
 // typing; the page's check runs on every change and the panel is drawn live beside it while it has no problems.
-import { PANEL_TYPES } from '../check.js';
+import { Extensions } from '../extensions.js';
+import { controlFor } from '../controls.js';
+import { FILTER_OPS } from '../orchestrator.js';
+
+const OP_LABEL = { equals: 'is', contains: 'contains', from: 'from', to: 'to', in: 'is one of' };
 
 const camel = s => s.toLowerCase().replace(/[^a-z0-9]+(.)/g, (_, c) => c.toUpperCase());
 // the data field a property is likely kept in: the same name, or one that ends with its last word
@@ -40,14 +44,24 @@ export function PanelEditor({ name, spec, page, model, shape, panels = {}, may, 
 
             <Section title="What it is">
                 <label>Title <input aria-label="Title" value={spec.title ?? ''} onChange={e => set({ title: e.target.value || undefined })} /></label>
-                <label>Shows <select aria-label="Shows" value={spec.type} onChange={e => set({ type: e.target.value, ...(e.target.value === 'Detail' ? { chooses: undefined, search: undefined } : {}) }, `Shows: ${e.target.value}`)}>
-                    {PANEL_TYPES.map(t => <option key={t} value={t}>{t === 'List' ? 'List (many records)' : 'Detail (one record)'}</option>)}
+                <label>Shows <select aria-label="Shows" value={spec.type} onChange={e => set({ type: e.target.value, ...(e.target.value === 'Detail' ? { chooses: undefined, search: undefined } : {}), ...(e.target.value === 'Filter' ? { filters: spec.filters ?? [], select: undefined, chooses: undefined, search: undefined } : { filters: undefined, applies: undefined }) }, `Shows: ${e.target.value}`)}>
+                    {Extensions.shared.panelTypes().map(t => <option key={t} value={t}>{Extensions.shared.panel(t).title ?? t}</option>)}
                 </select></label>
-                <label>Entity <select aria-label="Entity" value={spec.entity} onChange={e => set({ entity: e.target.value, select: [], update: undefined, add: undefined, remove: undefined, operations: undefined }, `Entity: ${e.target.value}`)}>
+                <label>Entity <select aria-label="Entity" value={spec.entity} onChange={e => set({ entity: e.target.value, select: [], update: undefined, add: undefined, remove: undefined, operations: undefined,
+                    // its records, where the page data has them under its name; a registered type's options start again
+                    ...(shape[e.target.value] ? { from: e.target.value, each: undefined, where: undefined } : {}),
+                    ...Object.fromEntries((Extensions.shared.panel(spec.type)?.options ?? []).map(o => [o.name, undefined])) }, `Entity: ${e.target.value}`)}>
                     {Object.keys(model.entities).map(k => <option key={k} value={k}>{model.entities[k].name ?? k}</option>)}
                 </select></label>
             </Section>
 
+            {spec.type === 'Filter' && <FilterOptions spec={spec} set={set} entity={entity} panels={panels} name={name} />}
+
+            {(Extensions.shared.panel(spec.type)?.options ?? []).length > 0 && entity && (
+                <TypeOptions type={Extensions.shared.panel(spec.type)} spec={spec} set={set} entity={entity} fields={fields} />
+            )}
+
+            {spec.type !== 'Filter' && <>
             <Section title="Its data">
                 <label>From <select aria-label="From" value={spec.from} onChange={e => set({ from: e.target.value, each: undefined, where: undefined, select: [] }, `From ${e.target.value}`)}>
                     {Object.keys(shape).map(k => <option key={k} value={k}>{k}</option>)}
@@ -108,6 +122,15 @@ export function PanelEditor({ name, spec, page, model, shape, panels = {}, may, 
                 })()}
             </Section>
 
+            {spec.type !== 'List' && spec.type !== 'Detail' && spec.type !== 'Measures' && Extensions.shared.drawsRows(spec.type) && (
+                <Section title="Choosing">
+                    <label>A click chooses <select aria-label="Chooses" value={spec.chooses ?? ''} onChange={e => set({ chooses: e.target.value || undefined })}>
+                        <option value="">nothing</option>
+                        {Object.keys(page.context ?? {}).map(c => <option key={c} value={c}>the {c}</option>)}
+                    </select></label>
+                </Section>
+            )}
+
             {spec.type === 'List' && (
                 <Section title="Choosing and searching">
                     <label>A click chooses <select aria-label="Chooses" value={spec.chooses ?? ''} onChange={e => set({ chooses: e.target.value || undefined })}>
@@ -137,10 +160,82 @@ export function PanelEditor({ name, spec, page, model, shape, panels = {}, may, 
                 ))}
             </Section>
 
+            </>}
+
             <section className="problems" aria-label="Problems">
                 <h4>{problems.length ? `${problems.length} problem${problems.length === 1 ? '' : 's'}: the page shows it as it was until fixed` : 'No problems'}</h4>
                 {problems.length > 0 && <ul>{problems.map(x => <li key={x}>{x.replace(`${name}: `, '')}</li>)}</ul>}
             </section>
         </aside>
+    );
+}
+
+// A Filter panel's own choices: its criteria (a property of its entity and how it tests it), and the panels it narrows
+// (none ticked: every List and Measures panel of its entity).
+function FilterOptions({ spec, set, entity, panels, name }) {
+    const filters = spec.filters ?? [];
+    const setFilter = (i, patch) => set({ filters: filters.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+    const props = entity?.properties ?? [];
+    const others = Object.entries(panels).filter(([n, x]) => n !== name && ['List', 'Measures'].includes(x.type));
+    const applies = spec.applies ?? [];
+    return (
+        <>
+            <Section title="Its filters">
+                <table className="fields-table">
+                    <thead><tr><th>Field</th><th>Test</th><th /></tr></thead>
+                    <tbody>{filters.map((x, i) => (
+                        <tr key={i}>
+                            <td><select aria-label={`Filter ${i + 1} field`} value={x.field} onChange={e => { const p = props.find(q => (q.field ?? q.name) === e.target.value); setFilter(i, { field: e.target.value, property: p?.name, title: p?.title }); }}>
+                                {props.map(p => <option key={p.field ?? p.name} value={p.field ?? p.name}>{p.title ?? p.name}</option>)}
+                            </select></td>
+                            <td><select aria-label={`Filter ${i + 1} test`} value={x.op ?? 'equals'} onChange={e => setFilter(i, { op: e.target.value })}>
+                                {FILTER_OPS.map(o => <option key={o} value={o}>{OP_LABEL[o]}</option>)}
+                            </select></td>
+                            <td><button className="quiet" aria-label={`Remove filter ${i + 1}`} onClick={() => set({ filters: filters.filter((_, j) => j !== i) }, 'Filter removed')}>✕</button></td>
+                        </tr>
+                    ))}</tbody>
+                </table>
+                {props.length > 0 && (
+                    <select aria-label="Add a filter" value="" onChange={e => { const p = props.find(q => (q.field ?? q.name) === e.target.value); set({ filters: [...filters, { field: e.target.value, property: p?.name, title: p?.title, op: 'equals' }] }, `Filter by ${p?.title ?? e.target.value}`); }}>
+                        <option value="">+ Filter…</option>
+                        {props.map(p => <option key={p.field ?? p.name} value={p.field ?? p.name}>{p.title ?? p.name}</option>)}
+                    </select>
+                )}
+            </Section>
+            <Section title="It narrows">
+                {others.length ? others.map(([n, x]) => (
+                    <label key={n}><input type="checkbox" checked={applies.includes(n)}
+                        onChange={e => set({ applies: e.target.checked ? [...applies, n] : applies.filter(a => a !== n).length ? applies.filter(a => a !== n) : undefined })} /> {x.title ?? n}</label>
+                )) : <span className="hint">no list on the page</span>}
+                {!applies.length && <span className="hint">none ticked: every list of {spec.entity}</span>}
+            </Section>
+        </>
+    );
+}
+
+// A registered type's own options (extensions.js), as it declares them: a field is picked from the entity's properties
+// (those of a kind it accepts) and added to the panel's fields when it isn't one of them yet.
+function TypeOptions({ type, spec, set, entity, fields }) {
+    return (
+        <Section title={`As a ${type.title?.replace(/\s*\(.*$/, '') ?? type.type}`}>
+            {type.options.map(o => {
+                if (o.kind !== 'field') return null;
+                const fits = entity.properties.filter(p => !o.accepts || o.accepts.includes(controlFor(p, entity).control));
+                const pick = property => {
+                    if (!property) return set({ [o.name]: undefined }, `${o.title ?? o.name}: none`);
+                    const prop = entity.properties.find(p => p.name === property), field = prop.field ?? prop.name;
+                    const select = spec.select ?? [];
+                    const has = o.select === false || select.some(s => s.field === field);
+                    set({ [o.name]: field, ...(has ? {} : { select: [...select, { field: fields.includes(field) ? field : guessField(property, fields), property, title: prop.title }] }) }, `${o.title ?? o.name}: ${prop.title ?? property}`);
+                };
+                const current = entity.properties.find(p => (p.field ?? p.name) === spec[o.name])?.name ?? '';
+                return (
+                    <label key={o.name} title={o.hint}>{o.title ?? o.name}{o.required ? ' *' : ''} <select aria-label={o.title ?? o.name} value={current} onChange={e => pick(e.target.value)}>
+                        <option value="">{o.required ? 'Choose…' : '— none —'}</option>
+                        {fits.map(p => <option key={p.name} value={p.name}>{p.title ?? p.name}</option>)}
+                    </select></label>
+                );
+            })}
+        </Section>
     );
 }

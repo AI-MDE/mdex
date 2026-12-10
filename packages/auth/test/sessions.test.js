@@ -55,3 +55,11 @@ test("settings: the mode defaults from the mapping, local needs a secret, the by
   assert.throws(() => AuthSettings.fromEnvironment({ AUTH_MODE: "oauth" }), /AUTH_MODE/);
   assert.equal(AuthSettings.fromEnvironment({ AUTH_MODE: "none" }, { usersMapped: true }).mode, AuthMode.None, "AUTH_MODE wins");
 });
+
+test("AUTH_SUPER_USER_ROLE: the role that passes every authorization check; with no logins, development only", () => {
+  assert.equal(AuthSettings.fromEnvironment({}).superUserRole, undefined, "none unless set");
+  assert.equal(AuthSettings.fromEnvironment({ AUTH_MODE: "local", AUTH_SECRET: SECRET, AUTH_SUPER_USER_ROLE: " superUser ", NODE_ENV: "production" }).superUserRole, "superUser", "with logins, in production too");
+  assert.equal(AuthSettings.fromEnvironment({ AUTH_SUPER_USER_ROLE: "superUser", NODE_ENV: "development" }).superUserRole, "superUser");
+  assert.throws(() => AuthSettings.fromEnvironment({ AUTH_SUPER_USER_ROLE: "superUser", NODE_ENV: "production" }), /AUTH_MODE=none needs NODE_ENV=development/, "with no logins anyone could name it");
+  assert.throws(() => AuthSettings.fromEnvironment({ AUTH_SUPER_USER_ROLE: "superUser" }), /AUTH_MODE=none needs NODE_ENV=development/, "no NODE_ENV is not development");
+});

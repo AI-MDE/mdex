@@ -1,12 +1,12 @@
 // The orchestrator in React: one per page. The address holds the context (?employee=e2); a choice adds to the
 // browser's history, back and forward go to it without a read. Panels get view() and call choose() and run().
 import { useEffect, useMemo, useReducer, useState } from 'react';
-import { createPage } from '../orchestrator.js';
+import { createPage, contextNames } from '../orchestrator.js';
 
 /** The address with the page's context set, the rest of it kept (an open tab: ?tab.<cell>=...). */
 function merged(page, address) {
     const q = new URLSearchParams(location.search), mine = new URLSearchParams(address.replace(/^\?/, ''));
-    for (const n of Object.keys(page.context ?? {})) { q.delete(n); if (mine.get(n) != null) q.set(n, mine.get(n)); }
+    for (const n of contextNames(page)) { q.delete(n); if (mine.get(n) != null) q.set(n, mine.get(n)); }
     return '?' + q.toString();
 }
 
@@ -43,6 +43,9 @@ export function usePage(page, model, source, roles = []) {
             setState(s => ({ ...s, message: '' }));
             redraw();
         },
+        // A filter's value, or every filter of a Filter panel cleared: in the address, without a step in the history per key.
+        filter(name, value) { history.replaceState(null, '', merged(page, orchestrator.filter(name, value))); redraw(); },
+        clearFilters(panelName) { history.replaceState(null, '', merged(page, orchestrator.clearFilters(panelName))); redraw(); },
         edit: (name, key, field, v) => change(() => orchestrator.edit(name, key, field, v)),
         add(name, values) {
             const key = change(() => orchestrator.add(name, values));
@@ -53,6 +56,10 @@ export function usePage(page, model, source, roles = []) {
         restore: (name, key) => change(() => orchestrator.restore(name, key)),
         get dirty() { return orchestrator.dirty; },
         pending: () => orchestrator.pending(),
+        // For the Workbench, through the embedded application's bridge: the draft as kept, the context, how many reads.
+        drafted: () => orchestrator.drafted(),
+        context: () => orchestrator.context,
+        reads: () => orchestrator.reads,
         discard() { orchestrator.discard(); history.replaceState(null, '', merged(page, orchestrator.address())); setState(s => ({ ...s, message: 'Changes discarded', failed: false })); redraw(); },
         async save() {
             const n = orchestrator.pending().length;

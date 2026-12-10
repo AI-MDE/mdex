@@ -18,5 +18,6 @@ export type { Principal, Expect, Handler, OperationAction, TransactionData, Tran
 export { Feature } from "../features/Feature.ts";
 export { FeatureRegistry } from "../features/FeatureRegistry.ts";
 export { GrantAuthorizer, SELF } from "./GrantAuthorizer.ts";
+export { SuperUserAuthorizer } from "./SuperUserAuthorizer.ts";
 export type { Authorizer, Decision, Restriction } from "./Authorizer.ts";
 export type { TransactionObserver } from "./TransactionObserver.ts";

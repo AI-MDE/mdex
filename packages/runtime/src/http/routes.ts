@@ -6,6 +6,7 @@
 //   /auth/…                                         login, logout, me, the users (@ai-mde/auth)
 //   GET    /model, /use-cases, /capabilities         the model
 //   GET    /meta, /meta/<part>, /meta/<part>/schema   what the application says of itself: its runtime schemas' definitions (./MetaApi.ts)
+//   PUT|DELETE /meta/ui/layouts/<page>                 the designer: a page's layout saved for everyone, or removed
 //   GET    /api/<Entity>[?attr=value]                records, each with _labels for its references
 //   GET    /api/<Entity>/<id>                        one record, with _labels
 //   POST   /api/<Entity>                             create
@@ -40,6 +41,8 @@ type Ctx = {
   modelObject(): unknown;
   /** GET /meta and its parts: the answer for a path under /meta, or undefined when there is none (MetaApi). */
   meta?(pathname: string): unknown;
+  /** A change under /meta (the designer: PUT or DELETE /meta/ui/layouts/<page>): its status and answer, or undefined when there is none. */
+  metaChange?(pathname: string, method: string, body?: Body): { status: number; body: unknown } | undefined;
   capabilities?: () => unknown;
   /** The business events; none: the design declares none, and there are no /events routes. */
   events?: BusinessEvents;
@@ -189,6 +192,12 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
       await callerOf(req);
       const answer = ctx.meta?.(url.pathname.replace(/\/+$/, ""));
       return answer === undefined ? send(res, 404, { code: "not-found", message: `Nothing at ${url.pathname}: GET /meta lists what there is.` }) : send(res, 200, answer);
+    }
+    // The designer: a page's layout saved for everyone, or removed (anyone signed in may design).
+    if ((req.method === "PUT" || req.method === "DELETE") && segments[0] === "meta") {
+      await callerOf(req);
+      const changed = ctx.metaChange?.(url.pathname.replace(/\/+$/, ""), req.method, req.method === "PUT" ? await readBody(req) : undefined);
+      return changed ? send(res, changed.status, changed.body) : send(res, 404, { code: "not-found", message: `Nothing to change at ${url.pathname}.` });
     }
     if (get && url.pathname === "/capabilities") { await callerOf(req); return send(res, 200, capabilities()); }
     if (get && url.pathname === "/use-cases") { await callerOf(req); return send(res, 200, Object.fromEntries(engine.useCases)); }

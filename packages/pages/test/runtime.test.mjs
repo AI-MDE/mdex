@@ -147,6 +147,243 @@ test('overrides (ui.json profiles): an entity left out, the list\'s columns, hid
     const order = pages.page('Order');
     assert.deepEqual(order.panels['order-list'].select.map(s => s.field), ['number', 'status']);
     assert.ok(!order.panels['order-detail'].select.some(s => s.field === 'placed'));
-    assert.deepEqual(Object.keys(order.panels), ['order-list', 'order-detail', 'order-shipments'], 'only the children named');
+    assert.deepEqual(Object.keys(order.panels), ['order-list', 'order-filter', 'order-detail', 'order-shipments'], 'only the children named; a filter by its status');
     assert.deepEqual(checkPage(order, model), []);
+});
+
+// A page's Under the hood (PageHood.jsx): what Save will send, described without sending it; the requests made; the draft.
+test('the runtime source describes a request without sending it, and keeps the requests it made', async () => {
+    const sent = [];
+    const fetchImpl = async (url, init) => { sent.push(url); return { ok: init.method !== 'PATCH', status: init.method === 'PATCH' ? 409 : 200, json: async () => (init.method === 'GET' ? [] : { message: 'changed by someone else' }) }; };
+    const source = RuntimeSource.forPage(new ProfilePages(model).page('Order'), { fetchImpl });
+    assert.deepEqual(source.describe('OrderLine.create', { action: 'create', from: 'OrderLine', record: { id: 'new-1', _new: true, item: 'Ink' } }), { method: 'POST', path: '/api/OrderLine', body: { item: 'Ink' } });
+    assert.deepEqual(source.describe('Order.update', { action: 'update', from: 'Order', id: 'o1', changes: { number: 'A-2' } }), { method: 'PATCH', path: '/api/Order/o1', body: { number: 'A-2' } });
+    assert.deepEqual(source.describe('Order.delete', { action: 'remove', from: 'Order', id: 'o1' }), { method: 'DELETE', path: '/api/Order/o1' });
+    assert.deepEqual(source.describe('Order.ship', { id: 'o1' }), { method: 'POST', path: '/api/Order/ship', body: { id: 'o1' } });
+    assert.deepEqual(source.describe('Order.read-list'), { method: 'GET', path: '/api/Order' });
+    assert.equal(sent.length, 0, 'describing sends nothing');
+    await assert.rejects(source.operate('Order.read-list', {}), /a read is the page data/);
+    await source.read();
+    await assert.rejects(source.operate('Order.update', { action: 'update', from: 'Order', id: 'o1', changes: { number: 'A-2' } }), /changed by someone else/);
+    assert.deepEqual(source.calls.map(c => `${c.method} ${c.path} ${c.status}`).sort(), [
+        'GET /api/Customer 200', 'GET /api/Order 200', 'GET /api/OrderLine 200', 'GET /api/Shipment 200', 'PATCH /api/Order/o1 409',
+    ]);
+    assert.deepEqual(source.calls.at(-1).body, { number: 'A-2' });
+});
+
+test('the orchestrator gives its draft as kept, a copy: created, changes, removed', async () => {
+    const page = new ProfilePages(model).page('Order');
+    const data = { Order: [{ id: 'o1', number: 'A-1', customer: 'c1', status: 'Open' }], Customer: [{ id: 'c1', name: 'Acme' }], OrderLine: [{ id: 'l1', item: 'Pen', quantity: 2, order: 'o1' }], Shipment: [] };
+    const p = createPage(page, model, { read: async () => data, operate: async () => ({}), roles: ['clerk'] });
+    await p.open('?order=o1');
+    p.edit('order-detail', 'o1', 'number', 'A-2');
+    p.add('order-order-lines', { item: 'Ink' });
+    p.remove('order-order-lines', 'l1');
+    const d = p.drafted();
+    assert.deepEqual(d.changes, [{ from: 'Order', id: 'o1', op: 'Order.update', fields: { number: 'A-2' } }]);
+    assert.equal(d.created.length, 1);
+    assert.deepEqual(d.created[0].links, [{ field: 'order', context: 'order', key: 'o1', of: 'id' }]);
+    assert.deepEqual(d.removed, [{ from: 'OrderLine', id: 'l1', op: 'OrderLine.delete' }]);
+    d.changes.length = 0;
+    assert.equal(p.drafted().changes.length, 1, 'a copy: the page\'s draft is untouched');
+});
+
+// A list the person's roles may not read: its panels are hidden, the rest of the page drawn (an HR administrator on an
+// Employee's profile, whose performance reviews are the people manager's alone).
+test('a list refused for the roles (403) is left out and its panels show nothing; any other failure fails the read', async () => {
+    const page = new ProfilePages(model).page('Order');
+    const rows = { Order: [{ id: 'o1', number: 'A-1', customer: 'c1' }], Customer: [{ id: 'c1', name: 'Acme' }], OrderLine: [] };
+    const answer = status => async url => {
+        const entity = url.split('/').pop();
+        if (entity === 'Shipment') return { ok: false, status, json: async () => ({ code: 'forbidden', message: 'clerk is not allowed to run Shipment.list.' }) };
+        return { ok: true, status: 200, json: async () => rows[entity] };
+    };
+    const source = RuntimeSource.forPage(page, { fetchImpl: answer(403) });
+    const data = await source.read();
+    assert.deepEqual(data._refused, { Shipment: 'clerk is not allowed to run Shipment.list.' });
+    assert.equal(data.Shipment, undefined);
+    const p = createPage(page, model, { read: source.read, operate: source.operate, roles: ['clerk'] });
+    await p.open('?order=o1');
+    assert.equal(p.nothing('order-shipments'), true, 'the refused list\'s panel is hidden');
+    assert.equal(p.nothing('order-detail'), false, 'the rest is drawn');
+    assert.equal(p.view('order-list').rows.length, 1);
+    await assert.rejects(RuntimeSource.forPage(page, { fetchImpl: answer(500) }).read(), /not allowed/);
+});
+
+// The designer's check against the page data: a record leaves out an optional field it has no value for (the runtime
+// sends no null), so a field the model defines is never "missing" from the data (Work items with no process, input…).
+test('the check against the page data: a field the model defines may be absent from every record', () => {
+    const page = new ProfilePages(model).page('Order');
+    const data = { Order: [{ id: 'o1', number: 'A-1', status: 'Open' }], Customer: [], OrderLine: [], Shipment: [] };   // no placed, no customer
+    assert.deepEqual(checkPage(page, model, data), []);
+    page.panels['order-list'].select.push({ field: 'notInTheModel', property: 'number', title: 'X' });
+    assert.deepEqual(checkPage(page, model, data), ["order-list: the page data's Order has no notInTheModel"], 'a field only the data could have is still looked for');
+});
+
+// Filters (mde specs/design/framework/pages-by-convention.md#search-and-filters).
+test('a profile gets a Filter panel over its list for its choice columns; ui.json names others, or none', () => {
+    const order = new ProfilePages(model).page('Order');
+    assert.deepEqual(order.panels['order-filter'].filters.map(f => f.field), ['status', 'customer'], 'its status and its reference, among its columns');
+    assert.deepEqual(order.panels['order-filter'].applies, ['order-list']);
+    assert.deepEqual(order.layout.group.cells[0].group.cells.map(c => c.panel), ['order-filter', 'order-list'], 'above its list');
+    assert.equal(new ProfilePages(model).page('Customer').panels['customer-filter'], undefined, 'nothing to filter by: the search box only');
+    assert.equal(new ProfilePages(model, { Order: { filters: [] } }).page('Order').panels['order-filter'], undefined, 'ui.json: none');
+    assert.deepEqual(new ProfilePages(model, { Order: { filters: ['placed'] } }).page('Order').panels['order-filter'].filters.map(f => f.field), ['placed']);
+    assert.deepEqual(checkPage(order, model), []);
+});
+
+test('filters narrow the panels they apply to, each by its op; empty is no condition; their values are in the address', async () => {
+    const page = new ProfilePages(model, { Order: { filters: ['status', 'customer', 'placed', 'number'] } }).page('Order');
+    const f = page.panels['order-filter'].filters;
+    f[2].op = 'from'; f[3].op = 'contains';
+    const data = { Order: [{ id: 'o1', number: 'A-1', status: 'Open', placed: '2026-01-05', customer: 'c1' }, { id: 'o2', number: 'B-7', status: 'Shipped', placed: '2026-03-01', customer: 'c2' }, { id: 'o3', number: 'A-9', status: 'Open', placed: '2026-04-01', customer: 'c2' }],
+        Customer: [{ id: 'c1', name: 'Acme' }, { id: 'c2', name: 'Bolt' }], OrderLine: [], Shipment: [] };
+    const p = createPage(page, model, { read: async () => data, operate: async () => ({}) });
+    await p.open('?status=Open');
+    const ids = () => p.view('order-list').rows.map(r => r.key);
+    assert.deepEqual(ids(), ['o1', 'o3'], 'from the address');
+    assert.equal(p.address().includes('status=Open'), true);
+    p.filter('placed', '2026-02-01');
+    assert.deepEqual(ids(), ['o3'], 'and placed from');
+    p.filter('status', '');
+    assert.deepEqual(ids(), ['o2', 'o3'], 'emptied: no condition');
+    p.filter('number', 'a-');
+    assert.deepEqual(ids(), ['o3'], 'contains, any case');
+    const v = p.view('order-filter');
+    assert.equal(v.active, 2);
+    assert.deepEqual(v.filters.find(x => x.name === 'customer').options, [{ value: 'c1', label: 'Acme' }, { value: 'c2', label: 'Bolt' }], 'a reference: its records by label');
+    p.clearFilters('order-filter');
+    assert.deepEqual(ids(), ['o1', 'o2', 'o3']);
+    assert.equal(p.nothing('order-filter'), false);
+    assert.equal(p.view('order-detail').record.number, 'A-1', 'the details are not filtered');
+});
+
+test('a Filter panel is checked: its fields, ops, names, and the panels it applies to', () => {
+    const page = new ProfilePages(model).page('Order');
+    page.panels['order-filter'] = { ...page.panels['order-filter'], applies: ['nope'], filters: [{ field: 'shoe', op: 'near' }, { field: 'status' }, { field: 'status' }, { field: 'number', name: 'order' }] };
+    assert.deepEqual(checkPage(page, model).filter(x => x.startsWith('order-filter')), [
+        'order-filter: Order has no shoe', 'order-filter: shoe: no filter op near (one of equals, contains, from, to, in)', 'order-filter: two filters named status',
+        "order-filter: order is the page's context (a choice), not a filter's name", 'order-filter: applies to nope, not a panel of the page',
+    ]);
+});
+
+// pages-extensions.md: the registry of panel types, the extended Filter panel, the model's transitions
+import { Extensions } from '../src/extensions.js';
+import { FilterCriteria } from '../src/orchestrator.js';
+
+test('panel types are registered: the built-ins first, an application\'s checked by the page check, a second registration refused', () => {
+    const reg = new Extensions();
+    assert.deepEqual(reg.panelTypes(), ['List', 'Detail', 'Measures', 'Filter']);
+    reg.add({ panels: [{ type: 'Board', title: 'Board', Component: () => null, check: s => (s.lane ? [] : ['a Board with no lane field']) }] });
+    assert.deepEqual(reg.panelTypes().slice(-1), ['Board']);
+    assert.equal(reg.drawsRows('Board'), true, 'it draws records by default');
+    assert.equal(reg.drawsRows('Filter'), false);
+    assert.throws(() => reg.add({ panels: [{ type: 'Board', Component: () => null }] }), /registered already/);
+    reg.add({ panels: [{ type: 'Board', Component: () => null, replaces: true }] });
+
+    Extensions.shared.add({ panels: [{ type: 'TestBoard', Component: () => null, check: s => (s.lane ? [] : ['a Board with no lane field']), replaces: true }] });
+    const page = new ProfilePages(model).page('Order');
+    page.panels['order-list'] = { ...page.panels['order-list'], type: 'TestBoard' };
+    page.panels['order-detail'] = { ...page.panels['order-detail'], type: 'Nope' };
+    const problems = checkPage(page, model);
+    assert.ok(problems.includes('order-list: a Board with no lane field'), 'its own check');
+    assert.ok(problems.includes('order-detail: no panel type Nope'));
+});
+
+test('a Filter panel\'s quick search, chips and More criteria narrow the panels, registered types too, and are in the address', async () => {
+    Extensions.shared.add({ panels: [{ type: 'TestCards', Component: () => null, replaces: true }] });
+    const page = new ProfilePages(model).page('Order');
+    page.panels['order-cards'] = { ...page.panels['order-list'], type: 'TestCards', chooses: undefined };
+    page.panels['order-filter'] = { type: 'Filter', entity: 'Order', title: 'Filter', search: ['number'], filters: [{ field: 'status', property: 'status', chips: true }], more: true };
+    const data = { Order: [{ id: 'o1', number: 'A-1', status: 'Open', placed: '2026-01-05' }, { id: 'o2', number: 'B-7', status: 'Shipped', placed: '2026-03-01' }, { id: 'o3', number: 'A-9', status: 'Open', placed: '2026-04-01' }],
+        Customer: [], OrderLine: [], Shipment: [] };
+    const p = createPage(page, model, { read: async () => data, operate: async () => ({}) });
+    await p.open('?q=a');
+    const ids = name => p.view(name).rows.map(r => r.key);
+    assert.deepEqual(ids('order-list'), ['o1', 'o3'], 'searched from the address');
+    assert.deepEqual(ids('order-cards'), ['o1', 'o3'], 'a registered type that draws records is narrowed too');
+    p.filter('q', '');
+    p.filter('status', 'Open,Shipped');
+    assert.deepEqual(ids('order-list'), ['o1', 'o2', 'o3'], 'chips: any of those ticked');
+    p.filter('status', 'Shipped');
+    assert.deepEqual(ids('order-list'), ['o2']);
+    p.filter('status', '');
+    p.filter('more', FilterCriteria.format([{ field: 'placed', op: 'from', value: '2026-02-01' }, { field: 'number', op: 'contains', value: 'a' }]));
+    assert.deepEqual(ids('order-list'), ['o3'], 'every More criterion');
+    const v = p.view('order-filter');
+    assert.equal(v.active, 2);
+    assert.equal(v.filters[0].op, 'in', 'chips are "one of"');
+    assert.ok(v.more.fields.some(f => f.field === 'placed'), 'More offers the entity\'s fields');
+    const again = createPage(page, model, { read: async () => data, operate: async () => ({}) });
+    await again.open(p.address());
+    assert.deepEqual(again.view('order-list').rows.map(r => r.key), ['o3'], 'the same from the address');
+    p.clearFilters('order-filter');
+    assert.deepEqual(ids('order-list'), ['o1', 'o2', 'o3'], 'Clear empties the search and More too');
+    assert.equal(p.view('order-detail').record != null, true, 'a Detail is not filtered');
+    assert.deepEqual(FilterCriteria.parse('a~from~x%3By;b~nope~1;c~equals~'), [{ field: 'a', op: 'from', value: 'x;y' }, { field: 'b', op: 'equals', value: '1' }]);
+});
+
+test('the model gives each entity\'s transitions, by the framework\'s operation ids', () => {
+    const m = RuntimeModel.from({ Task: { key: 'id', stateAttribute: 'status', states: { values: ['open', 'done'] },
+        attributes: { id: { type: 'uuid' }, status: { type: 'enum', values: ['open', 'done'] } },
+        operations: { list: { action: 'list' }, complete: { action: 'transition', transition: 'complete' } },
+        transitions: { complete: { from: ['open'], to: 'done', operation: 'complete' } } } });
+    assert.equal(m.entities.Task.stateField, 'status');
+    assert.deepEqual(m.entities.Task.transitions, [{ from: ['open'], to: 'done', operation: 'Task.complete' }]);
+});
+
+test('a registered type\'s declared options are checked: required, among the panel\'s fields, of a kind it accepts', () => {
+    Extensions.shared.add({ panels: [{ type: 'TestTimeline', Component: () => null, replaces: true,
+        options: [{ name: 'start', title: 'Starts', kind: 'field', accepts: ['date'], required: true }, { name: 'group', kind: 'field' }] }] });
+    const page = new ProfilePages(model).page('Order');
+    const problems = spec => { page.panels['order-list'] = { ...page.panels['order-list'], type: 'TestTimeline', ...spec }; return checkPage(page, model).filter(x => x.startsWith('order-list')); };
+    assert.deepEqual(problems({}), ['order-list: its Starts is not set']);
+    assert.deepEqual(problems({ start: 'placed' }), ['order-list: its Starts placed is not among its fields']);
+    const select = [...page.panels['order-list'].select, { field: 'placed', property: 'placed' }];
+    assert.deepEqual(problems({ start: 'placed', select }), []);
+    assert.deepEqual(problems({ start: 'number', select }), ['order-list: its Starts number is not date']);
+    assert.deepEqual(problems({ start: 'placed', select, group: 'nope' }), ['order-list: its group: Order has no nope']);
+});
+
+test('a Chart: its records by a field, how many or a total; colours by the field\'s order; past 8 groups, Other; filters narrow it', async () => {
+    const page = new ProfilePages(model).page('Order');
+    page.panels['order-chart'] = { type: 'Chart', entity: 'Order', from: 'Order', title: 'By status', by: 'status' };
+    page.panels['order-filter'] = { type: 'Filter', entity: 'Order', title: 'Filter', search: ['number'] };
+    const data = { Order: [{ id: 'o1', number: 'A-1', status: 'Shipped' }, { id: 'o2', number: 'B-7', status: 'Open' }, { id: 'o3', number: 'A-9', status: 'Shipped' }], Customer: [], OrderLine: [], Shipment: [] };
+    const p = createPage(page, model, { read: async () => data, operate: async () => ({}) });
+    await p.open('');
+    const v = p.view('order-chart');
+    assert.deepEqual(v.groups.map(g => [g.label, g.value, g.slot]), [['Shipped', 2, 1], ['Open', 1, 0]], 'largest first; Open keeps the first colour (its place among the values)');
+    assert.equal(v.total, 3);
+    assert.equal(v.display, 'bar', 'bars unless the page says pie');
+    assert.equal(p.nothing('order-chart'), false);
+    p.filter('q', 'b');
+    assert.deepEqual(p.view('order-chart').groups.map(g => [g.label, g.value, g.slot]), [['Open', 1, 0]], 'the filter narrows it; Open keeps its colour');
+    assert.deepEqual(checkPage({ ...page, panels: { ...page.panels, 'order-chart': { ...page.panels['order-chart'], by: undefined } } }, model).filter(x => x.startsWith('order-chart')), ['order-chart: its By is not set']);
+
+    const many = { ...data, Order: Array.from({ length: 12 }, (_, i) => ({ id: `o${i}`, number: `N-${i}`, status: 'Open', placed: `2026-01-${String(i + 1).padStart(2, '0')}` })) };
+    page.panels['order-chart'] = { ...page.panels['order-chart'], by: 'number' };
+    const q = createPage(page, model, { read: async () => many, operate: async () => ({}) });
+    await q.open('');
+    const g = q.view('order-chart').groups;
+    assert.equal(g.length, 8);
+    assert.deepEqual([g[7].label, g[7].value, g[7].slot], ['Other (5)', 5, null], 'the rest as one, with no colour of its own');
+});
+
+test('the Help add-on: the model\'s descriptions reach the fields, columns and filters; a page can turn it off', async () => {
+    const m = RuntimeModel.from({ Task: { key: 'id', description: 'Work to do.', attributes: { id: { type: 'uuid' }, title: { type: 'string', description: 'What it is called.' }, due: { type: 'date' } }, operations: { list: { action: 'list' } } } });
+    assert.equal(m.entities.Task.description, 'Work to do.');
+    assert.equal(m.entities.Task.properties.find(p => p.name === 'title').description, 'What it is called.');
+    const page = { title: 'Tasks', context: {}, panels: {
+        list: { type: 'List', entity: 'Task', from: 'Task', select: [{ field: 'title', property: 'title' }, { field: 'due', property: 'due' }] },
+        filter: { type: 'Filter', entity: 'Task', filters: [{ field: 'title', property: 'title', op: 'contains' }], more: true } } };
+    const data = { Task: [{ id: 't1', title: 'A', due: '2026-12-10' }] };
+    const p = createPage(page, m, { read: async () => data, operate: async () => ({}) });
+    await p.open('');
+    assert.deepEqual(p.view('list').fields.map(f => f.help), ['What it is called.', undefined], 'none where the model says nothing');
+    assert.equal(p.view('filter').filters[0].help, 'What it is called.');
+    assert.equal(p.view('filter').more.fields.find(f => f.field === 'title').help, 'What it is called.');
+    const off = createPage({ ...page, addons: { help: false } }, m, { read: async () => data, operate: async () => ({}) });
+    await off.open('');
+    assert.equal(off.view('list').fields[0].help, undefined, 'turned off by the page');
 });

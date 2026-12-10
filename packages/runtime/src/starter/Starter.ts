@@ -60,6 +60,8 @@ export class Starter {
       "MDE_PROBE_URL=http://127.0.0.1:3092/api",
       "# Authentication: none (a role chosen per request, on this machine only) until an entity applies user-account; then local logins.",
       "AUTH_MODE=none",
+      "# A super-user passes every authorization check (business rules still hold): name its role. With AUTH_MODE=none, only with NODE_ENV=development.",
+      "# AUTH_SUPER_USER_ROLE=superUser",
     ];
   }
 

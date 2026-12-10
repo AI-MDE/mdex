@@ -9,12 +9,68 @@
 // roles may run it. A change a panel may not make is refused with the reason.
 import { controlFor } from './controls.js';
 import { Measures } from './measures.js';
+import { Extensions } from './extensions.js';
 
+// Filters (mde specs/design/framework/pages-by-convention.md#search-and-filters): a Filter panel's criteria, each kept in
+// the page's context by its name, narrowing the panels it applies to. Empty: no condition.
+export const FILTER_OPS = ['equals', 'contains', 'from', 'to', 'in'];
+const filtersOf = page => Object.entries(page.panels ?? {}).filter(([, x]) => x.type === 'Filter');
+const filterName = x => x.name ?? x.field;
+
+// A Filter panel's search beyond its fixed filters (pages-extensions.md, search 1): a quick search over the fields it
+// names (`search: [fields]`), and criteria a person adds on any field (`more: true`), each kept in the address under
+// one name: q (or `searchName`), and more (or `moreName`) as field~op~value;field~op~value.
+export class FilterCriteria {
+    static searchName(f) { return f.searchName ?? 'q'; }
+    static moreName(f) { return f.moreName ?? 'more'; }
+    /** The names a Filter panel keeps in the address. */
+    static names(f) {
+        return [...(f.filters ?? []).map(filterName), ...(f.search ? [FilterCriteria.searchName(f)] : []), ...(f.more ? [FilterCriteria.moreName(f)] : [])];
+    }
+    /** The More criteria from their address value: [{ field, op, value }]. */
+    static parse(text) {
+        return String(text ?? '').split(';').filter(Boolean).map(part => {
+            const [field, op, value] = part.split('~').map(decodeURIComponent);
+            return { field, op: FILTER_OPS.includes(op) ? op : 'equals', value: value ?? '' };
+        }).filter(c => c.field && c.value !== '');
+    }
+    /** The More criteria as their address value ('' for none). */
+    static format(list) {
+        return list.filter(c => c.field && c.value !== '').map(c => [c.field, c.op, c.value].map(encodeURIComponent).join('~')).join(';');
+    }
+}
+
+/** Every name the page keeps in its address: its context (what is chosen) and its filters. */
+export function contextNames(page) {
+    return [...new Set([...Object.keys(page.context ?? {}), ...filtersOf(page).flatMap(([, x]) => FilterCriteria.names(x))])];
+}
+/** Whether a Filter panel narrows this panel: those it names, else every panel of its entity that draws records (a
+ *  List, Measures, a registered type such as a board), not a Detail. */
+const appliesTo = (f, name, p) => (f.applies ? f.applies.includes(name)
+    : f.entity === p.entity && p.type !== 'Detail' && p.type !== 'Filter' && Extensions.shared.drawsRows(p.type));
+const num = v => (v !== '' && v != null && !Number.isNaN(Number(v)) ? Number(v) : null);
+/** Whether a record's value meets one criterion. */
+function meets(value, op, wanted) {
+    const values = Array.isArray(value) ? value : [value];
+    const text = v => String(v ?? '');
+    const cmp = (a, b) => { const x = num(a), y = num(b); return x !== null && y !== null ? x - y : text(a).localeCompare(text(b)); };
+    switch (op ?? 'equals') {
+        case 'contains': return values.some(v => text(v).toLowerCase().includes(wanted.toLowerCase()));
+        case 'from': return values.some(v => v != null && v !== '' && cmp(v, wanted) >= 0);
+        case 'to': return values.some(v => v != null && v !== '' && cmp(v, wanted) <= 0);
+        case 'in': { const set = wanted.split(',').map(s => s.trim()).filter(Boolean); return values.some(v => set.includes(text(v))); }
+        default: return values.some(v => text(v) === wanted);
+    }
+}
+
+const CHART_GROUPS = 8;   // a chart's groups: past these, the smallest fold into Other (one hue each, never cycled)
 const roleName = r => String(r).replace(/^\{\{role:(.*)\}\}$/, '$1');
 const blank = () => ({ changes: [], created: [], removed: [] });
 
 export function createPage(page, model, { read, operate, roles = [] }) {
     let data = null, context = {}, reads = 0, draft = blank(), made = 0;
+    // the Help add-on: each field's description from the model, unless the page turns it off
+    const helpOf = prop => (page.addons?.help !== false && prop?.description ? { help: prop.description } : {});
 
     const keyOf = name => page.context[name].key ?? 'id';
     const opOf = id => Object.values(model.entities).flatMap(e => e.operations).find(x => x.id === id);
@@ -52,6 +108,19 @@ export function createPage(page, model, { read, operate, roles = [] }) {
             : live.map(r => String(r[l.value] ?? '')).filter(Boolean);
     };
     const rowsOf = p => (current()[p.from] ?? []).filter(r => Object.entries(p.where ?? {}).every(([f, v]) => String(r[f]) === fill(v)));
+    // a panel's rows as the filters that apply to it leave them (a filter with no value narrows nothing)
+    const narrowed = (name, p, rows) => {
+        const applying = filtersOf(page).filter(([, f]) => appliesTo(f, name, p)).map(([, f]) => f);
+        const criteria = [
+            ...applying.flatMap(f => f.filters ?? []).map(x => ({ ...x, op: x.chips ? 'in' : x.op, wanted: context[filterName(x)] })),   // chips: any of those ticked
+            ...applying.flatMap(f => FilterCriteria.parse(f.more ? context[FilterCriteria.moreName(f)] : '')).map(c => ({ ...c, wanted: c.value })),
+        ].filter(x => x.wanted != null && x.wanted !== '');
+        // a quick search: every word somewhere in the fields it names
+        const searches = applying.filter(f => f.search && context[FilterCriteria.searchName(f)])
+            .map(f => ({ fields: f.search, words: String(context[FilterCriteria.searchName(f)]).toLowerCase().split(/\s+/).filter(Boolean) }));
+        const found = r => searches.every(s => { const text = s.fields.map(x => [].concat(r?.[x] ?? '').join(' ')).join(' ').toLowerCase(); return s.words.every(w => text.includes(w)); });
+        return criteria.length || searches.length ? rows.filter(r => criteria.every(x => meets(r?.[x.field], x.op, String(x.wanted))) && found(r)) : rows;
+    };
 
     // Which change a panel may make: the operation it names for it, and the person's roles. { ok, op, why }
     function right(p, kind) {
@@ -84,14 +153,14 @@ export function createPage(page, model, { read, operate, roles = [] }) {
         /** Open the page at an address (its context: ?employee=e2), reading its data once. */
         async open(address = '') {
             const q = new URLSearchParams(address.replace(/^[^?]*\?/, ''));
-            context = Object.fromEntries(Object.keys(page.context ?? {}).map(n => [n, q.get(n)]));
+            context = Object.fromEntries(contextNames(page).map(n => [n, q.get(n)]));
             await load();
             return this;
         },
         /** The context from an address (the browser's back and forward): nothing read. */
         go(address = '') {
             const q = new URLSearchParams(address.replace(/^[^?]*\?/, ''));
-            for (const n of Object.keys(page.context ?? {})) context[n] = q.get(n);
+            for (const n of contextNames(page)) context[n] = q.get(n);
             settle();
             return this.address();
         },
@@ -105,16 +174,60 @@ export function createPage(page, model, { read, operate, roles = [] }) {
                     const options = prop?.kind === 'relationship' ? lookup(prop.entity) : null;
                     return options?.find(o => typeof o === 'object' && o.value === key)?.label ?? key;
                 };
-                return { name, type: p.type, entity: p.entity, measures: Measures.of(rowsOf(p), p.measures, label) };
+                return { name, type: p.type, entity: p.entity, measures: Measures.of(narrowed(name, p, rowsOf(p)), p.measures, label) };
             }
-            let rows = rowsOf(p), parent = null;
+            // A chart (Chart): the records by a field, each group how many, or the total of a number. Each group keeps its
+            // place in the field's own order (its values, or the linked records'), so its colour follows the group, not
+            // its rank; past CHART_GROUPS, the smallest fold into Other.
+            if (p.type === 'Chart') {
+                const prop = q => e?.properties.find(x => (x.field ?? x.name) === q);
+                const by = prop(p.by), c = by ? controlFor(by, e) : { control: 'text' };
+                const options = c.control === 'link' ? lookup(c.entity) : null;
+                const label = key => options?.find(o => typeof o === 'object' && o.value === key)?.label ?? key;
+                const order = (options ?? c.values ?? []).map(o => (typeof o === 'object' ? o.value : o));
+                const [m] = Measures.of(narrowed(name, p, rowsOf(p)), [{ title: p.title ?? name, aggregate: p.value ? 'sum' : 'count', attribute: p.value, by: p.by }], (_, k) => label(k));
+                const place = k => { const i = order.indexOf(k); return i < 0 ? order.length + 1 : i; };
+                let groups = (m.groups ?? []).map(g => ({ ...g, label: g.key === '' ? '—' : g.label, value: g.value ?? 0 }));
+                if (groups.length > CHART_GROUPS) {
+                    const kept = groups.slice(0, CHART_GROUPS - 1), rest = groups.slice(CHART_GROUPS - 1);
+                    groups = [...kept, { key: '\u0000other', label: `Other (${rest.length})`, value: rest.reduce((n, g) => n + g.value, 0), other: true }];
+                }
+                // a colour slot per group, by its place in the field's order (Other: none, drawn grey)
+                const slots = [...groups].filter(g => !g.other).sort((a, b) => place(a.key) - place(b.key) || String(a.label).localeCompare(String(b.label)));
+                groups = groups.map(g => ({ ...g, slot: g.other ? null : slots.indexOf(g) }));
+                return { name, type: p.type, entity: p.entity, by: by?.title ?? p.by, measure: p.value ? `Total of ${prop(p.value)?.title ?? p.value}` : 'How many',
+                    total: m.value ?? 0, groups, display: p.display === 'pie' ? 'pie' : 'bar' };
+            }
+            // A Filter panel: its criteria, each with its control (from its property), its choices, and its value now.
+            if (p.type === 'Filter') {
+                const filters = (p.filters ?? []).map(x => {
+                    const prop = e?.properties.find(q => q.name === x.property || (q.field ?? q.name) === x.field);
+                    const c = x.op === 'contains' || x.op === 'in' || !prop ? { control: 'text' } : controlFor(prop, e);
+                    const options = c.control === 'link' ? lookup(c.entity) : c.values ?? null;
+                    return { name: filterName(x), field: x.field, label: x.title ?? prop?.title ?? x.field, op: x.chips ? 'in' : x.op ?? 'equals', ...(x.chips ? { chips: true } : {}), ...c, ...(options ? { options } : {}), ...helpOf(prop), value: context[filterName(x)] ?? '' };
+                });
+                // every field a person may add a criterion on (More): its control and choices, as a fixed filter's
+                const fieldOf = prop => {
+                    const c = controlFor(prop, e), options = c.control === 'link' ? lookup(c.entity) : c.values ?? null;
+                    return { field: prop.field ?? prop.name, label: prop.title ?? prop.name, ...c, ...(options ? { options } : {}), ...helpOf(prop) };
+                };
+                const more = p.more ? {
+                    name: FilterCriteria.moreName(p),
+                    fields: (e?.properties ?? []).filter(q => !['object', 'list'].includes(q.type)).map(fieldOf),
+                    criteria: FilterCriteria.parse(context[FilterCriteria.moreName(p)]),
+                } : null;
+                const search = p.search ? { name: FilterCriteria.searchName(p), fields: p.search, value: context[FilterCriteria.searchName(p)] ?? '' } : null;
+                const active = filters.filter(f => f.value !== '').length + (more?.criteria.length ?? 0) + (search?.value ? 1 : 0);
+                return { name, type: p.type, entity: p.entity, filters, search, more, active };
+            }
+            let rows = narrowed(name, p, rowsOf(p)), parent = null;
             if (p.each) { parent = rows[0] ?? null; rows = rows.flatMap(r => r[p.each] ?? []); }
             const t = term.trim().toLowerCase();
             if (t && p.search) rows = rows.filter(r => p.search.map(f => [].concat(r[f] ?? '').join(' ')).join(' ').toLowerCase().includes(t));
             const bound = Object.keys(p.where ?? {});
             const fields = (p.select ?? []).map(s => {
                 const prop = e?.properties.find(x => x.name === s.property);
-                const f = { field: s.field, label: s.title ?? s.property, edit: !!s.edit, bound: bound.includes(s.field), ...(prop ? controlFor(prop, e) : { control: 'text' }) };
+                const f = { field: s.field, label: s.title ?? s.property, edit: !!s.edit, bound: bound.includes(s.field), ...(prop ? controlFor(prop, e) : { control: 'text' }), ...helpOf(prop) };
                 const options = f.control === 'link' && lookup(f.entity);
                 return options ? { ...f, options } : f;
             });
@@ -132,11 +245,16 @@ export function createPage(page, model, { read, operate, roles = [] }) {
         nothing(name) {
             const p = page.panels[name];
             if (!p) return true;
-            if (p.type === 'Measures') return false;                      // a measure of none is 0, still something to say
+            if (data?._refused?.[p.from]) return true;                     // a list the person's roles may not read (403)
+            if (p.type === 'Measures' || p.type === 'Filter' || p.type === 'Chart') return false; // a measure of none is 0; a filter always has its fields
             const needs = Object.values(p.where ?? {}).flatMap(v => [...String(v).matchAll(/\{([\w-]+)/g)].map(m => m[1]));
             if (needs.some(n => context[n] == null)) return true;
             return p.type === 'Detail' && !this.view(name).record;
         },
+        /** A filter's value set (empty: no condition): the context changes, nothing is read; the new address. */
+        filter(name, value) { context[name] = value === '' || value == null ? null : String(value); changed(); return this.address(); },
+        /** Every filter of a Filter panel emptied; the new address. */
+        clearFilters(panelName) { for (const n of FilterCriteria.names(panel(panelName))) context[n] = null; changed(); return this.address(); },
         /** A row chosen in a panel that chooses: the context changes, nothing is read; the new address. */
         choose(name, key) { context[name] = key; return this.address(); },
 
@@ -260,6 +378,8 @@ export function createPage(page, model, { read, operate, roles = [] }) {
         usePanels(panels) { page = { ...page, panels }; changed(); settle(); },
         address() { return '?' + new URLSearchParams(Object.entries(context).filter(([, v]) => v != null)).toString(); },
         get context() { return { ...context }; },
+        /** What is not saved yet, as it is kept: { created, changes, removed } (a copy: for the Workbench, through the embedded application's bridge). */
+        drafted: () => structuredClone(draft),
         get reads() { return reads; },
         get roles() { return roles; },
     };

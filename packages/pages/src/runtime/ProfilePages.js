@@ -1,6 +1,7 @@
 // Pages by convention (mde specs/design/framework/pages-by-convention.md): a profile page for each root entity of a
 // model, drawn by the framework with no page written by anyone. A root is an entity that is not a composition child.
-// Its profile: the list of its records (left), the chosen record's details (right), and below them the records that
+// Its profile: the list of its records (left, under a Filter panel when it has something to filter by: its enum, status
+// and reference columns, up to three), the chosen record's details (right), and below them the records that
 // refer to it, one panel each, as tabs when there are several. A composition child is edited in place, added with its
 // parent filled in, and removed; an association's records are listed. What a person may do follows the operations'
 // roles (the orchestrator), so the same page serves every role.
@@ -12,11 +13,14 @@
 import { RuntimeModel } from './RuntimeModel.js';
 
 const LIST_COLUMNS = 5;
+const FILTERS = 3;
+// What a list is filtered by, by convention: a choice of values (an enum, the status) or of records (a reference).
+const filterable = p => p.kind === 'relationship' || !!p.values?.length || p.role === 'status';
 const kebab = s => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase();
 const camel = s => s.charAt(0).toLowerCase() + s.slice(1);
 
 export class ProfilePages {
-    // `overrides`: ui.json's `profiles`, by entity: { omit, columns, hidden, children, tabs } (specs/design/ui.json,
+    // `overrides`: ui.json's `profiles`, by entity: { omit, columns, filters, hidden, children, tabs } (specs/design/ui.json,
     // mde specs/design/framework/pages-by-convention.md). What they leave out follows the conventions.
     constructor(model, overrides = {}) {
         this.model = model;
@@ -67,6 +71,19 @@ export class ProfilePages {
             ...(has(name, 'create') ? { add: opId(name, 'create') } : {}),
         };
 
+        // Its filters (pages-by-convention.md#search-and-filters): the override's fields, in order ([]: none); else its
+        // list's columns that are a choice, up to FILTERS. Each in the address by its field (another name if it is the
+        // page's choice).
+        const filterBy = o.filters
+            ? o.filters.map(f => e.properties.find(p => p.field === f)).filter(Boolean)
+            : listed.filter(filterable).slice(0, FILTERS);
+        lookupFor(filterBy);
+        if (filterBy.length) panels[`${id}-filter`] = {
+            type: 'Filter', entity: name, title: 'Filter',
+            filters: filterBy.map(p => ({ ...(p.field === ctx ? { name: `${p.field}Filter` } : {}), field: p.field, property: p.name, title: p.title, op: 'equals' })),
+            applies: [`${id}-list`],
+        };
+
         // The details: every property but the key; what the runtime sets is shown, never edited.
         const shown = e.properties.filter(p => p.field !== e.key && !hidden.has(p.field));
         lookupFor(shown);
@@ -102,6 +119,11 @@ export class ProfilePages {
             childCells.push({ id: panel, panel });
         }
 
+        // the list, under its Filter panel when it has one (a row of fields: no title bar, its own height)
+        const list = { id: `${id}-list`, panel: `${id}-list` };
+        const left = panels[`${id}-filter`]
+            ? { id: `${id}-browse`, group: { orientation: 'vertical', sizes: ['auto', 'auto'], cells: [{ id: `${id}-filter`, panel: `${id}-filter`, resize: false, controls: { bar: false } }, list] } }
+            : list;
         const detail = { id: `${id}-detail`, panel: `${id}-detail` };
         const below = childCells.length === 1 ? childCells[0]
             : childCells.length > 1 ? { id: `${id}-children`, group: o.tabs === false
@@ -116,7 +138,7 @@ export class ProfilePages {
             context: { [ctx]: { entity: name, from: name, key: e.key } },
             lookups,
             panels,
-            layout: { id: 'root', group: { orientation: 'horizontal', sizes: [40, 60], cells: [{ id: `${id}-list`, panel: `${id}-list` }, right] } },
+            layout: { id: 'root', group: { orientation: 'horizontal', sizes: [40, 60], cells: [left, right] } },
         };
     }
 }

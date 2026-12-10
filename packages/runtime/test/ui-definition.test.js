@@ -82,3 +82,49 @@ test("/meta: the index, the UI definition, its runtime schema, its page catalog;
   assert.ok(meta.answer("/meta/ui/catalog").pages.some((p) => p.id === "shipping-desk"));
   assert.equal(meta.answer("/meta/workflows"), undefined);
 });
+
+// The designer (pages-by-convention.md): anyone signed in may design a page; its layout is saved for everyone in ui.json.
+const layout = { id: "root", group: { orientation: "vertical", sizes: ["auto", "auto"], cells: [{ id: "a", panel: "order-detail" }, { id: "b", panel: "order-list" }] } };
+
+test("a page's layout saved by its designer: written to ui.json, served, and loaded again at the next start", () => {
+  const specs = specsWith(valid);
+  const ui = UiDefinition.load(specs, entities, roles);
+  assert.deepEqual(ui.saveLayout("shipping-desk", { layout, panels: { "order-list": { title: "Orders" } } }, specs, entities, roles), []);
+  const written = JSON.parse(fs.readFileSync(path.join(specs, "design", "ui.json"), "utf8"));
+  assert.deepEqual(written.layouts["shipping-desk"].layout, layout);
+  assert.equal(written.pages.sales.title, "Sales", "the rest of ui.json is kept as written");
+  assert.deepEqual(ui.toJSON().layouts["shipping-desk"].layout, layout);
+  assert.deepEqual(UiDefinition.load(specs, entities, roles).toJSON().layouts["shipping-desk"].layout, layout);
+  assert.deepEqual(ui.saveLayout("shipping-desk", null, specs, entities, roles), []);
+  assert.equal(ui.toJSON().layouts, undefined, "the last layout removed: no layouts left");
+  assert.equal(JSON.parse(fs.readFileSync(path.join(specs, "design", "ui.json"), "utf8")).layouts, undefined);
+});
+
+test("a layout is saved even with no ui.json yet; one for no page, or of the wrong form, is not", () => {
+  const specs = specsWith();
+  const ui = UiDefinition.load(specs, entities, roles);
+  assert.deepEqual(ui.saveLayout("sales-desk", { layout }, specs, entities, roles), ["layouts.sales-desk: no page sales-desk"]);
+  assert.equal(fs.existsSync(path.join(specs, "design", "ui.json")), false, "nothing written when refused");
+  const withPage = specsWith(valid);
+  assert.ok(UiDefinition.load(withPage, entities, roles).saveLayout("sales", { layout: { group: {} } }, withPage, entities, roles).length > 0, "a layout needs its id");
+});
+
+test("/meta/ui/layouts/<page>: PUT saves, DELETE removes, a bad one is 400 with its problems; no designer, nothing", () => {
+  const specs = specsWith(valid);
+  const ui = UiDefinition.load(specs, entities, roles);
+  const sources = { dataModel: () => ({}), useCases: () => ({}), accessControl: () => null, api: () => ({}), workflow: () => ({}) };
+  const meta = new MetaApi({ application: "shop", ui, catalog: () => PageCatalog.build(entities, ui.toJSON()), sources,
+    designer: { save: (id, entry) => ui.saveLayout(id, entry, specs, entities, roles) } });
+  assert.equal(meta.answer("/meta").design, true);
+  const saved = meta.change("/meta/ui/layouts/sales", "PUT", { layout });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.body, { page: "sales", layout: { layout } });
+  assert.deepEqual(meta.answer("/meta/ui").layouts.sales, { layout });
+  assert.equal(meta.change("/meta/ui/layouts/sales", "PUT", {}).status, 400);
+  assert.deepEqual(meta.change("/meta/ui/layouts/nowhere", "PUT", { layout }).body.problems, ["layouts.nowhere: no page nowhere"]);
+  assert.deepEqual(meta.change("/meta/ui/layouts/sales", "DELETE").body, { page: "sales", layout: null });
+  assert.equal(meta.change("/meta/ui/sales", "PUT", { layout }), undefined);
+  const reader = new MetaApi({ application: "shop", ui, catalog: () => PageCatalog.build(entities, ui.toJSON()), sources });
+  assert.equal(reader.answer("/meta").design, false);
+  assert.equal(reader.change("/meta/ui/layouts/sales", "PUT", { layout }), undefined);
+});

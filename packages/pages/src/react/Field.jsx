@@ -20,7 +20,13 @@ export function Field({ f, value }) {
         case 'title': return <strong>{value}</strong>;
         case 'badge': return <mark className={`badge s-${value}`}>{value}</mark>;
         case 'link': return <LinkValue f={f} value={value} />;
-        case 'date': return <time dateTime={value}>{new Date(value + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</time>;
+        // a date (2026-12-09), or a date and time (2026-12-09T20:49:42Z, shown in this browser's time zone)
+        case 'date': {
+            const timed = /T\d/.test(String(value)), d = new Date(timed ? value : value + 'T00:00');
+            if (Number.isNaN(d.getTime())) return <span>{String(value)}</span>;
+            const day = d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+            return <time dateTime={value}>{timed ? `${day}, ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}` : day}</time>;
+        }
         case 'number': return <span className="num">{value}</span>;
         case 'contact': return String(value).includes('@') ? <a href={`mailto:${value}`}>{value}</a> : <a href={`tel:${value}`}>{value}</a>;
         case 'checkbox': return <input type="checkbox" checked={!!value} readOnly />;

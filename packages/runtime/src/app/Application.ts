@@ -32,6 +32,7 @@ import { loadSeed } from "../engine/seed.js";
 import { SYSTEM, SYSTEM_PRINCIPAL } from "../engine/Caller.ts";
 import type { Authorizer } from "../engine/Authorizer.ts";
 import { GrantAuthorizer } from "../engine/GrantAuthorizer.ts";
+import { SuperUserAuthorizer } from "../engine/SuperUserAuthorizer.ts";
 import type { TransactionObserver } from "../engine/TransactionObserver.ts";
 import { FeatureRegistry } from "../features/FeatureRegistry.ts";
 import type { Context } from "../entity/Context.ts";
@@ -220,7 +221,7 @@ export class Application implements TransactionObserver {
     c.provide(Component.Auth, async (c) => {
       const [config, model] = [await c.get<Config>(Component.Config), await c.get<LoadedApplication>(Component.Model)];
       const settings = AuthSettings.fromEnvironment(config.environment, { usersMapped: UserAccountMappings.all(model.entities).length > 0 });
-      return new Auth({ settings, users: await c.get<RuntimeUserStore>(Component.Users), knownRoles: () => [...model.roles.keys()] });
+      return new Auth({ settings, users: await c.get<RuntimeUserStore>(Component.Users), knownRoles: () => [...model.roles.keys(), ...(settings.superUserRole ? [settings.superUserRole] : [])] });
     });
     c.provide(Component.Features, () => new FeatureRegistry());
     c.provide(Component.EntityFactory, () => new DefaultEntityClassFactory());
@@ -256,7 +257,9 @@ export class Application implements TransactionObserver {
       const events = await c.get<BusinessEvents>(Component.Events);
       return new Engine({
         entities: model.entities, useCases: model.useCases, store: await c.get<Store>(Component.Store),
-        features: await c.get<FeatureRegistry>(Component.Features), authorizer: await c.get<Authorizer>(Component.Authorizer),
+        features: await c.get<FeatureRegistry>(Component.Features),
+        // The application's Authorizer, with the super-user (AUTH_SUPER_USER_ROLE) passing every check around it.
+        authorizer: SuperUserAuthorizer.around(await c.get<Authorizer>(Component.Authorizer), auth.settings.superUserRole, (await c.get<Logger>(Component.Log)).for("super-user")),
         log: (await c.get<Logger>(Component.Log)).for("engine"), entityFactory: await c.get<EntityClassFactory>(Component.EntityFactory),
         users: auth.settings.local ? auth.provisioner : undefined, observer: this, events: events.catalog.empty ? undefined : events,
         // Linking a record to a user who already exists gives that user the record's roles: the

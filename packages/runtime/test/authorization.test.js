@@ -63,3 +63,29 @@ test("assertAuthorized throws a 403 with the decision's reason when denied, and 
     return true;
   });
 });
+
+// The super-user (AUTH_SUPER_USER_ROLE, src/engine/SuperUserAuthorizer.ts, mde specs/design/framework/super-user.md).
+import { SuperUserAuthorizer } from "../src/engine/SuperUserAuthorizer.ts";
+
+test("the super-user passes every check around the application's Authorizer; everyone else meets it unchanged", () => {
+  const entity = { name: "Review", authorization: { list: { manager: "Yes" }, update: { manager: "Yes" } } };
+  const own = { mine: () => true };
+  const inner = {
+    authorize: (p, e, op) => ({ allowed: p.roles.includes("manager"), reason: `${p.roles[0]} is not allowed to run ${e.name}.${op}.` }),
+    restrict: () => own.mine,
+  };
+  const lines = [];
+  const log = { info: (m) => lines.push(`info ${m}`), debug: (m) => lines.push(`debug ${m}`) };
+  const a = SuperUserAuthorizer.around(inner, "superUser", log);
+  const su = { id: "ann", name: "Ann", roles: ["SuperUser"] }, clerk = { id: "bob", name: "Bob", roles: ["clerk"] }, manager = { id: "cy", name: "Cy", roles: ["manager"] };
+  assert.equal(a.authorize(su, entity, "update").allowed, true, "any case of the role");
+  assert.match(a.authorize(su, entity, "update").reason, /^Super-user \(SuperUser is not allowed/);
+  assert.equal(a.restrict(su, entity), null, "every record");
+  assert.equal(a.authorize(clerk, entity, "update").allowed, false);
+  assert.equal(a.restrict(clerk, entity), own.mine, "the application's restriction, for everyone else");
+  assert.deepEqual(a.authorize(manager, entity, "list"), inner.authorize(manager, entity, "list"), "a grant that allows: its decision unchanged");
+  a.authorize(su, entity, "list");
+  assert.deepEqual(lines.map((l) => l.split(" ").slice(0, 4).join(" ")), ["info ann passed Review.update:", "info ann passed Review.update:", "debug ann passed Review.list:"], "a change at info, a read at debug");
+  assert.equal(SuperUserAuthorizer.around(inner, undefined), inner, "no role configured: the application's Authorizer itself");
+  assert.equal(SuperUserAuthorizer.around(inner, "  "), inner);
+});

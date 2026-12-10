@@ -28,6 +28,32 @@ Changes to the packages in this repository, newest first. Each package's version
   - Unchanged: who sees which pages, the page, its designer and help.
 - `web/runtime.html` draws RuntimeApp against a runtime the browser tests answer; `test/ui/runtime-menu.test.mjs` (3).
 
+## @ai-mde/runtime 0.22.0, @ai-mde/auth 0.4.0 (2026-12-10)
+
+**PostgreSQL, relational throughout** (mde `specs/architecture/mdx-persistence-stacks.md`):
+
+- **MDX's own data in tables of its own** (`store/PostgresDocuments.ts`), never a generic document table (`mde_documents` is gone):
+  - the users: `mde_users`, `mde_users_roles`, `mde_users_links`, `mde_users_link_roles`. This is `@ai-mde/auth`'s `PgUserStore` (0.4.0), now relational and with no JSON, one schema for MDX and any backend;
+  - the business events: `mde_events`, a row each with its columns and the whole message in `jsonb`; their subscriptions, deliveries and attempts are rows;
+  - the audit history: `mde_history` gains a key; the record as it was is kept whole in `jsonb`.
+- **The application's migrations applied at start:** `app/migrations/*.sql` not yet applied, in name order, each in its own transaction, recorded in `mde_migrations`. A failing one stops the start, naming it.
+- **The seed on PostgreSQL:** when every entity's table is empty, `load()` says so and `seed.json` is loaded, as on the JSON store. `Store.load()` may be async.
+- **The test runner** empties MDX's own tables between scenarios instead of dropping the history.
+- **The skeleton** gains its migration (`apps/skeleton/app/migrations/001_notebooks.sql`). Its 8 tests pass on PostgreSQL, logins included (run by `mde prepare`'s smoke step).
+- Tried on a copy of a requirements-only prototype (req2): migrated, seeded, read and changed through the API, the rows in the tables.
+
+**The correlation ID, end to end (server and starter):**
+
+- **The server takes the client's ID:** `X-Correlation-Id` (letters, digits, `.` `_` `:` `-`, up to 128), else a W3C `traceparent`'s trace id. With neither it makes its own. It's returned on every answer (`X-Correlation-Id`, exposed to CORS) and in every refusal's and fault's body (`correlationId`).
+- **It is already in** the log lines and the business events. It's now also in the audit history (`HistoryEvent.correlationId`; `mde_history.correlation_id`, indexed).
+- **The starter's `api.ts`** sends one with every call, and its `ApiError` carries it back.
+- `@ai-mde/pages` is asked to do the same, one ID per user action.
+
+## @ai-mde/runtime 0.21.2 (2026-12-10)
+
+- **An attribute's label is the business name its requirements give** (the attributes table's Name column, Method 0.7.8), when the runtime reads an entity from the requirements with no design yet. None is derived from the identifier: a missing name shows the identifier, and `mde verify` reports it.
+- **A page's `icon` in `ui.json`** (for @ai-mde/pages 0.18.1's menu): optional on `profiles.<Entity>`, a dashboard and a page, 1 to 8 characters, written by whoever designs the UI and never chosen by the runtime (`$defs.icon` in `schemas/ui.schema.json`, `icon?` in `UiDefinition.ts`). The JSON Schema validator honours `maxLength`, counted in characters.
+
 ## @ai-mde/pages 0.17.3 (2026-12-10)
 
 - **Help: one "?" per panel, on its title bar** (asked by Ralph: a "?" beside everything was too much). No "?" beside

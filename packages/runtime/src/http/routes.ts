@@ -25,7 +25,7 @@ import type { Engine } from "../engine/Engine.ts";
 import type { Caller } from "../engine/Caller.ts";
 import { RuntimeError } from "../engine/errors.ts";
 import { RuntimeAuth } from "../auth/RuntimeAuth.ts";
-import { withCorrelationId, logLine } from "../services/logging.js";
+import { withCorrelationId, correlationIdFrom, currentCorrelationId, logLine } from "../services/logging.js";
 import { EventRoutes } from "./EventRoutes.ts";
 import { ProbeRoutes } from "./ProbeRoutes.ts";
 import { MyWork } from "../work/MyWork.ts";
@@ -223,21 +223,24 @@ export function createRoutes(ctx: Ctx, designRoutes?: Handler) {
     catch (error) {
       if (error instanceof RuntimeError) {
         logLine("http", `refused ${error.status} ${error.code}${error.rule ? ` rule=${error.rule}` : ""}: ${error.message}`, "warn");
-        return send(res, error.status, { code: error.code, message: error.message, ...(error.rule ? { rule: error.rule } : {}), error: error.message, violations: error.violations });
+        return send(res, error.status, { code: error.code, message: error.message, ...(error.rule ? { rule: error.rule } : {}), error: error.message, violations: error.violations, correlationId: currentCorrelationId() });
       }
       logLine("http", `${req.method} ${req.url}: ${(error as Error)?.stack || error}`, "error");
-      return send(res, 500, { code: "unexpected", message: "The runtime could not complete this request; the details are in the runtime log.", error: "The runtime could not complete this request; the details are in the runtime log.", violations: [] });
+      return send(res, 500, { code: "unexpected", message: "The runtime could not complete this request; the details are in the runtime log.", error: "The runtime could not complete this request; the details are in the runtime log.", violations: [], correlationId: currentCorrelationId() });
     }
   }
 
   return async function loggedRequest(req: IncomingMessage, res: ServerResponse) {
+    // The client's correlation ID when it sent one (X-Correlation-Id, or traceparent), else the server's own; returned
+    // on every answer, and in every refusal's body, so the page, the log, the events and the history share it.
     return withCorrelationId(async () => {
+      res.setHeader("X-Correlation-Id", currentCorrelationId()!);
       const start = process.hrtime.bigint();
       const requestPath = (req.url || "").split("?")[0];
       const role = String(req.headers["x-role"] || "").trim();
       logLine("http", `→ ${req.method} ${requestPath}${role ? ` role=${role}` : ""}`);
       res.on("finish", () => logLine("http", `← ${req.method} ${requestPath} ${res.statusCode} ${(Number(process.hrtime.bigint() - start) / 1e6).toFixed(1)}ms`));
       return handleRequest(req, res);
-    }, ctx.runtimeLogFile || ctx.accessLogFile, ctx.runtimeLogLevel);
+    }, ctx.runtimeLogFile || ctx.accessLogFile, ctx.runtimeLogLevel, correlationIdFrom(req.headers));
   };
 }

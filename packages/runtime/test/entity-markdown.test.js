@@ -161,3 +161,12 @@ test("a record with no naming attribute is labelled by its first two plain value
   const note = await engine.create("Note", { title: "Follow up", deal: deal.id });
   assert.deepEqual(await engine.labels("Note", note), { deal: "Sale · 2026-01-15" });
 });
+
+test("an attribute's label is the business name its Name column gives; none is derived", async () => {
+  const text = "---\ntype: entity\ntitle: Person\n---\n\n# Person\n\n## Attributes\n\n| Attribute | Name | Type | Required | Description |\n|---|---|---|---|---|\n| id | Id | UUID | Yes | |\n| fullName | Full name | string | Yes | As people sign |\n| startDate | | date | No | |\n\n**Display label:** fullName\n\n## Operations\n\n- **Create** — add.\n";
+  const person = (await loadEntities(specs({ "person.md": text }))).get("Person");
+  assert.equal(person.attributes.fullName.label, "Full name");
+  assert.equal(person.attributes.fullName.type, "string", "the Name column doesn't shift Type");
+  assert.equal(person.attributes.startDate.type, "date");
+  assert.equal(person.attributes.startDate.label, undefined, "no Name: no label made up");
+});

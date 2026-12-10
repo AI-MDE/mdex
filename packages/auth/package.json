@@ -1,6 +1,6 @@
 {
   "name": "@ai-mde/auth",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Authentication and users for MDE applications: users linked to the business records that are people, login, signed sessions, the principal. Framework-neutral, with adapters for node:http (the MDE runtime) and NestJS.",
   "type": "module",
   "license": "MIT",

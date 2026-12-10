@@ -1,5 +1,5 @@
-// The outbox over the store's own documents (the JSON store's `documents`, PostgreSQL's
-// `mde_documents`), in the store's transactions: an occurrence appended with the change that
+// The outbox over the store's own documents (the JSON store's `documents`; on PostgreSQL its own
+// relational tables, `mde_events` and the rest, PostgresDocuments.ts), in the store's transactions: an occurrence appended with the change that
 // produced it is stored with it, or not at all. The JSON store runs transactions one at a time, so a
 // claim there is one sender's. On PostgreSQL a dedicated outbox (its own tables, a claim in one
 // statement) takes this one's place for several senders at once (docs/business-events.md §5).

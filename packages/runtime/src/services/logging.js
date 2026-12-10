@@ -35,12 +35,25 @@ function write(files, line) {
 }
 
 /**
- * Runs `fn` with a fresh correlation ID (and, for multi-project serving, `logFile`) bound for its
- * entire async lifetime; returns fn's result. `logFile` is optional — omitting it falls back to
- * whatever configureLogFile() last set, so single-project callers don't need to change.
+ * Runs `fn` with a correlation ID (and, for multi-project serving, `logFile`) bound for its entire
+ * async lifetime; returns fn's result. The ID is the caller's when it sent one (`correlationIdFrom`),
+ * else a fresh one. `logFile` is optional — omitting it falls back to whatever configureLogFile()
+ * last set, so single-project callers don't need to change.
  */
-export function withCorrelationId(fn, logFile, logLevel) {
-  return requestContext.run({ correlationId: randomUUID(), logFile, logLevel }, fn);
+export function withCorrelationId(fn, logFile, logLevel, correlationId) {
+  return requestContext.run({ correlationId: correlationId || randomUUID(), logFile, logLevel }, fn);
+}
+
+/**
+ * The correlation ID a client sent, so one user action is followed from the page through every tier:
+ * `X-Correlation-Id` (letters, digits, `.`, `_`, `:`, `-`; up to 128), else a W3C `traceparent`'s trace
+ * id. Anything else is ignored, and the server makes its own.
+ */
+export function correlationIdFrom(headers = {}) {
+  const given = String(headers["x-correlation-id"] ?? "").trim();
+  if (/^[A-Za-z0-9._:-]{1,128}$/.test(given)) return given;
+  const trace = String(headers.traceparent ?? "").trim().match(/^[0-9a-f]{2}-([0-9a-f]{32})-[0-9a-f]{16}-[0-9a-f]{2}$/);
+  return trace && !/^0+$/.test(trace[1]) ? trace[1] : undefined;
 }
 
 export function currentCorrelationId() { return requestContext.getStore()?.correlationId; }

@@ -152,7 +152,7 @@ export class Engine implements EntityHost {
     // A concept a Feature contributes keeps its history whatever the audit settings (work items).
     const mode = e.provider ? "full" : audit?.enabled !== false ? audit?.history : undefined;
     if (!mode || mode === "none") return;
-    await this.store.appendHistory(e.name, id, { action, at: new Date().toISOString(), actor: ctx.principal.id, record });
+    await this.store.appendHistory(e.name, id, { action, at: new Date().toISOString(), actor: ctx.principal.id, record, ...(currentCorrelationId() ? { correlationId: currentCorrelationId() } : {}) });
   }
 
   // ---- the frame ----

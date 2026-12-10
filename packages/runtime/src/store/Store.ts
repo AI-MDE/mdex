@@ -3,7 +3,8 @@
 import { conflict, RuntimeError } from "../contracts/errors.ts";
 
 export type StoredRecord = Record<string, unknown>;
-export type HistoryEvent = { action: string; at: string; actor: string; record: StoredRecord };
+/** One change of a record: what, when, by whom, the record as it was then, and the request's correlation ID. */
+export type HistoryEvent = { action: string; at: string; actor: string; record: StoredRecord; correlationId?: string };
 export type PutOptions = { expect?: { attribute: string; value: unknown } };
 export const staleWrite = () => conflict("This record was changed by someone else since you read it: refresh it and try again.");
 
@@ -21,7 +22,7 @@ export const sameValue = (stored: unknown, wanted: unknown) => String(stored ?? 
 
 export interface Store {
   /** Reads what is kept, at start: whether there was data (when not, the caller loads the seed). */
-  load(): boolean;
+  load(): boolean | Promise<boolean>;
   get(entity: string, id: string): StoredRecord | undefined | Promise<StoredRecord | undefined>;
   all(entity: string): StoredRecord[] | Promise<StoredRecord[]>;
   /**

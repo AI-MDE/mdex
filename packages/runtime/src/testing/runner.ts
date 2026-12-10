@@ -82,7 +82,9 @@ async function scenarioDatabase(environment: Record<string, string | undefined>,
       const cleaner = new pg.Client(connection);
       await cleaner.connect();
       await cleaner.query(`TRUNCATE ${tables.map((t) => `"${t}"`).join(", ")} CASCADE`);
-      await cleaner.query("DROP TABLE IF EXISTS mde_history");
+      // MDX's own tables (the users, the history, the events), emptied too: the store made them once, and keeps them.
+      const own = (await cleaner.query("SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename LIKE 'mde\\_%' AND tablename <> 'mde_migrations'")).rows.map((r) => `"${r.tablename}"`);
+      if (own.length) await cleaner.query(`TRUNCATE ${own.join(", ")} CASCADE`);
       await cleaner.end();
     },
     async drop() { await admin.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`); await admin.end(); },

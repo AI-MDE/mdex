@@ -191,19 +191,30 @@ declare module "@ai-mde/pages/page.css";
 `;
 
 const API_TS = `// The one data-access module: every page reads and writes through it. The runtime is this page's own origin.
+// Each call carries a correlation ID (X-Correlation-Id), so one action is followed from the page through the API,
+// the engine, the store, the history and the events; a refusal's error carries it back.
 export type Model = { entities: Record<string, { name: string; title?: string; plural?: string }> };
+
+/** A refusal or failure, with the request's correlation ID to find it in the log and the monitor. */
+export class ApiError extends Error {
+  readonly correlationId: string | null;
+  constructor(message: string, correlationId: string | null) { super(message); this.correlationId = correlationId; }
+}
+
+const call = (url: string, init: RequestInit = {}) =>
+  fetch(url, { credentials: "include", ...init, headers: { ...(init.headers as Record<string, string>), "X-Correlation-Id": crypto.randomUUID() } });
 
 async function answer<T>(r: Response): Promise<T> {
   const data = r.status === 204 ? {} : await r.json();
-  if (!r.ok) throw new Error((data as { message?: string }).message || "The request failed.");
+  if (!r.ok) throw new ApiError((data as { message?: string }).message || "The request failed.", r.headers.get("X-Correlation-Id"));
   return data as T;
 }
 
-export const model = () => fetch("/model", { credentials: "include" }).then((r) => answer<Model>(r));
-export const list = <T,>(entity: string) => fetch(\`/api/\${entity}\`, { credentials: "include" }).then((r) => answer<T[]>(r));
-export const get = <T,>(entity: string, id: string) => fetch(\`/api/\${entity}/\${encodeURIComponent(id)}\`, { credentials: "include" }).then((r) => answer<T>(r));
+export const model = () => call("/model").then((r) => answer<Model>(r));
+export const list = <T,>(entity: string) => call(\`/api/\${entity}\`).then((r) => answer<T[]>(r));
+export const get = <T,>(entity: string, id: string) => call(\`/api/\${entity}/\${encodeURIComponent(id)}\`).then((r) => answer<T>(r));
 export const run = <T,>(entity: string, operation: string, body: unknown) =>
-  fetch(\`/api/\${entity}/\${operation}\`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then((r) => answer<T>(r));
+  call(\`/api/\${entity}/\${operation}\`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then((r) => answer<T>(r));
 `;
 
 const HEALTH_TEST = `// The running application answers, for this project (mdex-app verify starts it and sets MDE_APP_URL).

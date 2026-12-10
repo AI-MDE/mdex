@@ -4,12 +4,14 @@
 // engine runs alike on either. Storage only, as the JSON store: no rules, references, or
 // authorization.
 //
-// The database is the application's: its migrations create the tables, and its seed loads them. The
-// store neither creates nor seeds an entity's table. It writes only the columns the table has, so a
-// model attribute with no column of its own (one a Feature adds and the migrations do not) is not
-// stored. History, kept only when an entity's audit trail asks for it, goes to `mde_history`, which
-// the store creates the first time it needs it; so do the runtime's own documents (the users), in
-// `mde_documents`.
+// The application's tables are its migrations' (`app/migrations/*.sql`, written by the agent): the
+// store applies the ones not yet applied, in name order, at start (recorded in `mde_migrations`), and
+// never creates an entity's table itself. When every entity's table is empty, `load()` says so and the
+// application loads its seed (`seed.json`), as on the JSON store. The store writes only the columns
+// a table has, so a model attribute with no column of its own is not stored (a warning says which).
+// MDX's own data is relational too, in its own `mde_` tables made here (PostgresDocuments.ts): the
+// users, the business events and their deliveries; the audit history (`mde_history`) a row per change
+// with the record as it was, whole, in `jsonb`. There is no generic document table.
 //
 // A transaction is one database transaction on one connection; a nested one is a savepoint, so its
 // failure undoes only its own changes. Records come out with attribute names and the application's
@@ -20,6 +22,9 @@ import type { Store, StoredRecord, HistoryEvent, PutOptions } from "./Store.ts";
 import { staleWrite, concurrentWrite, sameValue } from "./Store.ts";
 import { conflict } from "../engine/errors.ts";
 import { TARGET_PARTS } from "../work/Target.ts";
+import { PostgresDocuments } from "./PostgresDocuments.ts";
+import fs from "node:fs";
+import path from "node:path";
 
 type Attribute = { type?: string; column?: string; entity?: string };
 type Entity = { name: string; key?: string; attributes?: Record<string, Attribute>; design?: { storage?: { table?: string } } };
@@ -61,11 +66,11 @@ export class PostgresStore implements Store {
   private readonly mappings = new Map<string, Mapping>();
   private readonly current = new AsyncLocalStorage<{ client: pg.PoolClient; depth: number }>();
   private ready: Promise<void> | undefined;
-  private historyReady: Promise<unknown> | undefined;
-  private documentsReady: Promise<unknown> | undefined;
+  private readonly migrations: string | undefined;
 
-  constructor({ entities }: { entities: Map<string, Entity> }, connection: pg.PoolConfig) {
+  constructor({ entities }: { entities: Map<string, Entity> }, connection: pg.PoolConfig, { migrations }: { migrations?: string } = {}) {
     this.pool = new pg.Pool({ ...connection, max: 5 });
+    this.migrations = migrations;
     for (const [name, entity] of entities) {
       const key = entity.key || "id";
       // A target (src/work/Target.ts) is its parts' columns, `<column>_kind` …, each as `<attribute>.<part>`.
@@ -84,6 +89,8 @@ export class PostgresStore implements Store {
    */
   private prepare() {
     return this.ready ??= (async () => {
+      await this.pool.query(`${PostgresDocuments.ddl}\n${PostgresStore.historyDdl}`);
+      await this.#migrate();
       const { rows } = await this.pool.query("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = current_schema()");
       const columns = new Map<string, Set<string>>();
       for (const r of rows) (columns.get(r.table_name) ?? columns.set(r.table_name, new Set()).get(r.table_name)!).add(r.column_name);
@@ -99,8 +106,42 @@ export class PostgresStore implements Store {
     })().catch((error) => { this.ready = undefined; throw error; });
   }
 
-  /** The database is the application's; the runtime never seeds it. */
-  load(): boolean { return true; }
+  /** The audit history: a row per change, the record as it was then, whole. */
+  static readonly historyDdl = `CREATE TABLE IF NOT EXISTS mde_history (
+      id bigserial PRIMARY KEY, entity text NOT NULL, record_id text NOT NULL, at timestamptz NOT NULL,
+      action text NOT NULL, actor text NOT NULL, correlation_id text, record jsonb NOT NULL);
+    CREATE INDEX IF NOT EXISTS mde_history_record ON mde_history (entity, record_id, at);
+    CREATE INDEX IF NOT EXISTS mde_history_correlation ON mde_history (correlation_id);`;
+
+  /**
+   * The application's migrations not yet applied, in name order, each in its own transaction with its
+   * record in `mde_migrations`: a failing one stops the start, naming it, and nothing of it is kept.
+   */
+  async #migrate() {
+    if (!this.migrations || !fs.existsSync(this.migrations)) return;
+    await this.pool.query("CREATE TABLE IF NOT EXISTS mde_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
+    const applied = new Set((await this.pool.query("SELECT name FROM mde_migrations")).rows.map((r) => r.name));
+    for (const name of fs.readdirSync(this.migrations).filter((f) => f.endsWith(".sql")).sort()) {
+      if (applied.has(name)) continue;
+      const client = await this.pool.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query(fs.readFileSync(path.join(this.migrations, name), "utf8"));
+        await client.query("INSERT INTO mde_migrations (name) VALUES ($1)", [name]);
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw new Error(`The migration ${name} failed, and nothing of it was applied: ${(error as Error).message}`);
+      } finally { client.release(); }
+    }
+  }
+
+  /** Whether there are records: none in any entity's table, and the application loads its seed. */
+  async load(): Promise<boolean> {
+    await this.prepare();
+    for (const m of this.mappings.values()) if ((await this.pool.query(`SELECT 1 FROM ${quote(m.table)} LIMIT 1`)).rowCount) return true;
+    return false;
+  }
 
   private async query(sql: string, values: unknown[] = []) {
     await this.prepare();
@@ -194,45 +235,21 @@ export class PostgresStore implements Store {
     return (rowCount ?? 0) > 0;
   }
 
-  private history_() {
-    return this.historyReady ??= this.pool.query(`CREATE TABLE IF NOT EXISTS mde_history (entity text NOT NULL, record_id text NOT NULL, at timestamptz NOT NULL, action text NOT NULL, actor text NOT NULL, record jsonb NOT NULL);
-      CREATE INDEX IF NOT EXISTS mde_history_record ON mde_history (entity, record_id, at)`).catch((error) => { this.historyReady = undefined; throw error; });
-  }
-
   async history(entity: string, id: string) {
-    await this.history_();
-    const { rows } = await this.query("SELECT action, at, actor, record FROM mde_history WHERE entity = $1 AND record_id = $2 ORDER BY at", [entity, id]);
-    return rows.map((r) => ({ action: r.action, at: new Date(r.at).toISOString(), actor: r.actor, record: r.record })) as HistoryEvent[];
+    const { rows } = await this.query("SELECT action, at, actor, correlation_id, record FROM mde_history WHERE entity = $1 AND record_id = $2 ORDER BY at, id", [entity, id]);
+    return rows.map((r) => ({ action: r.action, at: new Date(r.at).toISOString(), actor: r.actor, record: r.record, ...(r.correlation_id ? { correlationId: r.correlation_id } : {}) })) as HistoryEvent[];
   }
 
   async appendHistory(entity: string, id: string, event: HistoryEvent) {
-    await this.history_();
-    await this.query("INSERT INTO mde_history (entity, record_id, at, action, actor, record) VALUES ($1, $2, $3, $4, $5, $6)", [entity, id, event.at, event.action, event.actor, JSON.stringify(event.record)]);
+    await this.query("INSERT INTO mde_history (entity, record_id, at, action, actor, correlation_id, record) VALUES ($1, $2, $3, $4, $5, $6, $7)", [entity, id, event.at, event.action, event.actor, event.correlationId ?? null, JSON.stringify(event.record)]);
   }
 
-  // The runtime's own documents (the users), in `mde_documents`, created the first time they are needed.
-  private documents_() {
-    // One person, one user: the users' emails are unique in the database too, not only in the code.
-    return this.documentsReady ??= this.pool.query(`CREATE TABLE IF NOT EXISTS mde_documents (collection text NOT NULL, id text NOT NULL, data jsonb NOT NULL, PRIMARY KEY (collection, id));
-      CREATE UNIQUE INDEX IF NOT EXISTS mde_documents_user_email ON mde_documents ((data->>'email')) WHERE collection = 'users'`).catch((error) => { this.documentsReady = undefined; throw error; });
-  }
+  // The runtime's own data, each collection in its own tables (PostgresDocuments.ts), in this store's transaction.
+  readonly #q = (sql: string, values: unknown[] = []) => this.query(sql, values);
 
-  async document(collection: string, id: string) {
-    await this.documents_();
-    const { rows } = await this.query("SELECT data FROM mde_documents WHERE collection = $1 AND id = $2", [collection, id]);
-    return rows[0]?.data as StoredRecord | undefined;
-  }
-
-  async documents(collection: string) {
-    await this.documents_();
-    const { rows } = await this.query("SELECT data FROM mde_documents WHERE collection = $1 ORDER BY id", [collection]);
-    return rows.map((r) => r.data as StoredRecord);
-  }
-
-  async putDocument(collection: string, id: string, document: StoredRecord) {
-    await this.documents_();
-    await this.query("INSERT INTO mde_documents (collection, id, data) VALUES ($1, $2, $3) ON CONFLICT (collection, id) DO UPDATE SET data = EXCLUDED.data", [collection, id, JSON.stringify(document)]);
-  }
+  async document(collection: string, id: string) { return PostgresDocuments.of(collection).get(this.#q, id); }
+  async documents(collection: string) { return PostgresDocuments.of(collection).all(this.#q); }
+  async putDocument(collection: string, id: string, document: StoredRecord) { await PostgresDocuments.of(collection).put(this.#q, id, document); }
 
   async transaction<T>(work: () => Promise<T>): Promise<T> {
     await this.prepare();

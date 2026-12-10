@@ -97,6 +97,9 @@ export function parseEntityMarkdown(text: string, file: string, names: Map<strin
     } else field = { type: SCALAR[lower] || "string" };
     if (required) field.required = true;
     if (row.description) field.description = row.description;
+    // Its business name, as the requirements give it (the Name column, Method 0.7.8). None is derived from
+    // the identifier: without one the identifier shows, and mde verify reports the missing name.
+    if (row.name) field.label = row.name;
     attributes[attr] = field;
   }
 

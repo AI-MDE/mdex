@@ -160,7 +160,7 @@ export class Application implements TransactionObserver {
     fs.mkdirSync(path.dirname(config.folders.logFile), { recursive: true });
     // In the engine's transactions, as the system, so the commit-time hooks run once, after the
     // store has really committed (never for a seed record that is undone with the rest).
-    if (!store.load() && fs.existsSync(config.folders.seedFile)) await engine.transaction(SYSTEM, () => loadSeed(engine, config.folders.seedFile), "seed");
+    if (!(await store.load()) && fs.existsSync(config.folders.seedFile)) await engine.transaction(SYSTEM, () => loadSeed(engine, config.folders.seedFile), "seed");
     if (auth.settings.local) await this.#prepareUsers(auth, engine, config.folders.seedFile);
     // Prepare durable subscriptions before opening the inbound HTTP listener.
     const events = await c.get<BusinessEvents>(Component.Events);
@@ -215,7 +215,7 @@ export class Application implements TransactionObserver {
     c.provide(Component.Store, async (c) => {
       const [config, model] = [await c.get<Config>(Component.Config), await c.get<LoadedApplication>(Component.Model)];
       // Registered application providers replace this default without any runtime changes.
-      return createStore({ entities: model.entities }, config.environment, config.folders.dataFile);
+      return createStore({ entities: model.entities }, config.environment, config.folders.dataFile, { migrations: path.join(config.folders.app, "migrations") });
     });
     c.provide(Component.Users, async (c) => new RuntimeUserStore(await c.get<Store>(Component.Store)));
     c.provide(Component.Auth, async (c) => {

@@ -2,6 +2,7 @@
 // same Store interface; the project chooses with MDE_PERSISTENCE in its .env.
 export { JsonStore } from "./JsonStore.ts";
 export { PostgresStore, connectionFrom } from "./PostgresStore.ts";
+export { PostgresDocuments } from "./PostgresDocuments.ts";
 export type { Store, StoredRecord, HistoryEvent } from "./Store.ts";
 export { runtimeEnvironmentOf, readEnvFile } from "../services/environment.ts";
 import { JsonStore } from "./JsonStore.ts";
@@ -19,8 +20,8 @@ export function persistenceMode(environment: Record<string, string | undefined> 
  * The store the project asks for: its records in `dataFile` (JSON), or in its own PostgreSQL
  * database (`DATABASE_URL`, or the `DB_*` settings), in the tables and columns its design names.
  */
-export function createStore(model: { entities: Map<string, any> }, environment: Record<string, string | undefined>, dataFile: string) {
+export function createStore(model: { entities: Map<string, any> }, environment: Record<string, string | undefined>, dataFile: string, { migrations }: { migrations?: string } = {}) {
   return persistenceMode(environment) === "postgres"
-    ? new PostgresStore(model, connectionFrom(environment))
+    ? new PostgresStore(model, connectionFrom(environment), { migrations })
     : new JsonStore(model, dataFile);
 }

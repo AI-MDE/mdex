@@ -1,31 +1,41 @@
-// PgUserStore's queries, against a stand-in for `pg` that keeps the table in memory and answers the
-// four statements it sends; the SQL itself runs on a real database in an application's own tests.
+// PgUserStore's queries, against a stand-in for `pg` that keeps its four tables in memory and answers
+// the statements it sends; the SQL itself runs on a real database in the runtime's PostgreSQL tests.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { User, UserProvisioner, UserAccountMapping } from "../src/index.ts";
 import { PgUserStore } from "../src/pg/index.ts";
 
 function fakePg() {
-  const rows = new Map();
+  const users = new Map(), roles = [], links = [], linkRoles = [];
   const statements = [];
+  const by = (id) => (r) => r.user_id === id;
   return {
     statements,
     async query(sql, values = []) {
       statements.push(sql);
-      if (sql.startsWith("INSERT")) {
-        const [id, email, json] = values;
-        if ([...rows.values()].some((r) => r.email === email && r.id !== id)) throw Object.assign(new Error("duplicate"), { code: "23505" });
-        rows.set(id, { id, email, data: JSON.parse(json) });
+      if (sql.startsWith("INSERT INTO mde_users (")) {
+        const [id, email, name, status, password_hash, session_version, created_at, updated_at] = values;
+        if ([...users.values()].some((r) => r.email === email && r.id !== id)) throw Object.assign(new Error("duplicate"), { code: "23505" });
+        users.set(id, { id, email, name, status, password_hash, session_version, created_at: users.get(id)?.created_at ?? created_at, updated_at });
         return { rows: [] };
       }
-      const all = [...rows.values()];
+      const remove = (list, id) => { for (let i = list.length - 1; i >= 0; i--) if (list[i].user_id === id) list.splice(i, 1); };
+      if (sql.startsWith("DELETE FROM mde_users_roles")) { remove(roles, values[0]); return { rows: [] }; }
+      if (sql.startsWith("DELETE FROM mde_users_links")) { remove(links, values[0]); remove(linkRoles, values[0]); return { rows: [] }; }
+      if (sql.startsWith("INSERT INTO mde_users_roles")) { roles.push({ user_id: values[0], role: values[1] }); return { rows: [] }; }
+      if (sql.startsWith("INSERT INTO mde_users_links")) { links.push({ user_id: values[0], entity: values[1], record_id: values[2], active: values[3] }); return { rows: [] }; }
+      if (sql.startsWith("INSERT INTO mde_users_link_roles")) { linkRoles.push({ user_id: values[0], entity: values[1], record_id: values[2], role: values[3] }); return { rows: [] }; }
+      if (sql.includes("FROM mde_users_roles")) return { rows: roles.filter((r) => values[0].includes(r.user_id)) };
+      if (sql.includes("FROM mde_users_link_roles")) return { rows: linkRoles.filter((r) => values[0].includes(r.user_id)) };
+      if (sql.includes("FROM mde_users_links WHERE user_id")) return { rows: links.filter((r) => values[0].includes(r.user_id)) };
+      const all = [...users.values()].sort((a, b) => a.email.localeCompare(b.email));
+      if (sql.includes("WHERE id = (SELECT user_id FROM mde_users_links")) {
+        const link = links.find((l) => l.entity === values[0] && l.record_id === values[1]);
+        return { rows: link ? all.filter((r) => r.id === link.user_id) : [] };
+      }
       if (sql.includes("WHERE id = $1")) return { rows: all.filter((r) => r.id === values[0]) };
       if (sql.includes("WHERE email = $1")) return { rows: all.filter((r) => r.email === values[0]) };
-      if (sql.includes("@>")) {
-        const [{ entity, id }] = JSON.parse(values[0]);
-        return { rows: all.filter((r) => r.data.links.some((l) => l.entity === entity && l.id === id)).slice(0, 1) };
-      }
-      return { rows: all.sort((a, b) => a.email.localeCompare(b.email)) };
+      return { rows: all };
     },
   };
 }
@@ -41,9 +51,14 @@ test("pg user store: saves, finds by id, email and record, and refuses a taken e
   assert.equal(await store.findByRecord("Employee", "e2"), undefined);
   await assert.rejects(store.save(User.create({ email: "maya@example.com" })), (e) => e.status === 409);
   assert.equal((await store.list()).length, 1);
+  const read = await store.get(user.id);
+  assert.deepEqual(read.toData().roles, user.toData().roles, "the user's own roles, from their table");
+  assert.deepEqual(read.toData().links.map((l) => [l.entity, l.id, l.roles]), [["Employee", "e1", ["employee"]]], "a link and its roles, from theirs");
 });
 
 test("pg user store: the migration, and only plain table names", () => {
-  assert.match(PgUserStore.migration(), /CREATE TABLE IF NOT EXISTS mde_users \(\n  id text PRIMARY KEY,\n  email text NOT NULL UNIQUE,\n  data jsonb NOT NULL\n\);/);
+  const ddl = PgUserStore.migration();
+  for (const table of ["mde_users", "mde_users_roles", "mde_users_links", "mde_users_link_roles"]) assert.match(ddl, new RegExp(`CREATE TABLE IF NOT EXISTS ${table} \\(`));
+  assert.doesNotMatch(ddl, /jsonb/, "relational: no JSON column");
   assert.throws(() => new PgUserStore({ queryable: fakePg(), table: "users; drop" }), /plain table name/);
 });

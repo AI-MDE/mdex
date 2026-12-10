@@ -3,6 +3,7 @@
 // What each person does to it is kept in their browser (docs/layout.md §4): sizes and swaps (the tree's), and their view
 // of the panels (panelView.js: folded, auto-hidden, closed, heights, columns, side by side or stacked). View ▾ lists the
 // panels, on or off. An administrator designs the page's own layout and saves it for everyone (§5, Designer.jsx).
+import { Ref } from './Ref.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as T from '../tree.js';
 import { checkPage } from '../check.js';
@@ -45,7 +46,7 @@ export function Page({ page: given, saved: wasSaved = false, model, source, stor
         if (empty) localStorage.removeItem(KEY(page)); else localStorage.setItem(KEY(page), JSON.stringify(m));
         setMine(empty ? null : m);
     };
-    if (p.error) return <main className="page"><p className="error" role="alert">Could not read the page: {p.error}</p></main>;
+    if (p.error) return <main className="page"><p className="error" role="alert">Could not read the page: {p.error} <Ref id={p.errorId} /></p></main>;
     if (!p.ready) return <main className="page"><p className="loading">Loading…</p></main>;
 
     const nameOf = n => page.panels[n]?.title ?? title(n);
@@ -130,7 +131,7 @@ export function Page({ page: given, saved: wasSaved = false, model, source, stor
                     <>
                         <header>
                             <h1>{page.title}</h1>
-                            {p.message && <p className={p.failed ? 'message failed' : 'message'} role="status">{p.message}</p>}
+                            {p.message && <p className={p.failed ? 'message failed' : 'message'} role="status">{p.message}{p.failed && <> <Ref id={p.messageId} /></>}</p>}
                             <span className="spacer" />
                             {p.dirty && (
                                 <div className="changes" role="group" aria-label="Unsaved changes">

@@ -256,3 +256,7 @@ td.row-ops button { background: none; color: #a33; border: 0; }
 .list-toolbar { display: flex; gap: 6px; margin-bottom: 8px; }
 td.row-actions { white-space: nowrap; text-align: right; }
 td.row-actions button { padding: 2px 8px; }
+
+/* an error's correlation ID (Ref.jsx): small, selected whole by a click */
+.ref { font-size: 11px; color: #6b7280; margin-left: .35rem; white-space: nowrap; }
+.ref code { user-select: all; font-size: 11px; background: #f3f4f6; padding: 0 .25rem; border-radius: 3px; }

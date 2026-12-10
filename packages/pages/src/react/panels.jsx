@@ -1,4 +1,5 @@
 // The generic panels. Each draws what the orchestrator's view() gives it: no fetch, no knowledge of the entity.
+import { Ref } from './Ref.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Field } from './Field.jsx';
 import { Extensions } from '../extensions.js';
@@ -96,7 +97,7 @@ export function List({ page, name, spec, cols, setCols }) {
                     </tbody>
                 </table>
                 </div>
-            ) : <p className={v.paging?.loading ? 'loading' : v.paging?.error ? 'error' : 'empty'}>{v.paging?.loading ? 'Reading…' : v.paging?.error || (term ? `Nothing matches “${term}”.` : v.empty ?? 'None.')}</p>}
+            ) : <p className={v.paging?.loading ? 'loading' : v.paging?.error ? 'error' : 'empty'}>{v.paging?.loading ? 'Reading…' : v.paging?.error || (term ? `Nothing matches “${term}”.` : v.empty ?? 'None.')}{!v.paging?.loading && v.paging?.error && <> <Ref id={v.paging.errorId} /></>}</p>}
             {v.paging && <Pager page={page} name={name} paging={v.paging} shown={rows.filter(r => !r.isNew).length} />}
             {v.may.add.ok && <AddRow page={page} name={name} v={v} />}
         </>

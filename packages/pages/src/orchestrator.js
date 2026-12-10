@@ -25,6 +25,7 @@
 import { controlFor } from './controls.js';
 import { Measures } from './measures.js';
 import { Extensions } from './extensions.js';
+import { newCorrelationId, correlationOf } from './correlation.js';
 
 // Filters (mde specs/design/framework/pages-by-convention.md#search-and-filters): a Filter panel's criteria, each kept in
 // the page's context by its name, narrowing the panels it applies to. Empty: no condition.
@@ -104,6 +105,8 @@ export function sortRows(rows, sort, valueOf = (r, f) => r?.[f]) {
 }
 
 export function createPage(page, model, { read, operate, readPage, readOne, capabilities = {}, roles = [], authorize = null }) {
+    // a user action's correlation ID, given to the source with each call it makes (src/correlation.js)
+    const act = correlationId => ({ correlationId: correlationId ?? newCorrelationId() });
     let data = null, context = {}, reads = 0, pageReads = 0, draft = blank(), made = 0;
     // paged panels: name → { offset, key, base, records, total, loading, error, refused, seq }; records read alone: from → [records]
     const paged = {}, extra = {}, asked = new Set(), listeners = new Set(), inflight = new Set(), shownAs = {};
@@ -271,18 +274,18 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
         if (!readOne || keyOf(name) !== 'id' || asked.has(at)) return;
         asked.add(at);
         track((async () => {
-            try { const r = await readOne(from, key); if (r) { extra[from] = [...(extra[from] ?? []), r]; rebased(); notify(); } }
+            try { const r = await readOne(from, key, act()); if (r) { extra[from] = [...(extra[from] ?? []), r]; rebased(); notify(); } }
             catch { /* not there, or not for these roles: the choice shows nothing */ }
         })());
     }
     function track(promise) { inflight.add(promise); promise.finally(() => inflight.delete(promise)); return promise; }
-    async function load() {
-        data = await read(page.data); reads++;
+    async function load(correlationId = newCorrelationId()) {
+        data = await read(page.data, act(correlationId)); reads++;
         for (const k of Object.keys(extra)) delete extra[k];
         asked.clear();
         rebased();
         // the pages shown are read again with it (after a Save, the page as saved, never the one before it)
-        await Promise.all(Object.entries(paged).filter(([name, s]) => s.q && page.panels?.[name]).map(([name, s]) => fetchPage(name, page.panels[name], s.q, s.key)));
+        await Promise.all(Object.entries(paged).filter(([name, s]) => s.q && page.panels?.[name]).map(([name, s]) => fetchPage(name, page.panels[name], s.q, s.key, correlationId)));
         rebased(); settle();
     }
 
@@ -310,19 +313,19 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
             here: { ops, search: !!capabilities.search, sort: !capabilities.sort },
         };
     }
-    function fetchPage(name, p, q, key) {
+    function fetchPage(name, p, q, key, correlationId) {
         const s = paged[name], seq = ++s.seq;
         s.key = key; s.q = q; s.loading = true;
         return track((async () => {
             try {
-                const r = await readPage(p.from, { offset: s.offset, limit: pageSizeOf(p), filters: q.filters, search: q.search, sort: q.sort });
+                const r = await readPage(p.from, { offset: s.offset, limit: pageSizeOf(p), filters: q.filters, search: q.search, sort: q.sort }, act(correlationId));
                 if (seq !== s.seq) return;
                 // a source that pages by a cursor knows no total: it says whether there is more after this page
                 Object.assign(s, { records: r?.rows ?? [], total: r?.total ?? null, more: typeof r?.more === 'boolean' ? r.more : null, error: '', refused: '' });
                 pageReads++;
             } catch (e) {
                 if (seq !== s.seq) return;
-                Object.assign(s, { records: [], total: 0, error: e.message, refused: e.status === 403 ? e.message : '' });
+                Object.assign(s, { records: [], total: 0, error: e.message, errorId: correlationOf(e), refused: e.status === 403 ? e.message : '' });
             }
             s.loading = false;
             rebased(); settle(); notify();
@@ -347,7 +350,7 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
             if (t && p.search && !q.here.search) mine = mine.filter(r => p.search.map(f => [].concat(r[f] ?? '').join(' ')).join(' ').toLowerCase().includes(t));
             if (q.here.sort) mine = sortRows(mine, sort);
             else { const order = new Map(s.records.map((r, i) => [String(r?.id), i])); mine = [...mine].sort((a, b) => (a._new ? -1 : order.get(String(a.id)) ?? 0) - (b._new ? -1 : order.get(String(b.id)) ?? 0)); }
-            return { rows: mine, paging: { offset: s.offset, size, total: s.total, ...(s.more != null ? { more: s.more } : {}), loading: s.loading, error: s.error, server: true } };
+            return { rows: mine, paging: { offset: s.offset, size, total: s.total, ...(s.more != null ? { more: s.more } : {}), loading: s.loading, error: s.error, ...(s.error && s.errorId ? { errorId: s.errorId } : {}), server: true } };
         }
         const baseKey = JSON.stringify([term, sort, criteriaOf(name, p), p.where && Object.values(p.where).map(fill)]);
         if (s.base !== baseKey) { s.base = baseKey; s.offset = 0; }
@@ -609,7 +612,7 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
         /** Every change sent, in order; then the page data read again. One refused: the ones before it are saved, it and
          *  the rest stay in the draft, and the reason is thrown. */
         async save() {
-            const sent = {};                                      // a new record's key → what was sent, with the id given
+            const sent = {}, id = newCorrelationId();            // one action: every call it makes, and the read after                                      // a new record's key → what was sent, with the id given
             try {
                 let waited = 0;
                 while (draft.created.length) {
@@ -624,22 +627,22 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
                             : current()[page.context[l.context].from]?.find(r => String(r[keyOf(l.context)]) === String(l.key));
                         if (parent) record[l.field] = parent[l.of];
                     }
-                    const r = await operate(c.op, { action: 'create', from: c.from, record });
+                    const r = await operate(c.op, { action: 'create', from: c.from, record }, act(id));
                     sent[c.key] = { ...record, id: r?.id ?? c.key };
                     for (const n of Object.keys(context)) if (context[n] === c.key) context[n] = sent[c.key].id;
                     draft.created.shift(); waited = 0; changed();
                 }
                 while (draft.changes.length) {
                     const c = draft.changes[0];
-                    await operate(c.op, { action: 'update', from: c.from, id: c.id, changes: c.fields });
+                    await operate(c.op, { action: 'update', from: c.from, id: c.id, changes: c.fields }, act(id));
                     draft.changes.shift(); changed();
                 }
                 while (draft.removed.length) {
                     const r = draft.removed[0];
-                    await operate(r.op, { action: 'remove', from: r.from, id: r.id });
+                    await operate(r.op, { action: 'remove', from: r.from, id: r.id }, act(id));
                     draft.removed.shift(); changed();
                 }
-            } finally { await load(); }
+            } finally { await load(id); }
         },
         /** An operation, then the page data read again (the choice kept while it is there). */
         async run(op, args = {}) {
@@ -647,8 +650,9 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
             if (!d.ok) throw new Error(`not allowed: ${d.why}`);
             const problems = inputProblems(op, args);
             if (problems.length) throw new Error(`Not sent: ${problems.join('; ')}`);
-            const result = await operate(op, args);
-            await load();
+            const id = newCorrelationId();
+            const result = await operate(op, args, act(id));
+            await load(id);
             return result;
         },
         /** The page data's shape, for the panel editor: each list's fields, and which of them hold lists. */

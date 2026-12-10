@@ -4,6 +4,24 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/pages 0.19.0 (2026-12-10)
+
+- **A correlation ID with every call to the runtime** (runtime 0.22.0; asked by Ralph): one ID per user action, sent as
+  `X-Correlation-Id` on every call that action makes, so one click can be followed through every tier.
+  - The actions: the application's load (`/model`, `/meta`, `/meta/ui`, its catalog, `/auth/me`: one ID), a page's
+    read, a Save (every create, update and remove, and the read after it: one ID), an operation run (it and the read
+    after it), a paged read, a record read alone, a layout saved, Sign out.
+  - The orchestrator makes the ID (`src/correlation.js`) and gives it to the source as a last argument:
+    `read(data, { correlationId })`, `operate(op, args, { correlationId })`, `readPage(from, q, { correlationId })`,
+    `readOne(from, key, { correlationId })`. A source that ignores it works as before. `RuntimeSource` sends it, and
+    keeps it with each call in `calls`.
+  - An error keeps the runtime's ID (the refusal's body `correlationId`, else the `X-Correlation-Id` header, else the
+    one sent). The page shows it small after the message, selected whole by a click (`Ref.jsx`): a Save or operation
+    refused, a page that could not be read, a paged panel's error, the application's load. A layout save refused
+    names it in its problems.
+- Tests: `test/correlation.test.mjs` (4); `test/ui/runtime-menu.test.mjs` (2 more: the load's calls under one ID and
+  a failed load's ID shown; a refused Save's ID shown, its calls and the read after it under one ID).
+
 ## @ai-mde/pages 0.18.1 (2026-12-10)
 
 - **A page's icon in the menu is ui.json's** (asked by Ralph): an optional `icon` on a profile (`profiles.<Entity>`), a

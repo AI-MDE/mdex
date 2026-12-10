@@ -22,10 +22,16 @@ import { RuntimeModel } from '../runtime/RuntimeModel.js';
 import { templatePages } from '../runtime/templates.js';
 import { RuntimeSource } from '../runtime/RuntimeSource.js';
 import { Extensions } from '../extensions.js';
+import { newCorrelationId, correlationOf } from '../correlation.js';
+import { Ref } from './Ref.jsx';
 
-async function json(path, headers) {
-    const r = await fetch(path, { credentials: 'include', headers: { Accept: 'application/json', ...headers } });
-    if (!r.ok) throw Object.assign(new Error(`${path}: ${r.status}`), { status: r.status });
+// One call to the runtime, as part of an action (its correlation ID: src/correlation.js); a refusal keeps the runtime's ID.
+async function json(path, headers, correlationId = newCorrelationId()) {
+    const r = await fetch(path, { credentials: 'include', headers: { Accept: 'application/json', ...headers, 'X-Correlation-Id': correlationId } });
+    if (!r.ok) {
+        const answer = await r.json().catch(() => ({}));
+        throw Object.assign(new Error(`${path}: ${r.status}`), { status: r.status, correlationId: answer.correlationId ?? r.headers.get('X-Correlation-Id') ?? correlationId });
+    }
     return r.json();
 }
 
@@ -44,7 +50,7 @@ function SidePanel({ app, me, roles, noLogins, allRoles, menu, shown, go, href, 
     const name = me?.name || roles[0] || 'User', role = roles.join(', ');
     const actAs = r => { const q = new URLSearchParams(location.search); q.set('role', r); location.search = `?${q}`; };
     const signOut = async () => {
-        await fetch(`${origin}/auth/logout`, { method: 'POST', credentials: 'include', headers: { Accept: 'application/json', ...headers } }).catch(() => {});
+        await fetch(`${origin}/auth/logout`, { method: 'POST', credentials: 'include', headers: { Accept: 'application/json', ...headers, 'X-Correlation-Id': newCorrelationId() } }).catch(() => {});
         location.reload();
     };
     return (
@@ -81,7 +87,7 @@ const styleOf = (style = {}) => ({
 export function RuntimeApp({ origin = '', headers: given, pages: own = {}, authorize = null }) {
     // With no logins (AUTH_MODE=none) the caller names its role: ?role=<role> in the address, sent as x-role.
     const headers = useMemo(() => given ?? (new URLSearchParams(location.search).get('role') ? { 'x-role': new URLSearchParams(location.search).get('role') } : {}), [given]);
-    const [state, setState] = useState({ model: null, ui: {}, catalog: null, roles: [], me: null, app: '', design: false, superUserRole: null, error: '' });
+    const [state, setState] = useState({ model: null, ui: {}, catalog: null, roles: [], me: null, app: '', design: false, superUserRole: null, error: '', errorId: null });
     const [id, setId] = useState(() => new URLSearchParams(location.search).get('page'));
     // Each arrival by a link, the menu, or back and forward: the page is drawn again from the address (its record).
     const [visit, setVisit] = useState(0);
@@ -90,7 +96,9 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
     useEffect(() => {
         let gone = false;
         // The UI definition (GET /meta/ui, runtime schema ui.schema.json) and its page catalog (GET /meta/ui/catalog).
-        Promise.all([json(`${origin}/model`, headers), json(`${origin}/meta/ui`, headers).catch(() => ({})), json(`${origin}/meta/ui/catalog`, headers).catch(() => ({})), json(`${origin}/auth/me`, headers).catch(() => null), json(`${origin}/meta`, headers).catch(() => ({}))])
+        // the application's load: one action, its calls under one ID
+        const id = newCorrelationId();
+        Promise.all([json(`${origin}/model`, headers, id), json(`${origin}/meta/ui`, headers, id).catch(() => ({})), json(`${origin}/meta/ui/catalog`, headers, id).catch(() => ({})), json(`${origin}/auth/me`, headers, id).catch(() => null), json(`${origin}/meta`, headers, id).catch(() => ({}))])
             .then(([runtime, ui, catalog, me, meta]) => !gone && setState({
                 model: RuntimeModel.from(runtime), ui, me, app: meta.application ?? '',
                 // Whether this application lets its pages be designed and saved for everyone (anyone signed in).
@@ -101,7 +109,7 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
                 catalog: new PageCatalog(catalog.pages ?? []),
                 roles: me?.roles?.length ? me.roles : headers['x-role'] ? [headers['x-role']] : [], error: '',
             }))
-            .catch(e => !gone && setState(s => ({ ...s, error: e.status === 401 ? 'Log in to continue.' : e.message })));
+            .catch(e => !gone && setState(s => ({ ...s, error: e.status === 401 ? 'Log in to continue.' : e.message, errorId: e.status === 401 ? null : correlationOf(e) })));
         return () => { gone = true; };
     }, [origin]); // eslint-disable-line
 
@@ -131,9 +139,10 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
     const storeFor = pageId => {
         const change = async (method, body) => {
             const r = await fetch(`${origin}/meta/ui/layouts/${pageId}`, { method, credentials: 'include',
-                headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) });
+                headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers, 'X-Correlation-Id': newCorrelationId() }, ...(body ? { body: JSON.stringify(body) } : {}) });
             const answer = await r.json().catch(() => ({}));
-            if (!r.ok) return { problems: answer.problems ?? [answer.message ?? `${r.status}`] };
+            const ref = answer.correlationId ?? r.headers.get('X-Correlation-Id');
+            if (!r.ok) return { problems: (answer.problems ?? [answer.message ?? `${r.status}`]).map(p => (ref ? `${p} (ref ${ref})` : p)) };
             setState(s => {
                 const layouts = { ...(s.ui.layouts ?? {}) };
                 if (answer.layout) layouts[pageId] = answer.layout; else delete layouts[pageId];
@@ -164,7 +173,7 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
     const shown = pages[id] && allowed(pages[id]) ? id : menu[0]?.[0];
     const source = useMemo(() => (shown && !pages[shown]?.custom ? RuntimeSource.forPage(pages[shown], { origin, headers }) : null), [shown, pages, origin]); // eslint-disable-line
 
-    if (state.error) return <p role="alert" className="error">{state.error}</p>;
+    if (state.error) return <p role="alert" className="error">{state.error} <Ref id={state.errorId} /></p>;
     if (!model) return <p className="busy">Loading…</p>;
     // No one signed in and no role named: the model's roles to act as (development, AUTH_MODE=none).
     if (!roles.length) {

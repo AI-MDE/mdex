@@ -1,5 +1,6 @@
 // The orchestrator in React: one per page. The address holds the context (?employee=e2); a choice adds to the
 // browser's history, back and forward go to it without a read. Panels get view() and call choose() and run().
+import { correlationOf } from '../correlation.js';
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import { createPage, contextNames } from '../orchestrator.js';
 
@@ -19,7 +20,7 @@ export function usePage(page, model, source, roles = [], authorize = null) {
         return () => removeEventListener('beforeunload', ask);
     }, [orchestrator]);
     // a change in a panel: kept in the page's draft and drawn, or refused with the reason
-    const change = fn => { try { const r = fn(); setState(s => ({ ...s, message: '', failed: false })); redraw(); return r; } catch (e) { setState(s => ({ ...s, message: e.message, failed: true })); } };
+    const change = fn => { try { const r = fn(); setState(s => ({ ...s, message: '', failed: false })); redraw(); return r; } catch (e) { setState(s => ({ ...s, message: e.message, failed: true, messageId: correlationOf(e) })); } };
     const [, redraw] = useReducer(x => x + 1, 0);
     const [state, setState] = useState({ ready: false, busy: false, error: '', message: '' });
 
@@ -27,7 +28,7 @@ export function usePage(page, model, source, roles = [], authorize = null) {
         let gone = false;
         orchestrator.open(location.search)
             .then(() => { if (gone) return; history.replaceState(null, '', merged(page, orchestrator.address())); setState(s => ({ ...s, ready: true })); })
-            .catch(e => !gone && setState(s => ({ ...s, error: e.message })));
+            .catch(e => !gone && setState(s => ({ ...s, error: e.message, errorId: correlationOf(e) })));
         const back = () => { orchestrator.go(location.search); redraw(); };
         addEventListener('popstate', back);
         const stop = orchestrator.subscribe(() => { if (!gone) redraw(); });   // a page or a record read later has come
@@ -73,7 +74,7 @@ export function usePage(page, model, source, roles = [], authorize = null) {
             const n = orchestrator.pending().length;
             setState(s => ({ ...s, busy: true, message: '' }));
             try { await orchestrator.save(); setState(s => ({ ...s, busy: false, message: `Saved: ${n} change${n === 1 ? '' : 's'}`, failed: false })); }
-            catch (e) { setState(s => ({ ...s, busy: false, message: `Not saved: ${e.message}`, failed: true })); }
+            catch (e) { setState(s => ({ ...s, busy: false, message: `Not saved: ${e.message}`, failed: true, messageId: correlationOf(e) })); }
             history.replaceState(null, '', merged(page, orchestrator.address()));
         },
         shape: () => orchestrator.shape(),
@@ -91,7 +92,7 @@ export function usePage(page, model, source, roles = [], authorize = null) {
         async run(op, args, done) {
             setState(s => ({ ...s, busy: true, message: '' }));
             try { await orchestrator.run(op, args); setState(s => ({ ...s, busy: false, message: done ?? 'Saved' })); }
-            catch (e) { setState(s => ({ ...s, busy: false, message: e.message, failed: true })); return false; }
+            catch (e) { setState(s => ({ ...s, busy: false, message: e.message, failed: true, messageId: correlationOf(e) })); return false; }
             setState(s => ({ ...s, failed: false }));
             return true;
         },

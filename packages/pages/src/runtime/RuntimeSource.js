@@ -15,6 +15,7 @@
 // The runtime is the page's own origin (it serves the pages); `headers` carry who is calling when there are no logins
 // (x-role), and a session cookie goes with every request.
 import { Extensions } from '../extensions.js';
+import { newCorrelationId } from '../correlation.js';
 
 const CALLS_KEPT = 50;
 
@@ -37,19 +38,20 @@ export class RuntimeSource {
         this.operate = this.operate.bind(this);
     }
 
-    async read() {
+    async read(data, { correlationId } = {}) {
+        const id = correlationId ?? newCorrelationId();     // one read: every list of the page under one ID
         const refused = {};
         const lists = await Promise.all(this.lists.map(async entity => {
-            try { return [entity, await this.#call('GET', `/api/${encodeURIComponent(entity)}`)]; }
+            try { return [entity, await this.#call('GET', `/api/${encodeURIComponent(entity)}`, undefined, id)]; }
             catch (e) { if (e.status !== 403) throw e; refused[entity] = e.message; return null; }
         }));
         return { ...Object.fromEntries(lists.filter(Boolean)), ...(Object.keys(refused).length ? { _refused: refused } : {}) };
     }
 
-    async operate(op, args = {}) {
+    async operate(op, args = {}, { correlationId } = {}) {
         if (!args.action && /\.read-/.test(String(op))) throw new Error(`${op}: a read is the page data, not an operation to run`);
         const { method, path, body } = this.describe(op, args);
-        return this.#call(method, path, body);
+        return this.#call(method, path, body, correlationId);
     }
 
     /** The request an operation is: { method, path, body }, nothing sent. */
@@ -73,20 +75,22 @@ export class RuntimeSource {
         return Object.fromEntries(Object.entries(record).filter(([k]) => k !== 'id' && !k.startsWith('_')));
     }
 
-    async #call(method, path, body) {
+    async #call(method, path, body, correlationId = newCorrelationId()) {
         const started = Date.now();
-        const call = { at: new Date(started).toISOString(), method, path, ...(body !== undefined ? { body } : {}), status: 0, ms: 0 };
+        const call = { at: new Date(started).toISOString(), method, path, ...(body !== undefined ? { body } : {}), correlationId, status: 0, ms: 0 };
         this.calls = [...this.calls, call].slice(-CALLS_KEPT);
         const r = await this.fetchImpl(`${this.origin}${path}`, {
             method, credentials: 'include',
-            headers: { Accept: 'application/json', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...this.headers },
+            headers: { Accept: 'application/json', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...this.headers, 'X-Correlation-Id': correlationId },
             ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
         });
         Object.assign(call, { status: r.status, ms: Date.now() - started });
         if (r.status === 204) return {};
         const answer = await r.json().catch(() => ({}));
         // The runtime's refusal names its reason (and the rule, for a business rule): shown as the page's message.
-        if (!r.ok) throw Object.assign(new Error(answer.message ?? answer.error ?? `${method} ${path}: ${r.status}`), { status: r.status });
+        // the runtime's ID for it: in the refusal's body, else its header, else the one sent
+        if (!r.ok) throw Object.assign(new Error(answer.message ?? answer.error ?? `${method} ${path}: ${r.status}`),
+            { status: r.status, correlationId: answer.correlationId ?? r.headers?.get?.('X-Correlation-Id') ?? correlationId });
         return answer;
     }
 }

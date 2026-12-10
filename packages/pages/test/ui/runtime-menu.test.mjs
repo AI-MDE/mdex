@@ -103,3 +103,56 @@ test('with no logins, the role to act as is in the panel, the super-user offered
     await page.waitForURL(/role=manager/);
     await page.close();
 });
+
+test('every call carries X-Correlation-Id, the application\'s load one ID; a failed load shows the runtime\'s ID, small', async () => {
+    const page = await browser.newPage({ viewport: { width: 1300, height: 800 } });
+    page.setDefaultTimeout(8000);
+    const ids = {};
+    await page.route('**/rt/**', r => {
+        const p = new URL(r.request().url()).pathname.replace(/^\/rt/, '');
+        ids[p] = r.request().headers()['x-correlation-id'];
+        const answer = p === '/model' ? model : p === '/meta' ? { application: 'Order desk' } : p === '/meta/ui' ? {}
+            : p === '/auth/me' ? { name: 'Ada Clerk', roles: ['clerk'] } : p === '/meta/ui/catalog' ? { pages: [] } : rows[decodeURIComponent(p.split('/').pop())] ?? [];
+        return r.fulfill({ json: answer });
+    });
+    await page.goto(base, { timeout: 60000 });
+    await page.locator('.runtime-main [data-panel] tbody tr').first().waitFor();
+    const load = ['/model', '/meta/ui', '/meta/ui/catalog', '/auth/me', '/meta'].map(p => ids[p]);
+    assert.ok(load.every(Boolean) && new Set(load).size === 1, `the load's calls under one ID: ${load.join(', ')}`);
+    assert.ok(ids['/api/Customer'] && ids['/api/Customer'] !== load[0], 'the page\'s read: another action');
+
+    await page.unroute('**/rt/**');
+    await page.route('**/rt/**', r => r.fulfill({ status: 500, headers: { 'X-Correlation-Id': 'from-header' }, json: { message: 'Broken', correlationId: 'run-42' } }));
+    await page.reload();
+    const alert = page.getByRole('alert');
+    assert.match(await alert.innerText(), /500/);
+    assert.equal(await alert.locator('.ref code').innerText(), 'run-42', 'the runtime\'s ID, from the body');
+    await page.close();
+});
+
+test('a refused Save says why, with the runtime\'s ID; its calls and the read after it under one ID', async () => {
+    const page = await browser.newPage({ viewport: { width: 1300, height: 800 } });
+    page.setDefaultTimeout(8000);
+    const sent = [];
+    await page.route('**/rt/**', r => {
+        const p = new URL(r.request().url()).pathname.replace(/^\/rt/, ''), m = r.request().method();
+        if (p.startsWith('/api/')) sent.push([m, p, r.request().headers()['x-correlation-id']]);
+        if (m === 'PATCH') return r.fulfill({ status: 422, json: { message: 'Name is taken.', correlationId: r.request().headers()['x-correlation-id'] } });
+        const answer = p === '/model' ? model : p === '/meta' ? {} : p === '/meta/ui' ? {}
+            : p === '/auth/me' ? { name: 'Ada Clerk', roles: ['clerk'] } : p === '/meta/ui/catalog' ? { pages: [] } : rows[decodeURIComponent(p.split('/').pop())] ?? [];
+        return r.fulfill({ json: answer });
+    });
+    await page.goto(base, { timeout: 60000 });
+    await page.locator('.runtime-main [data-panel] tbody tr').first().click();
+    await page.locator('.runtime-main dd input').first().fill('Acme Ltd');
+    sent.length = 0;
+    await page.getByRole('button', { name: /^Save/ }).click();
+    const status = page.locator('.message.failed');
+    await status.waitFor();
+    assert.match(await status.innerText(), /Not saved: Name is taken\./);
+    const patch = sent.find(s => s[0] === 'PATCH');
+    assert.equal(await status.locator('.ref code').innerText(), patch[2], 'the ID the runtime returned, the one sent');
+    const reads = sent.filter(s => s[0] === 'GET');
+    assert.ok(reads.length > 0 && reads.every(s => s[2] === patch[2]), `the read after the Save under its ID: ${JSON.stringify(sent)}`);
+    await page.close();
+});

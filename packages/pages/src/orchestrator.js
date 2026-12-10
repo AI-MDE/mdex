@@ -340,7 +340,8 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
             if (s.key !== key) fetchPage(name, p, q, key);
             // this page's records as they are now, the new ones first; the source's part is not applied again
             const ids = new Set(s.records.map(r => String(r?.id)));
-            let mine = rows.filter(r => r._new || ids.has(String(r.id)));
+            const fits = r => Object.entries(p.where ?? {}).every(([f, v]) => holds(r, f, v));      // a new record: as the page's where says
+            let mine = rows.filter(r => (r._new && fits(r)) || (!r._new && ids.has(String(r.id))));
             mine = narrowed(name, p, mine, { ops: q.here.ops, search: q.here.search });
             const t = term.trim().toLowerCase();
             if (t && p.search && !q.here.search) mine = mine.filter(r => p.search.map(f => [].concat(r[f] ?? '').join(' ')).join(' ').toLowerCase().includes(t));
@@ -447,7 +448,8 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
                 return { name, type: p.type, entity: p.entity, filters, search, more, active };
             }
             let rows, parent = null, paging = null;
-            if (pageSizeOf(p) && !p.each && p.type !== 'Detail' && server(p)) ({ rows, paging } = pageOf(name, p, rowsOf(p), term, sort));
+            // read by the source: its page as it gave it (its where applied there, not again here), and the new records
+            if (pageSizeOf(p) && !p.each && p.type !== 'Detail' && server(p)) ({ rows, paging } = pageOf(name, p, current()[p.from] ?? [], term, sort));
             else {
                 rows = narrowed(name, p, rowsOf(p));
                 if (p.each) { parent = rows[0] ?? null; rows = rows.flatMap(r => r[p.each] ?? []); }

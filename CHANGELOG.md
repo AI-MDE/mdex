@@ -4,6 +4,13 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/pages 0.17.2 (2026-12-09)
+
+**Fix: a paged list's `where` was applied again in the browser** to the page its source had already filtered. A
+condition on something the records don't hold, such as OWF's "my cases", which the server decides, then dropped every
+record. Now only new records still to be saved are matched against the `where` in the browser. A test in
+`test/paging.test.mjs`.
+
 ## @ai-mde/pages 0.17.1 (2026-12-09)
 
 **A source that pages by a cursor** (OWF's case list: 50 at a time and a `next`, no total). Its `readPage` may answer

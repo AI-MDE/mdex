@@ -135,6 +135,20 @@ test('a source that pages by a cursor: no total, whether there is more', async (
     assert.equal(v.paging.more, false, 'the last page');
 });
 
+test('a where the source applied is not applied again: a condition on something the records do not hold', async () => {
+    const pg = paged(5);
+    pg.context.mine = { value: ['yes'] };
+    pg.panels['employee-list'].where = { mine: '{mine}' };     // the source knows whose they are; the records do not say
+    const s = sampleSource(twelve(), { paged: { lists: ['employees'] } });
+    const asked = [];
+    const mineOnly = { ...s, capabilities: { ...s.capabilities, filters: ['equals'] },
+        readPage: async (from, q) => { asked.push(q.filters); const r = await s.readPage(from, { ...q, filters: [] }); return { rows: r.rows.slice(0, 2), total: 2 }; } };
+    const p = await createPage(pg, model(), mineOnly).open('?mine=yes');
+    const v = await drawn(p, 'employee-list');
+    assert.deepEqual(asked.at(-1), [{ field: 'mine', op: 'equals', value: 'yes' }]);
+    assert.equal(v.rows.length, 2, 'the source\'s two, not none');
+});
+
 test('pageQuery answers a page over records in memory: filtered, searched, sorted, cut', () => {
     const rows = twelve().employees;
     const r = pageQuery(rows, { offset: 2, limit: 3, filters: [{ field: 'status', op: 'equals', value: 'active' }], search: [{ fields: ['email'], text: 'example' }], sort: { field: 'hireDate', dir: 'desc' } });

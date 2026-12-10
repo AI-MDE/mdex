@@ -2,6 +2,7 @@
 import { Ref } from './Ref.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Field } from './Field.jsx';
+import { TreePanel } from './TreePanel.jsx';
 import { Extensions } from '../extensions.js';
 import { FilterCriteria } from '../orchestrator.js';
 
@@ -45,7 +46,7 @@ export function List({ page, name, spec, cols, setCols }) {
     // each row's own rights when the application decides per record (authorize), else the panel's
     const mayOn = (r, kind) => r.may?.[kind] ?? v.may[kind].ok;
     const changes = v.may.remove.ok || rows.some(r => r.isNew);
-    const editable = (r, f) => f.field !== '.' && (r.isNew ? !f.bound : f.edit && mayOn(r, 'update'));
+    const editable = (r, f) => f.field !== '.' && !f.system && (r.isNew ? !f.bound : f.edit && mayOn(r, 'update'));
     const what = r => String(Object.values(r.values).find(x => x != null && x !== '') ?? 'the new row');
     // List hooks (pages-extensions.md, core 1): operations above the list and on each row; one with inputs opens its form
     const [asking, setAsking] = useState(null);          // { op, id }: an operation whose form is open
@@ -190,7 +191,8 @@ export function Detail({ page, name, model }) {
     const statusField = v.fields.find(f => f.values);
     const kind = op => Object.values(model.entities).flatMap(e => e.operations).find(o => o.id === op)?.kind;
     const heading = v.fields.find(f => f.control === 'title');
-    const editable = f => v.isNew ? !f.bound : f.edit && v.may.update.ok;
+    // A system field (a generated key, an audit time, a version) is never a person's to set, on a new record either.
+    const editable = f => !f.system && (v.isNew ? !f.bound : f.edit && v.may.update.ok);
     const readOnly = !v.isNew && v.fields.some(f => f.edit) && !v.may.update.ok;
     return (
         <>
@@ -198,11 +200,13 @@ export function Detail({ page, name, model }) {
             {readOnly && <p className="why" role="note">Read only: {v.may.update.why}</p>}
             <dl>
                 {v.fields.map(f => (
-                    <div key={f.field}>
-                        <dt>{f.label}</dt>
+                    <div key={f.field} className={f.system ? 'system' : undefined}>
+                        <dt>{f.label}{f.system && <span className="lock" title="Set by the system" aria-label="Set by the system">🔒</span>}</dt>
                         <dd>{editable(f)
                             ? <Input f={f} value={v.record[f.field]} record={v.record} onChange={x => page.edit(name, v.key, f.field, x)} />
-                            : <Field f={f} value={v.record[f.field]} record={v.record} />}</dd>
+                            : f.system && v.isNew && (v.record[f.field] === undefined || v.record[f.field] === '')
+                                ? <span className="system-pending">set when saved</span>
+                                : <Field f={f} value={v.record[f.field]} record={v.record} />}</dd>
                     </div>
                 ))}
             </dl>
@@ -459,7 +463,7 @@ function Pie({ v, colour, fmt, pct }) {
 }
 
 // The built-in types' components, in the registry (extensions.js) beside any an application adds.
-for (const [type, Component] of Object.entries({ List, Detail, Measures: MeasuresPanel, Filter: FilterPanel, Chart: ChartPanel })) Extensions.shared.implement(type, Component);
+for (const [type, Component] of Object.entries({ List, Tree: TreePanel, Detail, Measures: MeasuresPanel, Filter: FilterPanel, Chart: ChartPanel })) Extensions.shared.implement(type, Component);
 // the built-in controls' View and Editor, so that an application's panel can draw any field as the framework does
 for (const name of Extensions.shared.controls()) if (Extensions.shared.control(name).builtIn)
     Extensions.shared.implementControl(name, { View: ({ f, value }) => <Field f={{ ...f, control: name }} value={value} />, Editor: ({ f, value, onChange }) => <Input f={{ ...f, control: name }} value={value} onChange={onChange} /> });

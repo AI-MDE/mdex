@@ -34,6 +34,10 @@
 const BUILT_IN = [
     { type: 'List', title: 'List (many records)', rows: true },
     { type: 'Detail', title: 'Detail (one record)', rows: true, single: true },
+    // records nested under a parent of their own kind (projects with sub-projects): a tree that folds
+    { type: 'Tree', title: 'Tree (nested records)', rows: true, options: [
+        { name: 'parent', title: 'Parent', kind: 'field', accepts: ['link'], required: true, hint: 'The reference to a record of the same kind' },
+    ] },
     { type: 'Measures', title: 'Measures (counts and totals)', rows: true },
     { type: 'Filter', title: 'Filter (criteria for other panels)', rows: false },
     // a chart of the records by a field: how many, or the total of a number; bar or pie, the person switching

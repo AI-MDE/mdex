@@ -40,6 +40,10 @@ test('the runtime model: properties with their control, the key and Feature fiel
     assert.deepEqual(prop('status').values, ['Open', 'Shipped']);
     assert.deepEqual({ kind: prop('customer').kind, entity: prop('customer').entity }, { kind: 'relationship', entity: 'Customer' });
     assert.ok(prop('id').readOnly && prop('version').readOnly, 'the key and a Feature\'s field are the runtime\'s');
+    assert.ok(prop('id').system && prop('version').system, 'a generated key and a Feature\'s field are system fields: never a person\'s, on a new record too');
+    assert.ok(!prop('number').system && !prop('placed').system, 'a person\'s fields are not');
+    const supplied = RuntimeModel.from({ Code: { key: 'code', display: 'code', attributes: { code: { type: 'string' } }, operations: crud, relationships: {} } });
+    assert.ok(supplied.entities.Code.properties[0].readOnly && !supplied.entities.Code.properties[0].system, 'a key a person gives is read-only once saved, but theirs to give on a new record');
     assert.deepEqual(order.operations.find(o => o.operation === 'ship').roles, ['manager']);
     assert.equal(order.operations.find(o => o.operation === 'list').id, 'Order.read-list', 'a read is named as one');
     assert.deepEqual(model.entities.Customer.operations[0].roles, ['*'], 'an entity the authorization does not name is open to every role');
@@ -398,3 +402,18 @@ test('a page\'s icon is ui.json\'s, a profile\'s or a dashboard\'s; with none, t
     assert.equal(pages.sales.icon, '📈');
     assert.equal('icon' in pages.plain, false);
 });
+
+test('nested records (a reference to its own kind): the profile page lists them as a tree, unless ui.json says list', () => {
+    const nested = { Project: { title: 'Project', plural: 'Projects', key: 'id', display: 'name',
+        attributes: { id: { type: 'uuid', generated: true }, name: { type: 'string' }, parent: { type: 'reference', entity: 'Project' } },
+        operations: crud, relationships: { projects: { entity: 'Project', foreignKey: 'parent' } } } };
+    const m = RuntimeModel.from(nested);
+    assert.equal(m.entities.Project.parent, 'parent');
+    const listOf = overrides => Object.values(new ProfilePages(m, overrides).pages()).flatMap(p => Object.values(p.panels)).find(x => x.from === 'Project' && !x.where && x.type !== 'Detail' && x.type !== 'Filter');
+    const tree = listOf({});
+    assert.equal(tree.type, 'Tree');
+    assert.equal(tree.parent, 'parent');
+    assert.ok(tree.select.some(s => s.field === 'parent'), 'the parent is among its fields');
+    assert.equal(listOf({ Project: { view: 'list' } }).type, 'List');
+});
+

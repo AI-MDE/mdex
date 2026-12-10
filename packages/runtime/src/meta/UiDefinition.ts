@@ -17,7 +17,7 @@ export type Ui = {
   $schema: string; version?: number;
   style?: { accent?: string; density?: string };
   navigation?: Record<string, { landing?: string; menu?: string[] }>;
-  profiles?: Record<string, { omit?: boolean; icon?: string; columns?: string[]; filters?: string[]; hidden?: string[]; children?: string[]; tabs?: boolean }>;
+  profiles?: Record<string, { omit?: boolean; icon?: string; view?: "tree" | "list"; columns?: string[]; filters?: string[]; hidden?: string[]; children?: string[]; tabs?: boolean }>;
   pages?: Record<string, Page>;
   /** Pages as their designer saved them for everyone: the layout tree and the panels it changed, by page id. */
   layouts?: Record<string, { layout: unknown; panels?: unknown }>;

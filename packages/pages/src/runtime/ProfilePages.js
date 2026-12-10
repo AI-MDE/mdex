@@ -61,9 +61,13 @@ export class ProfilePages {
         const listed = o.columns
             ? o.columns.map(f => e.properties.find(p => p.field === f)).filter(Boolean)
             : [...e.properties.filter(p => p.field === e.label), ...e.properties.filter(p => p.field !== e.label && !p.readOnly && !hidden.has(p.field))].slice(0, LIST_COLUMNS);
+        // Nested records (projects with sub-projects): a tree, unless ui.json says a flat list (view: 'list').
+        const tree = e.parent && o.view !== 'list';
+        if (tree && !listed.some(p => p.field === e.parent)) listed.push(e.properties.find(p => p.field === e.parent));
         lookupFor(listed);
         panels[`${id}-list`] = {
-            type: 'List', entity: name, from: name, title: e.plural ?? e.name,
+            type: tree ? 'Tree' : 'List', entity: name, from: name, title: e.plural ?? e.name,
+            ...(tree ? { parent: e.parent } : {}),
             select: listed.map(p => ({ field: p.field, property: p.name, title: p.title })),
             search: listed.filter(p => p.kind === 'attribute').map(p => p.field),
             chooses: ctx,

@@ -23,6 +23,9 @@
     },
     "role-based-access": {
       "realization": "authorization.json, enforced by the engine for every operation"
+    },
+    "hierarchy": {
+      "realization": "adjacency-list: a parent reference; the runtime refuses a loop"
     }
   },
   "defaults": {

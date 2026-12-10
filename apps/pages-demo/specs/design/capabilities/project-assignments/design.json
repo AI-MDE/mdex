@@ -112,6 +112,15 @@
           "nullable": false,
           "onDelete": "restrict",
           "index": true
+        },
+        "parent": {
+          "title": "Parent project",
+          "description": "A sub-project is part of a larger project.",
+          "column": "parent_id",
+          "references": "Project",
+          "nullable": true,
+          "onDelete": "restrict",
+          "index": true
         }
       },
       "label": [
@@ -146,6 +155,11 @@
               }
             }
           ]
+        }
+      },
+      "features": {
+        "hierarchy": {
+          "parent": "parent"
         }
       }
     },

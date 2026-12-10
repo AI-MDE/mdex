@@ -108,6 +108,13 @@
           "tabs": {
             "type": "boolean",
             "description": "The children as tabs (the default), or one above the other."
+          },
+          "view": {
+            "enum": [
+              "tree",
+              "list"
+            ],
+            "description": "Its list, for an entity whose records nest under a parent of their own kind (the hierarchy Feature, or a reference to itself): a tree (the default) or a flat list."
           }
         }
       }

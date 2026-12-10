@@ -121,6 +121,11 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
     const keyOf = name => page.context[name].key ?? 'id';
     const opOf = id => Object.values(model.entities).flatMap(e => e.operations).find(x => x.id === id);
     const entityOf = id => Object.entries(model.entities).find(([, e]) => e.operations.some(x => x.id === id)) ?? [null, null];
+    // What a person may send: never a system field (a generated key, an audit time, a version), whatever the draft holds.
+    const withoutSystem = (op, fields) => {
+        const system = new Set((entityOf(op)[1]?.properties ?? []).filter(p => p.system).map(p => p.field));
+        return system.size ? Object.fromEntries(Object.entries(fields).filter(([k]) => !system.has(k))) : fields;
+    };
     // An operation open to every role says so with "*" (an entity the application's authorization does not name).
     const byModel = op => { const o = opOf(op); return !!o && (!roles.length || o.roles.includes('*') || o.roles.map(roleName).some(r => roles.includes(r))); };
     // Whether the person may run it, on this record if there is one: the application's answer, else the model's.
@@ -466,7 +471,7 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
                 const prop = e?.properties.find(x => x.name === s.property);
                 const c = prop ? controlFor(prop, e) : { control: 'text' };
                 // a column or field the page draws with another control (a registered one: core 1, controls)
-                const f = { field: s.field, label: s.title ?? s.property, edit: !!s.edit, bound: bound.includes(s.field), ...c, ...(s.control ? { control: s.control, given: c.control } : {}), ...helpOf(prop) };
+                const f = { field: s.field, label: s.title ?? s.property, edit: !!s.edit && !prop?.system, bound: bound.includes(s.field), ...(prop?.system ? { system: true } : {}), ...c, ...(s.control ? { control: s.control, given: c.control } : {}), ...helpOf(prop) };
                 const options = (c.control === 'link') && lookup(f.entity);
                 return options ? { ...f, options } : f;
             });
@@ -627,14 +632,14 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
                             : current()[page.context[l.context].from]?.find(r => String(r[keyOf(l.context)]) === String(l.key));
                         if (parent) record[l.field] = parent[l.of];
                     }
-                    const r = await operate(c.op, { action: 'create', from: c.from, record }, act(id));
+                    const r = await operate(c.op, { action: 'create', from: c.from, record: withoutSystem(c.op, record) }, act(id));
                     sent[c.key] = { ...record, id: r?.id ?? c.key };
                     for (const n of Object.keys(context)) if (context[n] === c.key) context[n] = sent[c.key].id;
                     draft.created.shift(); waited = 0; changed();
                 }
                 while (draft.changes.length) {
                     const c = draft.changes[0];
-                    await operate(c.op, { action: 'update', from: c.from, id: c.id, changes: c.fields }, act(id));
+                    await operate(c.op, { action: 'update', from: c.from, id: c.id, changes: withoutSystem(c.op, c.fields) }, act(id));
                     draft.changes.shift(); changed();
                 }
                 while (draft.removed.length) {

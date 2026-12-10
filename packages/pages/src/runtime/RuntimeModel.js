@@ -34,6 +34,8 @@ export class RuntimeModel {
             if (a.required) p.required = true;
             // Set by the runtime, never by a person: the key, a Feature's (audit, version), a generated value.
             if (field === (e.key ?? 'id') || a.generated || a.readOnly || a.source?.type === 'feature') p.readOnly = true;
+            // A system field: set by the system, never by a person, on a new record too (a key only when generated).
+            if (a.generated || a.readOnly || a.source?.type === 'feature') p.system = true;
             return p;
         });
         const grants = e.authorization;
@@ -45,8 +47,12 @@ export class RuntimeModel {
             // Who may run it: the application's authorization; an entity it does not name is open to every role.
             roles: grants ? Object.keys(grants[op] ?? {}) : ['*'],
         }));
+        // Nested records (the Method's `hierarchy` Feature, or a reference to its own kind): the reference to the parent.
+        const parent = e.features?.hierarchy?.parent
+            ?? attributes.find(([, a]) => a.type === 'reference' && a.entity === name)?.[0];
         return {
             name: e.title ?? name, plural: e.plural, key: e.key ?? 'id', label, properties,
+            ...(parent && e.attributes?.[parent] ? { parent } : {}),
             ...(e.description ? { description: e.description } : {}),
             statuses: e.states?.values ?? [],
             // Its state changes: from which states, to which, by which operation (a board moves a card by them).

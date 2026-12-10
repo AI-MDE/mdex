@@ -260,3 +260,22 @@ td.row-actions button { padding: 2px 8px; }
 /* an error's correlation ID (Ref.jsx): small, selected whole by a click */
 .ref { font-size: 11px; color: #6b7280; margin-left: .35rem; white-space: nowrap; }
 .ref code { user-select: all; font-size: 11px; background: #f3f4f6; padding: 0 .25rem; border-radius: 3px; }
+
+/* a system field (a generated key, an audit time, a version): the system's, never a person's to set */
+dl > div.system dt, dl > div.system dd { color: #6b7280; }
+.lock { font-size: 10px; margin-left: .3rem; opacity: .7; cursor: help; }
+.system-pending { font-style: italic; color: #9ca3af; }
+
+/* the Tree panel: nested records (projects with sub-projects) */
+ul.tree, ul.tree ul { list-style: none; margin: 0; padding: 0; }
+.tree-row { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 4px; cursor: pointer; }
+.tree-row:hover { background: #f3f4f6; }
+.tree-row.chosen { background: #e8eefc; }
+.tree-row.new .tree-label { font-style: italic; }
+.tree-row.removed { text-decoration: line-through; opacity: .6; }
+.tree-fold { width: 18px; text-align: center; color: #6b7280; padding: 0; }
+.tree-label { font-weight: 500; }
+.tree-count { font-size: 11px; color: #6b7280; background: #f3f4f6; border-radius: 8px; padding: 0 6px; }
+.tree-more { font-size: 12px; color: #6b7280; }
+.tree-add { margin-left: auto; opacity: 0; padding: 0 6px; }
+.tree-row:hover .tree-add, .tree-row.chosen .tree-add { opacity: 1; }

@@ -4,6 +4,29 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/pages 0.20.0, @ai-mde/runtime 0.23.0 (2026-12-10)
+
+The UI framework (`@ai-mde/pages`) is now this work's, owned from 2026-12-10. Spec: mde `specs/design/framework/ui-tree-and-system-fields.md`.
+
+- **A tree for nested records** (projects with sub-projects). An entity that applies `hierarchy`, or refers to its own kind, gets its profile page's list drawn as a **Tree** panel (`react/TreePanel.jsx`, a built-in panel type with a `parent` option):
+  - each record under its parent;
+  - folding (kept per page), the number under each;
+  - "＋" adds one under a node;
+  - a search keeps the matches and the branches leading to them;
+  - choosing a node chooses the record.
+
+  `ui.json`'s `profiles.<Entity>.view: "list"` keeps the flat list (the runtime's ui schema takes `view`). The forest is `src/nesting.js`.
+- **System fields read-only:** a generated key, a `generated` or `readOnly` attribute, and a Feature's (audit times, `version`) are `system` (`RuntimeModel`):
+  - never an input, on a new record too; shown muted with a lock, "set when saved" before a save;
+  - never sent in a create or update, whatever the draft holds.
+
+  A key a person gives is still theirs to give on a new record.
+- **The runtime realizes `hierarchy`** (`HierarchyFeature`):
+  - a record placed under itself or a descendant is refused (`no-cycle`);
+  - `maxDepth`, counting the moved subtree;
+  - `deleteWithChildren`: refuse (the default), cascade or reparent.
+- **pages-demo:** `Project` gains `parent` and applies `hierarchy`; the seed has sub-projects two levels deep (`npm run reset` to see them).
+
 ## @ai-mde/pages 0.19.0 (2026-12-10)
 
 - **A correlation ID with every call to the runtime** (runtime 0.22.0; asked by Ralph): one ID per user action, sent as

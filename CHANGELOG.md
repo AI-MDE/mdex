@@ -4,6 +4,23 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/runtime 0.21.0 (2026-12-10)
+
+**The starter declares the Method's script roles, each filled by the App Runner** (Method 0.7.4, the `mdex` Target).
+`mde verify` and the Workbench call an application's operations by role (`mde:build`, `mde:test`, …), but the
+starter wrote only the App Runner's own names, so agents wrote the roles by hand (one as `mdex-app test`, which
+didn't exist), and `mde verify` stopped on the missing ones.
+
+- **The starter's `package.json`:** `mde:install` `npm install`, `mde:build` `mdex-app build`, `mde:test`
+  `mdex-app test`, `mde:start` `mdex-app start`, `mde:health` `mdex-app status`, beside the App Runner's own names.
+  An application made before this adds the five lines.
+- **`mdex-app test`** (new): `app/tests/` against the application already running, starting nothing, as the
+  `mde:test` role requires. With `MDE_RESULTS_DIR` set (by `mde verify`), the results also as JUnit XML there
+  (`app-tests.xml`). `mdex-app verify` starts the application when it isn't running, then runs the same.
+- **`mdex-app build`** records what it built where the `mde:build` role says: `evidence/tests/raw/build.json`
+  (`{ "parts": [{ "name": "pages", "output": "app/frontend/dist", "files": N }] }`).
+- **Tests:** `test/starter.test.js` (the roles). **Docs:** `building-an-application.md`'s commands.
+
 ## @ai-mde/pages 0.17.2 (2026-12-09)
 
 **Fix: a paged list's `where` was applied again in the browser** to the page its source had already filtered. A

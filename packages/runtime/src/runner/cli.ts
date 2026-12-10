@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// `mdex-app <start|status|stop|restart|build|verify> [project]`: the App Runner (AppRunner.ts) from
+// `mdex-app <start|status|stop|restart|build|test|verify> [project]`: the App Runner (AppRunner.ts) from
 // the command line. The project is the folder with mde.json, found from the current folder upward.
 // An application's package.json names it for each command: "start": "mdex-app start", and so on.
 import fs from "node:fs";
 import path from "node:path";
 import { AppRunner } from "./AppRunner.ts";
 
-const ACTIONS = ["start", "status", "stop", "restart", "build", "verify"] as const;
+const ACTIONS = ["start", "status", "stop", "restart", "build", "test", "verify"] as const;
 type Action = typeof ACTIONS[number];
 
 function projectFrom(dir: string): string {
@@ -30,6 +30,7 @@ async function main(argv: string[]): Promise<number> {
       case "stop": await runner.stop(); return 0;
       case "status": { const s = await runner.status(); console.log(JSON.stringify(s, null, 2)); return s.status === "running" ? 0 : 1; }
       case "build": runner.build(); return 0;
+      case "test": return runner.test() ? 0 : 1;
       case "verify": return (await runner.verify()) ? 0 : 1;
     }
   } catch (e) {

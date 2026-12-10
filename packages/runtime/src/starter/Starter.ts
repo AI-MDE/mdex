@@ -97,6 +97,10 @@ export class Starter {
       scripts: {
         start: "mdex-app start", stop: "mdex-app stop", status: "mdex-app status", restart: "mdex-app restart",
         build: "mdex-app build", verify: "mdex-app verify",
+        // The Method's script roles (method/features/server/app-runtime-scripts.md), which mde verify and the
+        // Workbench call by role: the App Runner fills each.
+        "mde:install": "npm install", "mde:build": "mdex-app build", "mde:test": "mdex-app test",
+        "mde:start": "mdex-app start", "mde:health": "mdex-app status",
         dev: "node app/backend/app.ts",
         // The records back to the seed: the next start loads app/data/seed.json again.
         reset: "node -e \"require('fs').rmSync('app/data/data.json',{force:true})\"",

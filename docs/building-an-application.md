@@ -317,3 +317,4 @@ AUTH_SUPER_USER_ROLE=superUser
 | `npm run build` | the pages for production |
 | `npm run reset` | the records back to the seed (removes `app/data/data.json`; the next start loads the seed) |
 | `mde probe` | from outside: every operation exposed, each role allowed or refused as `authorization.json` says |
+| `mde:install`, `mde:build`, `mde:test`, `mde:start`, `mde:health` | the Method's roles over the same (`mde verify` and the Workbench call these): `npm install`, `mdex-app build`, `mdex-app test` (the tests against the running application, starting nothing: start it first), `mdex-app start`, `mdex-app status` |

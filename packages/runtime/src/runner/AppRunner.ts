@@ -10,7 +10,9 @@
 //             line runs this application's entry
 //   restart   stop, then start
 //   build     the pages for production (Vite, when the application has app/frontend/)
-//   verify    the application's tests (app/tests/), against the running application
+//   test      the application's tests (app/tests/), against the application already running: it starts nothing
+//             (the Method's mde:test role); their results also in $MDE_RESULTS_DIR (JUnit XML), when it is set
+//   verify    the application started when it isn't running, then its tests
 //
 // What a start recorded is in app/logs/run.json; the process's output in app/logs/app.log.
 import fs from "node:fs";
@@ -101,18 +103,37 @@ export class AppRunner {
     if (!fs.existsSync(path.join(frontend, "index.html"))) { this.#log("No pages to build (app/frontend/)."); return false; }
     const result = spawnSync(process.execPath, [this.#bin("vite"), "build", frontend], { cwd: this.project, stdio: "inherit", windowsHide: true });
     if (result.status !== 0) throw new Error("The pages did not build.");
+    this.#recordBuild(path.join(frontend, "dist"));
     return true;
+  }
+
+  // What was built, where the Method's mde:build role says (evidence/tests/raw/build.json, method/features/server/
+  // app-runtime-scripts.md): the pages. The backend is not built: the runtime runs its TypeScript as it is.
+  #recordBuild(output: string) {
+    const count = (dir: string): number => fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? count(path.join(dir, e.name)) : 1), 0) : 0;
+    const file = path.join(this.project, "evidence", "tests", "raw", "build.json");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ parts: [{ name: "pages", output: path.relative(this.project, output).split(path.sep).join("/"), files: count(output) }] }, null, 2) + "\n");
+  }
+
+  /** The application's tests (app/tests/), against the application already running; it starts nothing. True when they pass. */
+  test(): boolean {
+    const tests = path.join(this.project, "app", "tests");
+    if (!fs.existsSync(tests)) { this.#log("No tests (app/tests/)."); return true; }
+    const files = fs.readdirSync(tests).filter((f) => /\.test\.(ts|js|mjs)$/.test(f)).map((f) => path.join(tests, f));
+    // MDE_RESULTS_DIR (set by mde verify): the results as JUnit XML there too, beside what is printed
+    const results = process.env.MDE_RESULTS_DIR;
+    if (results) fs.mkdirSync(results, { recursive: true });
+    const reporters = results ? ["--test-reporter=spec", "--test-reporter-destination=stdout", "--test-reporter=junit", `--test-reporter-destination=${path.join(results, "app-tests.xml")}`] : [];
+    const result = spawnSync(process.execPath, ["--test", "--test-concurrency=1", ...reporters, ...files], { cwd: this.project, stdio: "inherit", env: { ...process.env, MDE_APP_URL: this.url }, windowsHide: true });
+    return result.status === 0;
   }
 
   /** The application's tests (app/tests/), the application running; true when they pass. */
   async verify(): Promise<boolean> {
     const status = await this.status();
     if (status.status !== "running") await this.start();
-    const tests = path.join(this.project, "app", "tests");
-    if (!fs.existsSync(tests)) { this.#log("No tests (app/tests/)."); return true; }
-    const files = fs.readdirSync(tests).filter((f) => /\.test\.(ts|js|mjs)$/.test(f)).map((f) => path.join(tests, f));
-    const result = spawnSync(process.execPath, ["--test", "--test-concurrency=1", ...files], { cwd: this.project, stdio: "inherit", env: { ...process.env, MDE_APP_URL: this.url }, windowsHide: true });
-    return result.status === 0;
+    return this.test();
   }
 
   #recorded(): { pid: number; entry: string } | null {

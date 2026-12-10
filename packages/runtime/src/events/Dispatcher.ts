@@ -8,6 +8,7 @@ import type { EventOutbox } from "./EventOutbox.ts";
 import type { Subscriptions, ActiveSubscription } from "./Subscriptions.ts";
 import type { Occurrence } from "./types.ts";
 import { DeliveryStatus } from "./DeliveryStatus.ts";
+import { DeliveryGiveUp } from "./DeliveryGiveUp.ts";
 
 /** Seconds before the next attempt, by attempts made: 1 min, 5 min, 30 min, 2 h, then 6 h. */
 const BACKOFF = [60, 300, 1800, 7200, 21600];
@@ -92,7 +93,12 @@ export class Dispatcher {
         done.delivered++;
       } catch (error) {
         const message = (error as Error).message;
-        if (delivery.attempts >= maxAttempts) {
+        if (DeliveryGiveUp.is(error)) {
+          // a refusal no retry will change: dead now (OWF's OutboxGiveUp)
+          await finish(DeliveryStatus.Dead, `gave up: ${message}`);
+          this.#options.log?.error(`subscription ${definition.id}: ${occurrence.type} ${occurrence.id} is dead, its consumer gave up: ${message}`);
+          done.dead++;
+        } else if (delivery.attempts >= maxAttempts) {
           await finish(DeliveryStatus.Dead, message);
           this.#options.log?.error(`subscription ${definition.id}: ${occurrence.type} ${occurrence.id} is dead after ${delivery.attempts} attempts: ${message}`);
           done.dead++;

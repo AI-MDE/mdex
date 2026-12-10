@@ -6,6 +6,7 @@
 //   GET  /events/<id>                                                 one, with its deliveries and attempts
 //   GET  /events/subscriptions                                        each subscription, with its backlog
 //   POST /events/subscriptions/<id>/deliveries/<event>/retry          a dead delivery made due again
+//   POST /events/subscriptions/<id>/deliveries/<event>/discard        a failed or dead delivery set aside for good
 //   GET  /history/<Entity>/<id>/events                                one record's occurrences
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Engine } from "../engine/Engine.ts";
@@ -71,6 +72,12 @@ export class EventRoutes {
       if (!await outbox.retry(subscriptionId, eventId, new Date())) throw notFound(`no dead delivery of ${eventId} to ${subscriptionId}`);
       this.#events.dispatcher.wake();
       this.#send(res, 200, { retried: true });
+      return true;
+    }
+    if (req.method === "POST" && segments.length === 6 && segments[1] === "subscriptions" && segments[3] === "deliveries" && segments[5] === "discard") {
+      const [subscriptionId, eventId] = [decodeURIComponent(segments[2]), decodeURIComponent(segments[4])];
+      if (!await outbox.discard(subscriptionId, eventId, new Date())) throw notFound(`no failed or dead delivery of ${eventId} to ${subscriptionId}`);
+      this.#send(res, 200, { discarded: true });
       return true;
     }
     this.#send(res, 404, { error: "Not found" });

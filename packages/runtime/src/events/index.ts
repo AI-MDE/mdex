@@ -13,5 +13,6 @@ export type { Consumer } from "./Consumer.ts";
 export { HandlerConsumer } from "./HandlerConsumer.ts";
 export { WebhookConsumer } from "./WebhookConsumer.ts";
 export { DeliveryStatus } from "./DeliveryStatus.ts";
+export { DeliveryGiveUp } from "./DeliveryGiveUp.ts";
 export type { DeliveryStatusValue } from "./DeliveryStatus.ts";
 export type { EventDefinition, SubscriptionDefinition, Occurrence, Raised, Delivery, Attempt, SubscriptionState } from "./types.ts";

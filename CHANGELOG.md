@@ -11,6 +11,23 @@ Changes to the packages in this repository, newest first. Each package's version
 title bar shows no count. The source keeps each page's cursor, so previous and next work. A test in
 `test/paging.test.mjs`.
 
+## @ai-mde/runtime 0.20.0 (2026-12-09)
+
+**The outbox, refined from OWF** (mde `specs/design/framework/inbox-outbox-policies.md` §1, step 1). The outbox was
+OWF's pattern already. It adds:
+
+- **Giving up:** a consumer throws `DeliveryGiveUp` (exported) for a refusal no retry will change, and the delivery
+  is `dead` at once, its error `gave up: …`, instead of after the last attempt. Recognised by name too, so a
+  consumer's own copy of the package works.
+- **Discard:** a failed or dead delivery set aside for good, in the new final state `discarded` (with `discardedAt`).
+  It is never tried again and doesn't hold back the subject's later occurrences. The route is
+  `POST /events/subscriptions/<id>/deliveries/<event>/discard`, for the administrator, beside retry; the outbox
+  interface has `discard()`.
+- **The webhook:**
+  - it sends the occurrence's `correlationId` as `X-Correlation-Id`;
+  - a 4xx answer (but 408 and 429) is given up; 408, 429 and 5xx are retried as before.
+- **Tests** in `test/events.test.js`; `docs/business-events.md` §4, §5 and §7.
+
 ## @ai-mde/pages 0.17.0 (2026-12-09)
 
 **The rest of the extension points: controls, List hooks, panels that read their own data, page templates and pages

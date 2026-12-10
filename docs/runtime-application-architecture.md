@@ -1,7 +1,7 @@
 ---
 type: architecture
 title: The MDE runtime and the application
-status: an overview of what is built (@ai-mde/runtime 0.19.2, @ai-mde/auth 0.3.0, @ai-mde/help 0.1.0, @ai-mde/pages 0.17.0) and what is proposed, each marked
+status: an overview of what is built (@ai-mde/runtime 0.20.0, @ai-mde/auth 0.3.0, @ai-mde/help 0.1.0, @ai-mde/pages 0.17.0) and what is proposed, each marked
 date: 2026-12-09
 ---
 
@@ -11,7 +11,7 @@ The MDE runtime runs an application from its design, with no generated backend c
 
 This paper is the architectural overview: the components, how the runtime starts, how a request and a transaction flow through it, where the records and the users are kept, how the application's own code is called, how it is tested, and how it is configured. Each part is marked:
 
-- **Built:** in `@ai-mde/runtime` 0.19.2, `@ai-mde/auth` 0.3.0, `@ai-mde/help` 0.1.0 or `@ai-mde/pages` 0.17.0, tested in their suites and in CI.
+- **Built:** in `@ai-mde/runtime` 0.20.0, `@ai-mde/auth` 0.3.0, `@ai-mde/help` 0.1.0 or `@ai-mde/pages` 0.17.0, tested in their suites and in CI.
 - **Partly built:** some of it is; the rest is said.
 - **Proposed:** designed here, not built yet.
 
@@ -1047,7 +1047,7 @@ The runtime is one realization of the Method's application architecture; an appl
 | `Application`, the container, `Config`, `beforeTransaction`, `app.transaction` | Built (2026-10-19) |
 | Composition: the entity factory, adapter plugins (`registerPlugin`, `selectPlugin`, `MDE_ADAPTERS`), disposal in reverse order, clean-up after a failed start, the application's own log | Built (2026-10-20, 0.8) |
 | Neutral error contracts (`src/contracts/`); architecture-boundary tests | Built (2026-10-20) |
-| Business events: catalog, recorder, outbox, subscriptions, dispatcher, handler and webhook consumers; outbox and consumers replaceable | Built (0.6; replaceable 0.8); a dedicated PostgreSQL outbox, external events and replay next |
+| Business events: catalog, recorder, outbox, subscriptions, dispatcher, handler and webhook consumers; outbox and consumers replaceable; giving up, discard, the correlation id sent out | Built (0.6; replaceable 0.8; from OWF 0.20); a dedicated PostgreSQL outbox, the inbox and replay next |
 | Work items (case work, ad-hoc) | Built (0.7); process mode and the agent runner next ([case-work.md](case-work.md)) |
 | Online help (`@ai-mde/help`), on the runtime and in NestJS | Built (0.8); HR-Prototypex has its guide and panel |
 | `ProcessEngine` port | Port only (2026-10-20); no BPMN adapter |

@@ -70,6 +70,8 @@ export type Delivery = {
   nextAttemptAt?: string | null;
   lastError?: string | null;
   deliveredAt?: string | null;
+  /** When an administrator set it aside (`discarded`). */
+  discardedAt?: string | null;
 };
 
 /** Every attempt, kept: a failure is never only the last error on its delivery. */

@@ -9,7 +9,7 @@ export { GrantAuthorizer, SELF } from "./engine/GrantAuthorizer.ts";
 export type { Authorizer, Decision, Restriction } from "./engine/Authorizer.ts";
 export type { TransactionObserver } from "./engine/TransactionObserver.ts";
 export type { BusinessEventSink } from "./engine/BusinessEventSink.ts";
-export { BusinessEvents, DeliveryStatus } from "./events/index.ts";
+export { BusinessEvents, DeliveryStatus, DeliveryGiveUp } from "./events/index.ts";
 export type { Occurrence, SubscriptionDefinition, Consumer } from "./events/index.ts";
 export { EventRaiser } from "./entity/EventRaiser.ts";
 export { WorkItemClass, WorkItemTypeClass, AssignmentClass, AssignmentTypeClass, LinkClass, CommentClass, Target, TargetKind, WorkItemStatus } from "./work/index.ts";

@@ -203,3 +203,49 @@ test("subscriptions: a new one begins at the end (or the start); an unrealized a
   await assert.rejects(broken.be.start(), /the handler missing is not a method/);
   void be;
 });
+
+// ---- borrowed from OWF (mde specs/design/framework/inbox-outbox-policies.md §1) ----
+
+test("dispatcher: a consumer that gives up makes the delivery dead at once; a failed or dead one can be discarded, for good", async () => {
+  const { DeliveryGiveUp } = await import("../src/events/DeliveryGiveUp.ts");
+  const handlers = { async refuse() { throw new DeliveryGiveUp("the receiver refused it"); }, async down() { throw new Error("down"); } };
+  const { be, record, clock } = setup({ handlers, maxAttempts: 8, subscriptions: {
+    r: { on: ["assignment-made"], do: { handler: "refuse" } },
+    d: { on: ["assignment-made"], do: { handler: "down" } },
+  } });
+  await be.start(); be.stop();
+  await record(tx([op("Assignment", "create", "create", { id: "a1", assigns: "e1", percent: 1 })]));
+  const result = await be.dispatcher.drain();
+  assert.deepEqual([result.dead, result.failed], [1, 1], "given up: dead on its first attempt, not after the eighth");
+  const [given] = await be.outbox.deliveries("r");
+  assert.equal(given.status, DeliveryStatus.Dead);
+  assert.match(given.lastError, /^gave up: the receiver refused it/);
+  assert.equal(DeliveryGiveUp.is(Object.assign(new Error("x"), { name: "DeliveryGiveUp" })), true, "known by its name too, from another copy");
+
+  const [failed] = await be.outbox.deliveries("d");
+  assert.equal(await be.outbox.discard("d", failed.eventId, clock.at), true, "a failed one discarded");
+  assert.equal((await be.outbox.deliveries("d"))[0].status, DeliveryStatus.Discarded);
+  clock.at = new Date(clock.at.getTime() + 3_600_000);
+  assert.equal((await be.dispatcher.drain()).failed, 0, "never tried again");
+  assert.equal(await be.outbox.discard("d", failed.eventId, clock.at), false, "a discarded one is not discarded again");
+  assert.equal(await be.outbox.retry("d", failed.eventId, clock.at), false, "nor retried");
+  assert.equal(await be.outbox.discard("r", given.eventId, clock.at), true, "a dead one discarded");
+
+  await record(tx([op("Assignment", "create", "create", { id: "a1", assigns: "e1", percent: 2 })]));
+  assert.equal((await be.dispatcher.drain()).failed, 1, "a discarded delivery doesn't hold back the subject's next occurrence");
+});
+
+test("webhook: sends the occurrence's correlation id; a 4xx refusal is given up, a 408, 429 or 5xx is retried", async () => {
+  const { DeliveryGiveUp } = await import("../src/events/DeliveryGiveUp.ts");
+  const statuses = [200, 400, 404, 408, 429, 503];
+  const sent = [];
+  const fetchImpl = async (url, init) => { sent.push(init); return new Response(null, { status: statuses[sent.length - 1] }); };
+  const setting = (n) => ({ EVENT_WEBHOOK_PAYROLL_URL: "https://payroll.example/hook", EVENT_WEBHOOK_PAYROLL_SECRET: "s3cret" })[n];
+  const consumer = new WebhookConsumer({ setting, fetchImpl });
+  const sub = { id: "s", on: ["assignment-made"], do: { webhook: "payroll" } };
+  await consumer.handle({ id: "evt_1", type: "assignment-made", data: {}, correlationId: "req-42" }, sub);
+  assert.equal(sent[0].headers["X-Correlation-Id"], "req-42");
+  const outcome = async () => { try { await consumer.handle({ id: "evt_2", type: "assignment-made", data: {} }, sub); return "ok"; } catch (e) { return DeliveryGiveUp.is(e) ? "gave up" : "retry"; } };
+  assert.deepEqual([await outcome(), await outcome(), await outcome(), await outcome(), await outcome()], ["gave up", "gave up", "retry", "retry", "retry"]);
+  assert.equal("X-Correlation-Id" in sent[1].headers, false, "none when the occurrence has none");
+});

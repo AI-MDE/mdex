@@ -44,4 +44,6 @@ export interface EventOutbox {
   attempts(subscriptionId: string, eventId: string): Promise<Attempt[]>;
   /** A dead delivery made due again (an administrator's retry). */
   retry(subscriptionId: string, eventId: string, now: Date): Promise<boolean>;
+  /** A failed or dead delivery set aside for good (an administrator's discard): `discarded`, never tried again. */
+  discard(subscriptionId: string, eventId: string, now: Date): Promise<boolean>;
 }

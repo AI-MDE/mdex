@@ -121,4 +121,14 @@ export class StoreEventOutbox implements EventOutbox {
       return true;
     });
   }
+
+  async discard(subscriptionId: string, eventId: string, now: Date) {
+    return this.#store.transaction(async () => {
+      const id = deliveryId(subscriptionId, eventId);
+      const d = (await this.#store.document(DELIVERIES, id)) as Delivery | undefined;
+      if (!d || (d.status !== DeliveryStatus.Dead && d.status !== DeliveryStatus.Failed)) return false;
+      await this.#store.putDocument(DELIVERIES, id, { ...d, status: DeliveryStatus.Discarded, nextAttemptAt: null, discardedAt: iso(now) } as unknown as StoredRecord);
+      return true;
+    });
+  }
 }

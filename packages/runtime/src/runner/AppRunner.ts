@@ -98,11 +98,17 @@ export class AppRunner {
   }
 
   /** The pages for production, when the application has them; returns false when it has none. */
-  build(): boolean {
+  /** The pages built for production. With `capture`, the build's output is kept, and a failure's error says why. */
+  build({ capture = false }: { capture?: boolean } = {}): boolean {
     const frontend = path.join(this.project, "app", "frontend");
     if (!fs.existsSync(path.join(frontend, "index.html"))) { this.#log("No pages to build (app/frontend/)."); return false; }
-    const result = spawnSync(process.execPath, [this.#bin("vite"), "build", frontend], { cwd: this.project, stdio: "inherit", windowsHide: true });
-    if (result.status !== 0) throw new Error("The pages did not build.");
+    const result = spawnSync(process.execPath, [this.#bin("vite"), "build", frontend], { cwd: this.project, stdio: capture ? "pipe" : "inherit", encoding: "utf8", windowsHide: true });
+    if (result.status !== 0) {
+      // the error itself: colours, Vite's banner lines and stack frames left out
+      const why = capture ? `${result.stderr ?? ""}\n${result.stdout ?? ""}`.replace(/\x1b\[[0-9;]*m/g, "").split(/\r?\n/).map((l) => l.trim())
+        .filter((l) => l && !/^at |^✗ Build failed|^error during build:?$|^vite v/i.test(l) && /error|cannot|could not|failed|not found|unexpected|expected/i.test(l)).slice(0, 3).join("; ") : "";
+      throw new Error(`The pages did not build${why ? `: ${why}` : "."}`);
+    }
     this.#recordBuild(path.join(frontend, "dist"));
     return true;
   }

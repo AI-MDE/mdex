@@ -9,6 +9,7 @@ The MDE runtime and the applications that run on it, in one repository.
 | [packages/help](packages/help) | `@ai-mde/help`: online help, the user guide beside the page; Node and NestJS adapters, a React panel | not yet |
 | [packages/pages](packages/pages) | `@ai-mde/pages`: the framework's pages, drawn from the runtime's model by convention (a profile page for each root entity, `RuntimeApp`), or written as JSON on a layout tree, with a designer; filters, charts, help, and panel types an application adds | not yet |
 | [apps/hr-prototypex](apps/hr-prototypex) | HR-Prototype on the runtime: React and Carbon pages, Entity Classes, scenarios, its user guide | no |
+| [apps/skeleton](apps/skeleton) | the framework's smoke test: a tiny application with what agents rely on (logins, rules, roles, a composition); `mde prepare` runs it before preparing a project | no |
 | [apps/pages-demo](apps/pages-demo) | the framework's demo: hr-runtime's design with every page the framework's, and a Kanban and a Gantt chart of its own (`npm run demo:pages`, port 3094) | no |
 
 ## Docs

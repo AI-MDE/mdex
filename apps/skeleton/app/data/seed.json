@@ -1,0 +1,41 @@
+{
+  "_note": "The skeleton's records: a writer (a member: signs in through user-account), a reader and an administrator who are no member ($users).",
+  "Member": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "fullName": "Ana Writer",
+      "email": "ana@example.com"
+    }
+  ],
+  "Notebook": [
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "title": "First notes",
+      "owner": "11111111-1111-4111-8111-111111111111"
+    }
+  ],
+  "NotebookPage": [
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "notebook": "22222222-2222-4222-8222-222222222222",
+      "heading": "Welcome",
+      "body": "The first page."
+    }
+  ],
+  "$users": [
+    {
+      "email": "admin@example.com",
+      "name": "Admin",
+      "roles": [
+        "admin"
+      ]
+    },
+    {
+      "email": "rui@example.com",
+      "name": "Rui Reader",
+      "roles": [
+        "reader"
+      ]
+    }
+  ]
+}

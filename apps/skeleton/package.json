@@ -1,0 +1,41 @@
+{
+  "name": "skeleton",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "mdex-app start",
+    "stop": "mdex-app stop",
+    "status": "mdex-app status",
+    "restart": "mdex-app restart",
+    "build": "mdex-app build",
+    "verify": "mdex-app verify",
+    "mde:install": "npm install",
+    "mde:build": "mdex-app build",
+    "mde:test": "mdex-app test",
+    "mde:start": "mdex-app start",
+    "mde:health": "mdex-app status",
+    "dev": "node app/backend/app.ts",
+    "reset": "node -e \"require('fs').rmSync('app/data/data.json',{force:true})\"",
+    "test": "node --test --test-concurrency=1 \"app/tests/*.test.ts\""
+  },
+  "dependencies": {
+    "@ai-mde/runtime": "file:../../packages/runtime",
+    "@ai-mde/auth": "file:../../packages/auth",
+    "@ai-mde/help": "file:../../packages/help",
+    "@ai-mde/pages": "file:../../packages/pages",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.1.0"
+  }
+}

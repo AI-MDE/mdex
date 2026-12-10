@@ -1,0 +1,352 @@
+{
+  "type": "capability-design",
+  "capability": "notebooks",
+  "realizes": "specs/requirements/capabilities/notebooks/overview.md",
+  "entities": {
+    "Member": {
+      "realizes": "specs/requirements/capabilities/notebooks/member.md",
+      "title": "Member",
+      "plural": "Members",
+      "description": "A person who writes or reads notebooks; each member signs in (user-account).",
+      "storage": {
+        "table": "members"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "description": "Record identity.",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "fullName": {
+          "title": "Full name",
+          "description": "The member's name.",
+          "businessType": "string",
+          "column": "full_name",
+          "type": "text",
+          "nullable": false
+        },
+        "email": {
+          "title": "Email",
+          "description": "Where the member signs in.",
+          "businessType": "string",
+          "column": "email",
+          "type": "text",
+          "nullable": false
+        }
+      },
+      "relationships": {},
+      "label": [
+        "fullName"
+      ],
+      "states": null,
+      "features": {
+        "user-account": {
+          "email": "email",
+          "name": "fullName",
+          "roles": [
+            "writer"
+          ]
+        }
+      },
+      "operations": {
+        "read": {
+          "title": "View members",
+          "inputs": [],
+          "outputs": "list"
+        },
+        "create": {
+          "title": "Add member",
+          "inputs": [
+            "fullName",
+            "email"
+          ],
+          "outputs": "record"
+        },
+        "update": {
+          "title": "Save member",
+          "inputs": [
+            "fullName",
+            "email"
+          ],
+          "outputs": "record"
+        }
+      }
+    },
+    "Notebook": {
+      "realizes": "specs/requirements/capabilities/notebooks/notebook.md",
+      "title": "Notebook",
+      "plural": "Notebooks",
+      "description": "A member's notebook: drafted, then published.",
+      "storage": {
+        "table": "notebooks"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "description": "Record identity.",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "title": {
+          "title": "Title",
+          "description": "What the notebook is about.",
+          "businessType": "string",
+          "column": "title",
+          "type": "text",
+          "nullable": true
+        },
+        "status": {
+          "title": "Status",
+          "description": "Draft until published.",
+          "businessType": "enum",
+          "column": "status",
+          "type": "text",
+          "nullable": false,
+          "values": [
+            "Draft",
+            "Published"
+          ],
+          "default": "Draft"
+        }
+      },
+      "relationships": {
+        "owner": {
+          "title": "Owner",
+          "description": "Notebook belongs to Member.",
+          "column": "owner_id",
+          "references": "Member",
+          "nullable": false,
+          "onDelete": "restrict",
+          "index": true,
+          "kind": "association"
+        }
+      },
+      "label": [
+        "title"
+      ],
+      "states": {
+        "attribute": "status",
+        "values": [
+          "Draft",
+          "Published"
+        ],
+        "initial": "Draft",
+        "transitions": [
+          {
+            "from": "Draft",
+            "to": "Published",
+            "operation": "publish"
+          }
+        ]
+      },
+      "features": {},
+      "operations": {
+        "read": {
+          "title": "View notebooks",
+          "inputs": [],
+          "outputs": "list"
+        },
+        "create": {
+          "title": "New notebook",
+          "inputs": [
+            "title",
+            "owner"
+          ],
+          "outputs": "record",
+          "enforces": [
+            {
+              "rule": "titled",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ]
+        },
+        "update": {
+          "title": "Save notebook",
+          "inputs": [
+            "title"
+          ],
+          "outputs": "record",
+          "enforces": [
+            {
+              "rule": "titled",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ]
+        },
+        "delete": {
+          "title": "Delete notebook",
+          "inputs": [],
+          "outputs": "none"
+        },
+        "publish": {
+          "title": "Publish",
+          "inputs": [],
+          "outputs": "record"
+        }
+      }
+    },
+    "NotebookPage": {
+      "realizes": "specs/requirements/capabilities/notebooks/notebook-page.md",
+      "title": "Page",
+      "plural": "Pages",
+      "description": "A page of a notebook: part of it, deleted with it.",
+      "storage": {
+        "table": "notebook_pages"
+      },
+      "attributes": {
+        "id": {
+          "title": "Id",
+          "description": "Record identity.",
+          "businessType": "uuid",
+          "column": "id",
+          "type": "uuid",
+          "nullable": false,
+          "key": "primary"
+        },
+        "heading": {
+          "title": "Heading",
+          "description": "The page's heading, unique in its notebook.",
+          "businessType": "string",
+          "column": "heading",
+          "type": "text",
+          "nullable": false
+        },
+        "body": {
+          "title": "Body",
+          "description": "What the page says.",
+          "businessType": "text",
+          "column": "body",
+          "type": "text",
+          "nullable": true
+        }
+      },
+      "relationships": {
+        "notebook": {
+          "title": "Notebook",
+          "description": "Page is part of Notebook.",
+          "column": "notebook_id",
+          "references": "Notebook",
+          "nullable": false,
+          "onDelete": "cascade",
+          "index": true,
+          "kind": "composition"
+        }
+      },
+      "label": [
+        "heading"
+      ],
+      "states": null,
+      "features": {},
+      "operations": {
+        "read": {
+          "title": "View pages",
+          "inputs": [],
+          "outputs": "list"
+        },
+        "create": {
+          "title": "Add page",
+          "inputs": [
+            "notebook",
+            "heading",
+            "body"
+          ],
+          "outputs": "record",
+          "enforces": [
+            {
+              "rule": "unique-heading",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ]
+        },
+        "update": {
+          "title": "Save page",
+          "inputs": [
+            "heading",
+            "body"
+          ],
+          "outputs": "record",
+          "enforces": [
+            {
+              "rule": "unique-heading",
+              "where": "service",
+              "refusal": {
+                "status": 422,
+                "code": "business-rule"
+              }
+            }
+          ]
+        },
+        "delete": {
+          "title": "Remove page",
+          "inputs": [],
+          "outputs": "none"
+        }
+      }
+    }
+  },
+  "rules": {
+    "titled": {
+      "realizes": "specs/requirements/capabilities/notebooks/notebook.md",
+      "title": "A notebook has a title",
+      "text": "A notebook needs a title.",
+      "entity": "Notebook",
+      "kind": "constraint",
+      "forbid": {
+        "title": {
+          "condition": "absent"
+        }
+      },
+      "message": "Give the notebook a title."
+    },
+    "unique-heading": {
+      "realizes": "specs/requirements/capabilities/notebooks/notebook-page.md",
+      "title": "Unique heading",
+      "text": "No two pages of one notebook share a heading.",
+      "entity": "NotebookPage",
+      "kind": "code",
+      "method": "uniqueHeading",
+      "message": "This notebook already has a page with that heading."
+    }
+  },
+  "useCases": {
+    "publish-a-notebook": {
+      "realizes": "specs/requirements/capabilities/notebooks/use-cases/publish-a-notebook.md",
+      "title": "Publish a notebook",
+      "goal": "A member's notebook is written and published.",
+      "steps": [
+        "The writer creates a notebook.",
+        "The writer adds its pages.",
+        "The writer publishes it."
+      ],
+      "actors": [
+        "writer"
+      ],
+      "operations": [
+        "Notebook.create",
+        "NotebookPage.create",
+        "Notebook.publish"
+      ],
+      "pages": []
+    }
+  },
+  "pages": {}
+}

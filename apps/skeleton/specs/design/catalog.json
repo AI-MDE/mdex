@@ -1,0 +1,21 @@
+{
+  "type": "design-catalog",
+  "features": {
+    "user-account": {
+      "realization": "@ai-mde/auth users linked to the records that are people, kept in the runtime's store"
+    },
+    "standard-errors": {
+      "realization": "the runtime's refusals"
+    },
+    "role-based-access": {
+      "realization": "authorization.json, enforced by the engine for every operation"
+    }
+  },
+  "defaults": {
+    "application": [
+      "standard-errors",
+      "role-based-access"
+    ],
+    "entity": []
+  }
+}

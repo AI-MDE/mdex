@@ -1,0 +1,7 @@
+{
+  "type": "mde",
+  "specs": "./specs",
+  "app": "./app",
+  "work": "./work",
+  "evidence": "./evidence"
+}

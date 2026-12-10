@@ -1,0 +1,63 @@
+{
+  "$comment": "The skeleton's roles: a writer writes and publishes; a reader reads; admin manages users (AUTH_ADMIN_ROLE).",
+  "roles": {
+    "writer": {
+      "title": "Writer",
+      "description": "Writes and publishes notebooks."
+    },
+    "reader": {
+      "title": "Reader",
+      "description": "Reads notebooks."
+    },
+    "admin": {
+      "title": "Administrator",
+      "description": "Manages users."
+    }
+  },
+  "Member": {
+    "read": [
+      "writer",
+      "reader",
+      "admin"
+    ],
+    "create": [
+      "admin"
+    ],
+    "update": [
+      "admin"
+    ]
+  },
+  "Notebook": {
+    "read": [
+      "writer",
+      "reader"
+    ],
+    "create": [
+      "writer"
+    ],
+    "update": [
+      "writer"
+    ],
+    "delete": [
+      "writer"
+    ],
+    "publish": [
+      "writer"
+    ]
+  },
+  "NotebookPage": {
+    "read": [
+      "writer",
+      "reader"
+    ],
+    "create": [
+      "writer"
+    ],
+    "update": [
+      "writer"
+    ],
+    "delete": [
+      "writer"
+    ]
+  }
+}

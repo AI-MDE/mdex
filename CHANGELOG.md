@@ -4,6 +4,35 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/runtime 0.21.1 (2026-12-10)
+
+- **`AppRunner.build({ capture: true })`:** the build's output is kept, and a failure's error says why, with Vite's
+  error line itself (colours, its banner and stack frames left out): *The pages did not build: Could not resolve
+  "./missing-module.ts" from "app/frontend/src/main.tsx"*. Without `capture`, as before. `mde prepare` uses it.
+
+## apps/skeleton (2026-12-10)
+
+**The skeleton application: the framework's smoke test** (mde `specs/design/tools/prepare.md`). `mde prepare` (tools
+0.4.77) copies it into a scratch folder, links the project's installed packages, and runs it before preparing a
+project: when it passes, the framework and its install work.
+
+- **One capability, `notebooks`:**
+  - `Member`, people who sign in (`user-account`);
+  - `Notebook`, Draft → Published, with a constraint;
+  - `NotebookPage`, a composition child, with a code rule in an Entity Class;
+  - three roles: writer, reader, admin;
+  - a seed with an administrator and a reader in `$users`.
+- **Tests** (`app/tests/skeleton.test.ts`):
+  - health, with the design loaded;
+  - a transition;
+  - the constraint and the code rule refusing, each naming its rule;
+  - the composition's delete;
+  - a role refused (403);
+  - with logins: a password, a wrong one, no session (401), and a disabled user refused.
+
+  All pass, with logins on and with logins off (the login test skipped).
+- Its base files are the runtime's starter (0.21.0).
+
 ## @ai-mde/runtime 0.21.0 (2026-12-10)
 
 **The starter declares the Method's script roles, each filled by the App Runner** (Method 0.7.4, the `mdex` Target).

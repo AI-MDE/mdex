@@ -14,12 +14,15 @@
 //
 // The runtime is the page's own origin (it serves the pages); `headers` carry who is calling when there are no logins
 // (x-role), and a session cookie goes with every request.
+import { Extensions } from '../extensions.js';
+
 const CALLS_KEPT = 50;
 
 export class RuntimeSource {
     /** A source for one page: the lists it reads are its panels' and its lookups'. */
     static forPage(page, { origin = '', headers = {}, fetchImpl } = {}) {
-        const lists = new Set([...Object.values(page.panels ?? {}).map(p => p.from), ...Object.values(page.lookups ?? {}).map(l => l.from)].filter(Boolean));
+        // a panel that reads its own data (a registered type with ownData) is not the page's to read
+        const lists = new Set([...Object.values(page.panels ?? {}).filter(p => !Extensions.shared.ownData(p.type)).map(p => p.from), ...Object.values(page.lookups ?? {}).map(l => l.from)].filter(Boolean));
         return new RuntimeSource({ lists: [...lists], origin, headers, fetchImpl });
     }
 

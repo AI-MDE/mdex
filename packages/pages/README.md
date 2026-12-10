@@ -31,6 +31,7 @@ online help (`@ai-mde/help`) in this repository. It was `c:\mde\page-framework` 
 - `RuntimeModel` turns the runtime's `GET /model` into this framework's model.
 - `ProfilePages` gives a profile page for each root entity, one that is not a composition child: its list, the chosen record, and the records that refer to it, with composition children edited in place.
 - `RuntimeSource` uses the runtime's one REST API as the pages' source.
+- `Extensions` (`src/extensions.js`) is where an application adds to the framework: panel types, controls, operation forms, page templates (`templatePages`, the built-in dashboards and profiles first) and pages of its own.
 
 Imported as `@ai-mde/pages/runtime`. |
 | `src/react/RuntimeApp.jsx` | A whole application on the runtime: its model, its profile pages, a menu of those the person may read, and their roles (`/auth/me`, or `?role=` with no logins). Imported as `@ai-mde/pages/react`. It is what `mde init --stack mde-runtime` puts in an application's `main.tsx`. |

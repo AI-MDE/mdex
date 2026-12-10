@@ -1,4 +1,5 @@
 import { useNavigation } from './Navigation.js';
+import { Extensions } from '../extensions.js';
 
 // A reference: shown by its record's label when the page's lookup gives one, and a link to the page that views that
 // record when the page catalog has one for this person (Navigation).
@@ -13,8 +14,14 @@ function LinkValue({ f, value }) {
         : <span className="link" title={f.entity}>{label}</span>;
 }
 
-// A value drawn by its property's role in the model: the same field looks the same on every page and in every app.
-export function Field({ f, value }) {
+// A value drawn by its property's role in the model: the same field looks the same on every page and in every app. A
+// control an application registered (extensions.js) draws it its own way, empty values too.
+export function Field({ f, value, record }) {
+    const own = Extensions.shared.control(f.control);
+    if (own && !own.builtIn && own.View) return <own.View f={f} value={value} record={record} />;
+    return <BuiltInField f={f} value={value} />;
+}
+function BuiltInField({ f, value }) {
     if (value == null || value === '') return <span className="none">—</span>;
     switch (f.control) {
         case 'title': return <strong>{value}</strong>;

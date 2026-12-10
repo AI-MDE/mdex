@@ -8,8 +8,16 @@ const ROLE = {
     contact: 'contact',
     flag: 'checkbox',
 };
-/** The control for an entity's property: { control, values?, entity? }. */
+import { Extensions } from './extensions.js';
+
+/** The control for an entity's property: { control, values?, entity? }: the model's, unless an application registered
+ *  a default control that accepts it (extensions.js); a page may still name another (the orchestrator). */
 export function controlFor(property, entity) {
+    const c = modelControl(property, entity);
+    const own = Extensions.shared.defaultControl(property, c.control);
+    return own ? { ...c, control: own } : c;
+}
+function modelControl(property, entity) {
     if (property.kind === 'relationship') return { control: 'link', entity: property.entity };
     // A property the model gives its values (an enum): a choice of them, drawn as a badge.
     if (property.values?.length) return { control: 'badge', values: property.values };

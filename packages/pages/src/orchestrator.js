@@ -384,6 +384,8 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
         /** A panel's part of the page data, with what to draw for each field and what may be changed. */
         view(name, term, sort) {
             const p = page.panels[name], e = model.entities[p.entity];
+            // a panel that reads its own data: nothing of the page's for it
+            if (Extensions.shared.ownData(p.type)) return { name, type: p.type, entity: p.entity, ownData: true };
             // the panel's own search and sort, kept: given by the panel that draws the rows, used by others (a title
             // bar's count), so that a view without them is the same page, not another read
             const kept = shownAs[name] ??= { term: '', sort: null };
@@ -456,18 +458,23 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
             const bound = Object.keys(p.where ?? {});
             const fields = (p.select ?? []).map(s => {
                 const prop = e?.properties.find(x => x.name === s.property);
-                const f = { field: s.field, label: s.title ?? s.property, edit: !!s.edit, bound: bound.includes(s.field), ...(prop ? controlFor(prop, e) : { control: 'text' }), ...helpOf(prop) };
-                const options = f.control === 'link' && lookup(f.entity);
+                const c = prop ? controlFor(prop, e) : { control: 'text' };
+                // a column or field the page draws with another control (a registered one: core 1, controls)
+                const f = { field: s.field, label: s.title ?? s.property, edit: !!s.edit, bound: bound.includes(s.field), ...c, ...(s.control ? { control: s.control, given: c.control } : {}), ...helpOf(prop) };
+                const options = (c.control === 'link') && lookup(f.entity);
                 return options ? { ...f, options } : f;
             });
             const values = r => Object.fromEntries(fields.map(f => [f.field, value(r, f.field)]));
             const actions = (p.operations ?? []).filter(op => !/\.read(-|$)/.test(op) && !/\.update$/.test(op) && can(op));
             const may = { update: right(p, 'update'), add: right(p, 'add'), remove: right(p, 'remove') };
-            const head = { name, type: p.type, entity: p.entity, fields, actions, may, each: !!p.each, parent: parent?.id ?? null };
+            // List hooks (core 1): operations above the list (toolbar) and on each row (rowActions); its empty message
+            const hooks = { ...(p.toolbar ? { toolbar: p.toolbar.filter(op => can(op)) } : {}), ...(p.empty ? { empty: p.empty } : {}) };
+            const head = { name, type: p.type, entity: p.entity, fields, actions, may, each: !!p.each, parent: parent?.id ?? null, ...hooks };
             // the application's authorize may answer per record: each row's own rights, a Detail's for its record
             const own = r => (authorize && !p.each && r && !r._new ? { may: { update: rightOn(p, 'update', r).ok, remove: rightOn(p, 'remove', r).ok } } : {});
             const row = r => ({ key: p.each ? r : r?.id ?? r, values: values(r), isNew: !p.each && !!r?._new, removed: !p.each && !!r?._removed,
-                chosen: !!p.chooses && String(r[keyOf(p.chooses)]) === String(context[p.chooses]), ...own(r) });
+                chosen: !!p.chooses && String(r[keyOf(p.chooses)]) === String(context[p.chooses]), ...own(r),
+                ...(p.rowActions && !p.each && r && !r._new ? { actions: p.rowActions.filter(op => can(op, r)) } : {}) });
             if (p.type === 'Detail') {
                 const r = rows.find(x => !x._removed);
                 const mine = authorize && r && !r._new ? { may: { update: rightOn(p, 'update', r), add: may.add, remove: rightOn(p, 'remove', r) }, actions: actions.filter(op => can(op, r)) } : {};
@@ -482,6 +489,7 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
             if (!p) return true;
             if (data?._refused?.[p.from] || paged[name]?.refused) return true;   // a list the person's roles may not read (403)
             if (p.type === 'Measures' || p.type === 'Filter' || p.type === 'Chart') return false; // a measure of none is 0; a filter always has its fields
+            if (Extensions.shared.ownData(p.type)) return false;                 // it reads its own
             const needs = Object.values(p.where ?? {}).flatMap(v => [...String(v).matchAll(/\{([\w-]+)/g)].map(m => m[1]))
                 .filter(n => !plain(n) || page.context[n].required);            // an empty plain value is no condition
             if (needs.some(n => context[n] == null)) return true;

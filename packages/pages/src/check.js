@@ -3,7 +3,7 @@
 // against that data. An AI's page is checked the same way as a person's.
 import { check as checkLayout, panelsOf } from './tree.js';
 import { FILTER_OPS, FilterCriteria, CONTEXT_VALUES, pageSizeOf } from './orchestrator.js';
-import { Extensions } from './extensions.js';
+import { Extensions, accepts } from './extensions.js';
 import { controlFor } from './controls.js';
 
 /** The panel types a page may use: the built-ins and every registered one (extensions.js). */
@@ -82,7 +82,18 @@ export function checkPage(page, model, data) {
             for (const x of extra) if (names.includes(x) || page.context?.[x]) out.push(`${n}: ${x} is the name of its ${x === FilterCriteria.searchName(p) ? 'quick search' : 'More filters'} and of another filter or choice`);
             continue;
         }
-        if (type?.rows === false) continue;   // a registered type that draws no records: its own check said what it needs
+        if (type?.rows === false || type?.ownData) continue;   // a registered type that draws no records, or reads its own: its own check said what it needs
+        // a field drawn with another control: one registered that accepts it
+        for (const s of p.select ?? []) {
+            if (!s.control) continue;
+            const c = Extensions.shared.control(s.control), prop = e.properties.find(q => q.name === s.property);
+            if (!c) out.push(`${n}: ${s.field} is drawn by ${s.control}, not a registered control`);
+            else if (prop && !accepts(c, prop, controlFor(prop, e).control)) out.push(`${n}: the control ${s.control} does not draw ${s.field}`);
+        }
+        // List hooks: operations above it and on each row, of the model
+        for (const op of [...(p.toolbar ?? []), ...(p.rowActions ?? [])])
+            if (!Object.values(model.entities).some(x => x.operations.some(o => o.id === op))) out.push(`${n}: no operation ${op}`);
+        if (p.rowActions && p.each) out.push(`${n}: a list of items has no row actions`);
         for (const op of p.operations ?? [])
             if (!Object.values(model.entities).some(x => x.operations.some(o => o.id === op))) out.push(`${n}: no operation ${op}`);
         for (const kind of ['update', 'add', 'remove'])

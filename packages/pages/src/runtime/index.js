@@ -4,3 +4,4 @@ export { ProfilePages } from './ProfilePages.js';
 export { RuntimeSource } from './RuntimeSource.js';
 export { DashboardPages } from './DashboardPages.js';
 export { Extensions } from '../extensions.js';
+export { templatePages, BUILT_IN_TEMPLATES } from './templates.js';

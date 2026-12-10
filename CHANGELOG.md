@@ -4,6 +4,47 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/pages 0.17.0 (2026-12-09)
+
+**The rest of the extension points: controls, List hooks, panels that read their own data, page templates and pages
+of the application's own** (mde `specs/design/framework/pages-extensions.md`, core 1, the rest of build step 1).
+
+- **Controls are registered** like panel types: `Extensions.shared.add({ controls: [{ name, title, accepts?, default?,
+  View, Editor? }] })`.
+  - The eight built-ins (text, title, badge, date, number, contact, checkbox, link) are in the registry, their View and
+    Editor given by `Field.jsx` and `Input`, so an application's own panel can draw any field as the framework does.
+  - `accepts`: `{ kinds?, roles?, types?, controls? }`. Each one given must match the property: its kind, its role,
+    its type, the control the model gives it.
+  - **A page names another control** for a field: `select: [{ field, property, control: 'avatar' }]`. The view keeps
+    the model's control as `given`. The page check refuses a control that isn't registered or doesn't accept the
+    field.
+  - **`default: true`:** the control draws every field it accepts, unless a page names another.
+  - Without an `Editor`, a field with that control is shown read only where it would be edited.
+- **List hooks:**
+  - `toolbar: [ops]`: operations above the list, for the person's roles.
+  - `rowActions: [ops]`: operations on each row, each row's own, through the application's `authorize`. One with
+    inputs opens its form above the list, filled from that row. A row's button doesn't choose the row.
+  - `empty`: the message when there is nothing.
+  - The page check: the operations are the model's, and a list of items has no row actions.
+- **`ownData: true`** on a panel type: it reads its own data. The page reads nothing for it, the page check doesn't
+  look for its list, `RuntimeSource.forPage` leaves it out, and it is always drawn.
+- **Page templates:** `{ name, pages(model, ui) }`. The dashboards and the profiles are the two built-in templates
+  (`src/runtime/templates.js`). `RuntimeApp` asks the registry for its pages: the built-ins first, then an
+  application's templates, then its own written pages (`pages`). An application may replace a built-in.
+  `templatePages(model, ui)` is exported from `@ai-mde/pages/runtime`.
+- **Pages of the application's own:** `{ id, title, roles?, Component }`. Each is in `RuntimeApp`'s menu for its
+  roles and drawn in the same shell and navigation, with `{ model, roles, origin, headers, navigation }`. It has no
+  designer.
+- **The sample** with `?hooks=1` has Transfer on each row of the employee list and draws the email by its user name,
+  a control it registers.
+- **Tests:**
+  - `test/extensions.test.mjs`, 6 tests;
+  - `test/ui/hooks.test.mjs`, a row's Transfer and the registered control, in a browser.
+- **Not yet:**
+  - the Workbench still names `ProfilePages` and `DashboardPages` itself;
+  - a type's `options` are fields only, not a full JSON Schema;
+  - add-ons are not registered.
+
 ## @ai-mde/pages 0.16.0 (2026-12-09)
 
 **Operations that ask for input, and authorization the application supplies** (mde

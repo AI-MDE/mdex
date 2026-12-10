@@ -47,8 +47,16 @@ export function List({ page, name, spec, cols, setCols }) {
     const changes = v.may.remove.ok || rows.some(r => r.isNew);
     const editable = (r, f) => f.field !== '.' && (r.isNew ? !f.bound : f.edit && mayOn(r, 'update'));
     const what = r => String(Object.values(r.values).find(x => x != null && x !== '') ?? 'the new row');
+    // List hooks (pages-extensions.md, core 1): operations above the list and on each row; one with inputs opens its form
+    const [asking, setAsking] = useState(null);          // { op, id }: an operation whose form is open
+    const rowOps = rows.some(r => r.actions?.length);
+    const act = (op, id) => (page.form?.(op, id) ? setAsking(a => (a?.op === op && a.id === id ? null : { op, id })) : page.run(op, id != null ? { id } : {}));
     return (
         <>
+            {v.toolbar?.length > 0 && <div className="list-toolbar" role="toolbar" aria-label={`${spec.title ?? name} actions`}>
+                {v.toolbar.map(op => <button key={op} disabled={page.busy} onClick={() => act(op, null)}>{opTitle(op)}{page.form?.(op) ? '…' : ''}</button>)}
+            </div>}
+            {asking && <OperationForm key={`${asking.op}:${asking.id}`} page={page} op={asking.op} id={asking.id} onDone={() => setAsking(null)} />}
             {spec.search && <input className="search" type="search" placeholder="Search" value={term} onChange={e => setTerm(e.target.value)} aria-label={`Search ${spec.title ?? name}`} />}
             {rows.length ? (
                 // wider than its panel (its columns' widths, or contents that do not wrap): scrolled sideways
@@ -70,14 +78,16 @@ export function List({ page, name, spec, cols, setCols }) {
                                 onMouseDown={e => { e.preventDefault(); e.stopPropagation(); }} onDragStart={e => { e.preventDefault(); e.stopPropagation(); }}
                                 onPointerDown={e => widen(f.field, e)} />}
                         </th>
-                    ))}{changes && <th className="row-ops" aria-label="Remove" />}</tr></thead>
+                    ))}{rowOps && <th className="row-actions" aria-label="Actions" />}{changes && <th className="row-ops" aria-label="Remove" />}</tr></thead>
                     <tbody>
                         {rows.map(r => (
                             <tr key={r.key} className={[r.chosen && 'chosen', r.isNew && 'new', r.removed && 'removed'].filter(Boolean).join(' ')} aria-selected={r.chosen}
                                 onClick={spec.chooses && !r.removed ? () => page.choose(spec.chooses, r.key) : undefined} style={spec.chooses ? { cursor: 'pointer' } : undefined}>
                                 {shown.map(f => <td key={f.field}>{editable(r, f) && !r.removed
-                                    ? <Input f={f} value={r.values[f.field]} onChange={x => page.edit(name, r.key, f.field, x)} />
-                                    : <Field f={f} value={r.values[f.field]} />}</td>)}
+                                    ? <Input f={f} value={r.values[f.field]} record={r.values} onChange={x => page.edit(name, r.key, f.field, x)} />
+                                    : <Field f={f} value={r.values[f.field]} record={r.values} />}</td>)}
+                                {rowOps && <td className="row-actions">{(r.actions ?? []).map(op => <button key={op} className="quiet" disabled={page.busy}
+                                    aria-label={`${opTitle(op)} ${what(r)}`} onClick={e => { e.stopPropagation(); act(op, r.key); }}>{opTitle(op)}{page.form?.(op, r.key) ? '…' : ''}</button>)}</td>}
                                 {changes && <td className="row-ops">{r.removed
                                     ? <button className="quiet" aria-label={`Keep ${what(r)}`} title="Keep it" onClick={e => { e.stopPropagation(); page.restore(name, r.key); }}>↺</button>
                                     : (mayOn(r, 'remove') || r.isNew) && <button className="quiet x" aria-label={`Remove ${what(r)}`} title={r.isNew ? 'Drop this new row' : 'Remove (when the page is saved)'}
@@ -87,7 +97,7 @@ export function List({ page, name, spec, cols, setCols }) {
                     </tbody>
                 </table>
                 </div>
-            ) : <p className={v.paging?.loading ? 'loading' : v.paging?.error ? 'error' : 'empty'}>{v.paging?.loading ? 'Reading…' : v.paging?.error || (term ? `Nothing matches “${term}”.` : 'None.')}</p>}
+            ) : <p className={v.paging?.loading ? 'loading' : v.paging?.error ? 'error' : 'empty'}>{v.paging?.loading ? 'Reading…' : v.paging?.error || (term ? `Nothing matches “${term}”.` : v.empty ?? 'None.')}</p>}
             {v.paging && <Pager page={page} name={name} paging={v.paging} shown={rows.filter(r => !r.isNew).length} />}
             {v.may.add.ok && <AddRow page={page} name={name} v={v} />}
         </>
@@ -127,7 +137,13 @@ function AddRow({ page, name, v }) {
 }
 
 /** A field to edit, by its property's control: a choice of its values, a date, a number, a box, text. */
-export function Input({ f, value, onChange }) {
+export function Input({ f, value, onChange, record }) {
+    // a control an application registered: its Editor, or shown read only when it has none
+    const own = Extensions.shared.control(f.control);
+    if (own && !own.builtIn) return own.Editor ? <own.Editor f={f} value={value} onChange={onChange} record={record} /> : <Field f={f} value={value} record={record} />;
+    return <BuiltInInput f={f} value={value} onChange={onChange} />;
+}
+function BuiltInInput({ f, value, onChange }) {
     const common = { 'aria-label': f.label, onClick: e => e.stopPropagation() };
     if (f.values) return <select {...common} value={value ?? ''} onChange={e => onChange(e.target.value)}>{f.values.map(s => <option key={s}>{s}</option>)}</select>;
     if (f.options) {                                          // a link: one of the other entity's records
@@ -185,8 +201,8 @@ export function Detail({ page, name, model }) {
                     <div key={f.field}>
                         <dt>{f.label}<Help text={f.help} about={f.label} /></dt>
                         <dd>{editable(f)
-                            ? <Input f={f} value={v.record[f.field]} onChange={x => page.edit(name, v.key, f.field, x)} />
-                            : <Field f={f} value={v.record[f.field]} />}</dd>
+                            ? <Input f={f} value={v.record[f.field]} record={v.record} onChange={x => page.edit(name, v.key, f.field, x)} />
+                            : <Field f={f} value={v.record[f.field]} record={v.record} />}</dd>
                     </div>
                 ))}
             </dl>
@@ -226,7 +242,7 @@ export function OperationForm({ page, op, id, record, onDone }) {
         const wrong = page.checkInput(op, args);
         setProblems(wrong);
         if (wrong.length) return false;
-        const done = await page.run(op, { id, ...args }, `${form.title}: done`);
+        const done = await page.run(op, id != null ? { id, ...args } : args, `${form.title}: done`);
         if (done) onDone();
         return done;
     };
@@ -252,6 +268,8 @@ export function OperationForm({ page, op, id, record, onDone }) {
     );
 }
 
+// an operation's title: the model's, else its name
+const opTitle = op => label(op);
 const label = op => { const s = op.split('.').pop().replace(/-/g, ' '); return s[0].toUpperCase() + s.slice(1); };
 /** A dashboard's measures: each a tile with its value, and its largest groups when it is by a field. */
 export function MeasuresPanel({ page, name }) {
@@ -442,5 +460,8 @@ function Pie({ v, colour, fmt, pct }) {
 
 // The built-in types' components, in the registry (extensions.js) beside any an application adds.
 for (const [type, Component] of Object.entries({ List, Detail, Measures: MeasuresPanel, Filter: FilterPanel, Chart: ChartPanel })) Extensions.shared.implement(type, Component);
+// the built-in controls' View and Editor, so that an application's panel can draw any field as the framework does
+for (const name of Extensions.shared.controls()) if (Extensions.shared.control(name).builtIn)
+    Extensions.shared.implementControl(name, { View: ({ f, value }) => <Field f={{ ...f, control: name }} value={value} />, Editor: ({ f, value, onChange }) => <Input f={{ ...f, control: name }} value={value} onChange={onChange} /> });
 /** A panel type's component: a built-in or a registered one. */
 export const panelComponent = type => Extensions.shared.panel(type)?.Component;

@@ -16,9 +16,9 @@ import { PageCatalog } from '@ai-mde/runtime/catalog';
 import { Page } from './Page.jsx';
 import { Navigation } from './Navigation.js';
 import { RuntimeModel } from '../runtime/RuntimeModel.js';
-import { ProfilePages } from '../runtime/ProfilePages.js';
-import { DashboardPages } from '../runtime/DashboardPages.js';
+import { templatePages } from '../runtime/templates.js';
 import { RuntimeSource } from '../runtime/RuntimeSource.js';
+import { Extensions } from '../extensions.js';
 
 async function json(path, headers) {
     const r = await fetch(path, { credentials: 'include', headers: { Accept: 'application/json', ...headers } });
@@ -74,10 +74,11 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
         addEventListener('popstate', back);
         return () => removeEventListener('popstate', back);
     }, []);
-    // The UI definition's dashboards (its pages of kind dashboard, with those a capability design kept merged in).
-    const dashboards = useMemo(() => (model ? new DashboardPages(model, ui.pages ?? {}).pages() : {}), [model, ui]);
-    // The pages, each as its designer saved it for everyone when it has been (ui.json's layouts): its layout and panels.
-    const base = useMemo(() => (model ? { ...dashboards, ...new ProfilePages(model, ui.profiles).pages(), ...own } : {}), [model, dashboards, ui.profiles, own]);
+    // The pages from the templates (Extensions … templates: the built-in dashboards and profiles first, then the
+    // application's), its own written pages over them, and its own components (Extensions … pages), each as its
+    // designer saved it for everyone when it has been (ui.json's layouts): its layout and panels.
+    const custom = useMemo(() => Object.fromEntries(Extensions.shared.pages().map(p => [p.id, { ...p, custom: true, pattern: 'custom' }])), []);
+    const base = useMemo(() => (model ? { ...templatePages(model, ui), ...own, ...custom } : {}), [model, ui, own, custom]);
     const withSaved = (page, saved) => (saved ? { ...page, layout: saved.layout, panels: { ...page.panels, ...(saved.panels ?? {}) } } : page);
     const pages = useMemo(() => Object.fromEntries(Object.entries(base).map(([id, page]) => [id, withSaved(page, ui.layouts?.[id])])), [base, ui.layouts]);
     // The designer's store for a page: its layout saved for everyone in ui.json (PUT /meta/ui/layouts/<page>), or removed.
@@ -102,7 +103,7 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
         const ops = model ? Object.values(model.entities).flatMap(e => e.operations) : [];
         return p => {
             if (!acting.length) return true;
-            if (p.pattern === 'dashboard') return !p.roles?.length || p.roles.some(r => acting.includes(r));
+            if (p.custom || p.pattern === 'dashboard') return !p.roles?.length || p.roles.some(r => acting.includes(r));
             const op = ops.find(o => o.id === Object.values(p.panels)[0]?.operations?.[0]);
             return !op || op.roles.includes('*') || op.roles.some(r => acting.includes(r));
         };
@@ -115,7 +116,7 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
         return ids.filter(k => pages[k] && allowed(pages[k])).map(k => [k, pages[k]]);
     }, [pages, ui, roles, allowed]);
     const shown = pages[id] && allowed(pages[id]) ? id : menu[0]?.[0];
-    const source = useMemo(() => (shown ? RuntimeSource.forPage(pages[shown], { origin, headers }) : null), [shown, pages, origin]); // eslint-disable-line
+    const source = useMemo(() => (shown && !pages[shown]?.custom ? RuntimeSource.forPage(pages[shown], { origin, headers }) : null), [shown, pages, origin]); // eslint-disable-line
 
     if (state.error) return <p role="alert" className="error">{state.error}</p>;
     if (!model) return <p className="busy">Loading…</p>;
@@ -155,7 +156,8 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
                 {menu.map(([pid, p]) => <button key={pid} className={pid === shown ? 'chosen' : 'quiet'} aria-current={pid === shown ? 'page' : undefined} onClick={() => go(pid)}>{p.title}</button>)}
             </nav>
             <Navigation.Provider value={navigation}>
-                {shown ? <Page key={`${shown}:${visit}`} page={pages[shown]} model={model} source={source} roles={acting} authorize={authorize}
+                {shown && pages[shown].custom ? (() => { const Own = pages[shown].Component; return <div className="custom-page" key={`${shown}:${visit}`}><Own model={model} roles={acting} origin={origin} headers={headers} navigation={navigation} /></div>; })()
+                    : shown ? <Page key={`${shown}:${visit}`} page={pages[shown]} model={model} source={source} roles={acting} authorize={authorize}
                     canDesign={state.design} store={state.design ? storeFor(shown) : undefined} saved={!!ui.layouts?.[shown]} /> : <p>There is no page for your roles.</p>}
             </Navigation.Provider>
         </div>

@@ -204,3 +204,7 @@ td.row-ops button { background: none; color: #a33; border: 0; }
 .pager { display: flex; align-items: center; gap: 4px; justify-content: flex-end; padding: 6px 0 0; color: #5b6476; font-size: 13px; }
 .pager .where { min-width: 9em; text-align: center; }
 .pager button[disabled] { opacity: .35; cursor: default; }
+/* an operation's form (pages-extensions.md, core 2c) */
+.op-form { margin-top: 10px; padding: 10px 12px; border: 1px solid #ccd3de; border-radius: 8px; background: #f7f9fc; }
+.op-form .required { color: #b42318; }
+.op-form .problems { color: #b42318; margin: 6px 0; padding-left: 18px; }

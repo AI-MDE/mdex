@@ -34,13 +34,20 @@ export class Extensions {
     static shared = new Extensions();
 
     #panels = new Map();
+    #forms = new Map();
 
     constructor() {
         for (const p of BUILT_IN) this.#panels.set(p.type, { ...p, builtIn: true });
     }
 
     /** An extension: its panel types. A type already registered is refused, unless it says `replaces: true`. */
-    add({ panels = [] } = {}) {
+    add({ panels = [], forms = [] } = {}) {
+        // an operation's own form, in place of the one its inputs give: { operation, Component({ page, form, record, submit, cancel }) }
+        for (const f of forms) {
+            if (!f?.operation || !f.Component) throw new Error('a form with no operation or no Component');
+            if (this.#forms.has(f.operation) && !f.replaces) throw new Error(`a form for ${f.operation} is registered already`);
+            this.#forms.set(f.operation, f);
+        }
         for (const p of panels) {
             if (!p?.type) throw new Error('a panel type with no type');
             const was = this.#panels.get(p.type);
@@ -55,6 +62,9 @@ export class Extensions {
         const was = this.#panels.get(type) ?? fail(`no panel type ${type}`);
         this.#panels.set(type, { ...was, Component });
     }
+
+    /** The application's own form for an operation, if it registered one. */
+    form(operation) { return this.#forms.get(operation) ?? null; }
 
     /** Every panel type's name, the built-ins first. */
     panelTypes() { return [...this.#panels.keys()]; }

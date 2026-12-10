@@ -86,8 +86,19 @@ test('an edit saved, a status changed: the page read again, the list and detail 
     await detail.getByRole('button', { name: 'Apply' }).click();
     await page.getByRole('status').filter({ hasText: 'Status: on-leave' }).waitFor();
     assert.equal(await panel(page, 'employee-list').locator('tr[aria-selected="true"] mark').innerText(), 'on-leave');
-    await detail.getByRole('button', { name: 'Transfer' }).click();
-    await page.getByRole('status').filter({ hasText: 'needs a department' }).waitFor();
+    // Transfer asks for a department and a position (its inputs): checked before it is sent, then done
+    await detail.getByRole('button', { name: 'Transfer…' }).click();
+    const form = detail.getByRole('dialog', { name: 'Transfer' });
+    assert.equal(await form.getByRole('combobox', { name: 'Department' }).inputValue(), 'Engineering', 'filled from the record');
+    await form.getByRole('combobox', { name: 'Department' }).selectOption('');
+    await form.getByRole('button', { name: 'Transfer' }).click();
+    assert.deepEqual(await form.getByRole('alert').locator('li').allInnerTexts(), ['Department is required']);
+    await form.getByRole('combobox', { name: 'Department' }).selectOption('Finance');
+    await form.getByRole('combobox', { name: 'Position' }).selectOption('Financial Analyst');
+    await form.getByRole('button', { name: 'Transfer' }).click();
+    await page.getByRole('status').filter({ hasText: 'Transfer: done' }).waitFor();
+    assert.equal(await form.count(), 0, 'closed when done');
+    assert.match(await panel(page, 'employee-list').locator('tr[aria-selected="true"]').innerText(), /Finance/);
     assert.match(page.url(), /\?employee=e2$/);
     await page.close();
 });

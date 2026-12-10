@@ -448,6 +448,11 @@
         {
           "id": "employee.transfer",
           "kind": "lifecycle",
+          "title": "Transfer",
+          "inputs": [
+            { "name": "departmentName", "property": "Department", "required": true },
+            { "name": "positionTitle", "property": "Position", "required": true }
+          ],
           "roles": [
             "hr-administrator",
             "hr-manager",

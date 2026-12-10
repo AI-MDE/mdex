@@ -32,7 +32,7 @@ const styleOf = (style = {}) => ({
     ...(style.density === 'compact' ? { '--gap': '.35rem', fontSize: '14px' } : {}),
 });
 
-export function RuntimeApp({ origin = '', headers: given, pages: own = {} }) {
+export function RuntimeApp({ origin = '', headers: given, pages: own = {}, authorize = null }) {
     // With no logins (AUTH_MODE=none) the caller names its role: ?role=<role> in the address, sent as x-role.
     const headers = useMemo(() => given ?? (new URLSearchParams(location.search).get('role') ? { 'x-role': new URLSearchParams(location.search).get('role') } : {}), [given]);
     const [state, setState] = useState({ model: null, ui: {}, catalog: null, roles: [], design: false, superUserRole: null, error: '' });
@@ -155,7 +155,7 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {} }) {
                 {menu.map(([pid, p]) => <button key={pid} className={pid === shown ? 'chosen' : 'quiet'} aria-current={pid === shown ? 'page' : undefined} onClick={() => go(pid)}>{p.title}</button>)}
             </nav>
             <Navigation.Provider value={navigation}>
-                {shown ? <Page key={`${shown}:${visit}`} page={pages[shown]} model={model} source={source} roles={acting}
+                {shown ? <Page key={`${shown}:${visit}`} page={pages[shown]} model={model} source={source} roles={acting} authorize={authorize}
                     canDesign={state.design} store={state.design ? storeFor(shown) : undefined} saved={!!ui.layouts?.[shown]} /> : <p>There is no page for your roles.</p>}
             </Navigation.Provider>
         </div>

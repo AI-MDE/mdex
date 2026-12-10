@@ -10,9 +10,9 @@ function merged(page, address) {
     return '?' + q.toString();
 }
 
-export function usePage(page, model, source, roles = []) {
+export function usePage(page, model, source, roles = [], authorize = null) {
     const who = roles.join(',');
-    const orchestrator = useMemo(() => createPage(page, model, { ...source, roles }), [page, model, source, who]); // eslint-disable-line
+    const orchestrator = useMemo(() => createPage(page, model, { ...source, roles, authorize }), [page, model, source, who, authorize]); // eslint-disable-line
     useEffect(() => {                                                  // unsaved changes: asked before leaving
         const ask = e => { if (orchestrator.dirty) { e.preventDefault(); e.returnValue = ''; } };
         addEventListener('beforeunload', ask);
@@ -82,12 +82,18 @@ export function usePage(page, model, source, roles = []) {
         /** The panels as they are being designed, given before they are drawn (no redraw of its own). */
         preview(panels) { orchestrator.usePanels(panels); },
         roles,
+        /** An operation's form (its inputs), null when it asks for none; what is wrong with an input; who may. */
+        form: (op, key) => orchestrator.form(op, key),
+        checkInput: (op, values) => orchestrator.checkInput(op, values),
+        may: (op, key) => orchestrator.may(op, key),
         say(message) { setState(s => ({ ...s, message, failed: false })); },
+        /** An operation run; true when it was done (its message shown), false when refused (the reason shown). */
         async run(op, args, done) {
             setState(s => ({ ...s, busy: true, message: '' }));
             try { await orchestrator.run(op, args); setState(s => ({ ...s, busy: false, message: done ?? 'Saved' })); }
-            catch (e) { setState(s => ({ ...s, busy: false, message: e.message, failed: true })); return; }
+            catch (e) { setState(s => ({ ...s, busy: false, message: e.message, failed: true })); return false; }
             setState(s => ({ ...s, failed: false }));
+            return true;
         },
     };
 }

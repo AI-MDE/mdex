@@ -4,6 +4,44 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/pages 0.16.0 (2026-12-09)
+
+**Operations that ask for input, and authorization the application supplies** (mde
+`specs/design/framework/pages-extensions.md`, core 2c and 2d, build step 4).
+
+- **An operation's form.** The model's operations may have `inputs`: `[{ name, property?, required?, title? }]`.
+  - **`RuntimeModel`** keeps the runtime's `inputs`, the attributes an operation takes, required as the attribute is.
+    They were dropped. On the demo this affects WorkItem reclassify and move, Assignment assign, and Comment add: their
+    buttons used to send only the record's id.
+  - **The orchestrator:**
+    - `form(op, key)`: the inputs as fields, each drawn by its property's control. A link gets the page's lookup and an
+      enum gets its values, and each field starts with the record's value. It returns null for an operation that asks
+      for nothing.
+    - `checkInput(op, values)`: checks that required fields are filled, numbers are numbers, dates are dates, and each
+      choice is one of the choices.
+    - `run()` refuses input that doesn't pass ("Not sent: …") and sends nothing. The server still validates.
+  - **Detail:** an operation with inputs is a button with "…". It opens the form under the actions, says what's
+    wrong beside it, and closes when the operation is done ("Transfer: done").
+  - **An application's own form:** `Extensions.shared.add({ forms: [{ operation, Component }] })`. The component gets
+    `{ page, form, record, submit, cancel }`, and `submit(values)` checks and runs.
+  - **The sample's Transfer** asks for a department and a position, both required, and does the transfer.
+- **Authorization the application supplies:** `authorize({ roles, entity, operation, record }, byModel)`. It returns
+  `true`/`false` or `{ ok, why }`, and `byModel` is what the model's roles say.
+  - It is given to `Page` (`authorize`), `RuntimeApp` and `createPage`.
+  - It decides each operation, and each record where there is one:
+    - a Detail's rights and actions for its record;
+    - each list row's edit and remove (`row.may`);
+    - `edit`, `remove` and `run`.
+
+    The reason it gives is the page's message.
+  - `may(op, key)` asks it.
+  - Without it, the model's roles decide, as before. The UI only shows and hides; the server still decides.
+- **Tests:**
+  - `test/operations.test.mjs`, 5 tests;
+  - the Directory's browser test now opens Transfer's form, sends it empty, then fills it in and transfers.
+- **Not yet:** the runtime starter's `pages.d.ts` doesn't declare `RuntimeApp`'s `authorize`, so a TypeScript starter
+  application can't pass it yet. That is a runtime change.
+
 ## @ai-mde/pages 0.15.0 (2026-12-09)
 
 **Values in the page's context, and lists read a page at a time** (mde `specs/design/framework/pages-extensions.md`,

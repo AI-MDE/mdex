@@ -17,6 +17,11 @@
 // says it can apply (capabilities: { page, sort, search, filters: [ops] }); what it cannot is applied here, to the page
 // it gave. Without, the whole list is read as before and paged here. A record chosen that is not on the page is read
 // alone (readOne). The draft is kept by record, so a change on one page is kept while another is shown, and saved.
+//
+// Operations that ask for input (core 2c): an operation's inputs (the model's: { name, property?, required?, title? })
+// are a form, form(op, key), each field drawn by the control its property gives; checked before it is sent
+// (checkInput), and run() refuses what does not pass. Who may (core 2d): the application may decide, authorize({ roles,
+// entity, operation, record }, byModel), each operation and, where there is one, each record; else the model's roles.
 import { controlFor } from './controls.js';
 import { Measures } from './measures.js';
 import { Extensions } from './extensions.js';
@@ -98,7 +103,7 @@ export function sortRows(rows, sort, valueOf = (r, f) => r?.[f]) {
     });
 }
 
-export function createPage(page, model, { read, operate, readPage, readOne, capabilities = {}, roles = [] }) {
+export function createPage(page, model, { read, operate, readPage, readOne, capabilities = {}, roles = [], authorize = null }) {
     let data = null, context = {}, reads = 0, pageReads = 0, draft = blank(), made = 0;
     // paged panels: name → { offset, key, base, records, total, loading, error, refused, seq }; records read alone: from → [records]
     const paged = {}, extra = {}, asked = new Set(), listeners = new Set(), inflight = new Set(), shownAs = {};
@@ -112,8 +117,19 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
 
     const keyOf = name => page.context[name].key ?? 'id';
     const opOf = id => Object.values(model.entities).flatMap(e => e.operations).find(x => x.id === id);
+    const entityOf = id => Object.entries(model.entities).find(([, e]) => e.operations.some(x => x.id === id)) ?? [null, null];
     // An operation open to every role says so with "*" (an entity the application's authorization does not name).
-    const can = op => { const o = opOf(op); return !!o && (!roles.length || o.roles.includes('*') || o.roles.map(roleName).some(r => roles.includes(r))); };
+    const byModel = op => { const o = opOf(op); return !!o && (!roles.length || o.roles.includes('*') || o.roles.map(roleName).some(r => roles.includes(r))); };
+    // Whether the person may run it, on this record if there is one: the application's answer, else the model's.
+    // { ok, why }; the UI only shows and hides, the server still decides.
+    const decide = (op, record = null) => {
+        const model_ = byModel(op);
+        if (!authorize || !opOf(op)) return { ok: model_, why: model_ ? '' : `${op} is not for your roles (${roles.join(', ')})` };
+        const r = authorize({ roles, entity: entityOf(op)[0], operation: op, record }, model_);
+        const ok = typeof r === 'object' && r !== null ? !!r.ok : !!r;
+        return { ok, why: ok ? '' : (typeof r === 'object' && r?.why) || `${op}: not allowed${record ? ' on this record' : ''}` };
+    };
+    const can = (op, record) => decide(op, record).ok;
     const isNew = key => /^new-\d+$/.test(String(key));
 
     // the page data as read: the page's one read, with the pages of paged panels and the records read alone
@@ -195,8 +211,48 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
         const op = p[kind] ?? (kind === 'update' ? (p.operations ?? []).find(o => /\.update$/.test(o)) : null);
         if (!op) return { ok: false, why: `this panel names no operation to ${kind === 'update' ? 'edit' : kind} with` };
         if (!opOf(op)) return { ok: false, op, why: `the model has no operation ${op}` };
-        if (!can(op)) return { ok: false, op, why: `${op} is not for your roles (${roles.join(', ')})` };
+        const d = decide(op);
+        if (!d.ok) return { ok: false, op, why: d.why };
         return { ok: true, op };
+    }
+    // the same for one record (the application's authorize may answer per record)
+    const rightOn = (p, kind, record) => {
+        const r = right(p, kind);
+        if (!r.ok || !authorize || !record) return r;
+        const d = decide(r.op, record);
+        return d.ok ? r : { ok: false, op: r.op, why: d.why };
+    };
+    const recordOf = (from, key) => (from && key != null ? base()[from]?.find(r => String(r.id) === String(key)) ?? null : null);
+    // where the page has an operation's records: the first panel of its entity
+    const fromOf = op => Object.values(page.panels ?? {}).find(p => p.entity === entityOf(op)[0])?.from ?? null;
+    const refuseOn = (p, kind, key) => { const r = rightOn(p, kind, recordOf(p.from, key)); if (!r.ok) fail(`Not allowed: ${r.why}`); return r.op; };
+
+    // an operation's inputs as a form's fields: each its property's control and choices, its value the record's
+    function inputsOf(op, record = null) {
+        const [, e] = entityOf(op);
+        return (opOf(op)?.inputs ?? []).map(i => {
+            const prop = e?.properties.find(q => q.name === (i.property ?? i.name) || (q.field ?? q.name) === i.name);
+            const c = prop ? controlFor(prop, e) : { control: i.control ?? 'text' };
+            const options = c.control === 'link' ? lookup(c.entity) : c.values ?? null;
+            const field = i.field ?? i.name;
+            return { name: i.name, field, label: i.title ?? prop?.title ?? prop?.name ?? i.name, required: !!(i.required ?? prop?.required),
+                ...c, ...(options ? { options } : {}), ...helpOf(prop), value: record?.[field] ?? '' };
+        });
+    }
+    // what is wrong with an operation's input, one sentence each: required, a number, a date, one of its choices
+    function inputProblems(op, values = {}) {
+        const out = [];
+        for (const f of inputsOf(op)) {
+            const v = values[f.name], empty = v == null || v === '' || (Array.isArray(v) && !v.length);
+            if (empty) { if (f.required) out.push(`${f.label} is required`); continue; }
+            if (f.control === 'number' && Number.isNaN(Number(v))) out.push(`${f.label} is a number`);
+            else if (f.control === 'date' && Number.isNaN(Date.parse(v))) out.push(`${f.label} is a date`);
+            else if (f.options || f.values) {
+                const allowed = (f.options ?? f.values).map(o => (typeof o === 'object' ? o.value : o));
+                if (![].concat(v).every(x => allowed.includes(String(x)))) out.push(`${f.label}: ${v} is not one of the choices`);
+            }
+        }
+        return out;
     }
     // a choice with no record (none yet, or it was removed): the first record. A choice of a list read a page at a time
     // may be on another page: it is kept, and its record read alone when the source can.
@@ -408,9 +464,15 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
             const actions = (p.operations ?? []).filter(op => !/\.read(-|$)/.test(op) && !/\.update$/.test(op) && can(op));
             const may = { update: right(p, 'update'), add: right(p, 'add'), remove: right(p, 'remove') };
             const head = { name, type: p.type, entity: p.entity, fields, actions, may, each: !!p.each, parent: parent?.id ?? null };
+            // the application's authorize may answer per record: each row's own rights, a Detail's for its record
+            const own = r => (authorize && !p.each && r && !r._new ? { may: { update: rightOn(p, 'update', r).ok, remove: rightOn(p, 'remove', r).ok } } : {});
             const row = r => ({ key: p.each ? r : r?.id ?? r, values: values(r), isNew: !p.each && !!r?._new, removed: !p.each && !!r?._removed,
-                chosen: !!p.chooses && String(r[keyOf(p.chooses)]) === String(context[p.chooses]) });
-            if (p.type === 'Detail') { const r = rows.find(x => !x._removed); return { ...head, record: r ? values(r) : null, key: r?.id ?? null, isNew: !!r?._new }; }
+                chosen: !!p.chooses && String(r[keyOf(p.chooses)]) === String(context[p.chooses]), ...own(r) });
+            if (p.type === 'Detail') {
+                const r = rows.find(x => !x._removed);
+                const mine = authorize && r && !r._new ? { may: { update: rightOn(p, 'update', r), add: may.add, remove: rightOn(p, 'remove', r) }, actions: actions.filter(op => can(op, r)) } : {};
+                return { ...head, ...mine, record: r ? values(r) : null, key: r?.id ?? null, isNew: !!r?._new };
+            }
             return { ...head, rows: rows.map(row), ...(paging ? { paging } : {}) };
         },
         /** A panel with nothing to show now (OWF B30): its part depends on a choice there is none of, or a Detail with no
@@ -441,6 +503,20 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
             if (choice(name)) settle();
             return this.address();
         },
+        /** An operation's form: its inputs, each with its control, choices and the record's value now; null when it
+         *  asks for none. { op, title, fields, own } (own: the application's form for it, registered). */
+        form(op, key = null, from = null) {
+            const o = opOf(op) ?? fail(`the model has no operation ${op}`);
+            const record = recordOf(from ?? fromOf(op), key);
+            const own = Extensions.shared.form(op);
+            if (!o.inputs?.length && !own) return null;
+            return { op, title: o.title ?? op.split('.').pop().replace(/-/g, ' ').replace(/^./, c => c.toUpperCase()), fields: inputsOf(op, record), own: !!own };
+        },
+        /** What is wrong with an operation's input, before it is sent: [] when nothing. */
+        checkInput: (op, values) => inputProblems(op, values),
+        /** Whether the person may run an operation, on a record if given: { ok, why } (the application's authorize, else
+         *  the model's roles). */
+        may(op, key = null, from = null) { return decide(op, recordOf(from ?? fromOf(op), key)); },
         /** A paged panel shown from another record (0, the size, twice the size…); the next view reads it if need be. */
         pageTo(name, offset) {
             const p = panel(name), size = pageSizeOf(p) || fail(`${name} is not read a page at a time`);
@@ -458,7 +534,7 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
         edit(name, key, field, v) {
             const p = panel(name);
             if (!isNew(key)) {
-                const op = refuse(p, 'update');
+                const op = refuseOn(p, 'update', key);
                 if (!(p.select ?? []).some(s => s.field === field && s.edit)) fail(`Not allowed: ${field} is not to be edited in this panel`);
                 setField(p.from, key, field, v, op);
             } else setField(p.from, key, field, v);
@@ -499,7 +575,7 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
             } else if (isNew(key)) {
                 draft.created = draft.created.filter(c => c.key !== key && !c.links.some(l => l.key === key));
             } else {
-                const op = refuse(p, 'remove');
+                const op = refuseOn(p, 'remove', key);
                 if (!draft.removed.some(r => r.from === p.from && String(r.id) === String(key))) draft.removed.push({ from: p.from, id: key, op });
             }
             changed();
@@ -556,7 +632,10 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
         },
         /** An operation, then the page data read again (the choice kept while it is there). */
         async run(op, args = {}) {
-            if (!can(op)) throw new Error(`not allowed: ${op}`);
+            const d = decide(op, recordOf(fromOf(op), args.id));
+            if (!d.ok) throw new Error(`not allowed: ${d.why}`);
+            const problems = inputProblems(op, args);
+            if (problems.length) throw new Error(`Not sent: ${problems.join('; ')}`);
             const result = await operate(op, args);
             await load();
             return result;

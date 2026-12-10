@@ -26,13 +26,13 @@ function withWays(layout, ways) {
     return t;
 }
 
-export function Page({ page: given, saved: wasSaved = false, model, source, store, canDesign = false, tryRoles = false, roles: signedIn = [] }) {
+export function Page({ page: given, saved: wasSaved = false, model, source, store, canDesign = false, tryRoles = false, roles: signedIn = [], authorize = null }) {
     // The person's roles: the signed-in person's (on the runtime, /auth/me), or none (every operation shown) until chosen.
     const [roles, setRoles] = useState(signedIn);
     const [page, setPage] = useState(given);
     const [saved, setSaved] = useState(wasSaved);
     const [designing, setDesigning] = useState(false);
-    const p = usePage(given, model, source, roles);       // the data side: a saved layout changes nothing of it (one read stays)
+    const p = usePage(given, model, source, roles, authorize);       // the data side: a saved layout changes nothing of it (one read stays)
     const [mine, setMine] = useState(() => readMine(page));
     const view = usePanelView(page);
     const base = useMemo(() => withWays(page.layout, view.ways), [page.layout, view.ways]);

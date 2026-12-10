@@ -42,8 +42,10 @@ export function List({ page, name, spec, cols, setCols }) {
         addEventListener('pointermove', mv); addEventListener('pointerup', up);
     };
     void all;
+    // each row's own rights when the application decides per record (authorize), else the panel's
+    const mayOn = (r, kind) => r.may?.[kind] ?? v.may[kind].ok;
     const changes = v.may.remove.ok || rows.some(r => r.isNew);
-    const editable = (r, f) => f.field !== '.' && (r.isNew ? !f.bound : f.edit && v.may.update.ok);
+    const editable = (r, f) => f.field !== '.' && (r.isNew ? !f.bound : f.edit && mayOn(r, 'update'));
     const what = r => String(Object.values(r.values).find(x => x != null && x !== '') ?? 'the new row');
     return (
         <>
@@ -78,7 +80,7 @@ export function List({ page, name, spec, cols, setCols }) {
                                     : <Field f={f} value={r.values[f.field]} />}</td>)}
                                 {changes && <td className="row-ops">{r.removed
                                     ? <button className="quiet" aria-label={`Keep ${what(r)}`} title="Keep it" onClick={e => { e.stopPropagation(); page.restore(name, r.key); }}>↺</button>
-                                    : (v.may.remove.ok || r.isNew) && <button className="quiet x" aria-label={`Remove ${what(r)}`} title={r.isNew ? 'Drop this new row' : 'Remove (when the page is saved)'}
+                                    : (mayOn(r, 'remove') || r.isNew) && <button className="quiet x" aria-label={`Remove ${what(r)}`} title={r.isNew ? 'Drop this new row' : 'Remove (when the page is saved)'}
                                         onClick={e => { e.stopPropagation(); page.remove(name, r.key); }}>✕</button>}</td>}
                             </tr>
                         ))}
@@ -166,7 +168,8 @@ export function ColumnsMenu({ fields, cols, setCols }) {
 export function Detail({ page, name, model }) {
     const v = page.view(name);
     const [status, setStatus] = useState('');
-    useEffect(() => { setStatus(''); }, [v.key]);
+    const [asking, setAsking] = useState(null);          // an operation whose form is open
+    useEffect(() => { setStatus(''); setAsking(null); }, [v.key]);
     if (!v.record) return <p className="empty">Nothing chosen.</p>;
     const statusField = v.fields.find(f => f.values);
     const kind = op => Object.values(model.entities).flatMap(e => e.operations).find(o => o.id === op)?.kind;
@@ -200,10 +203,52 @@ export function Detail({ page, name, model }) {
                             <button disabled={!status || page.busy} onClick={() => page.run(op, { id: v.key, status }, `Status: ${status}`)}>Apply</button>
                         </span>
                     );
-                    return <button key={op} disabled={page.busy} title={`${op} (${kind(op)})`} onClick={() => page.run(op, { id: v.key })}>{label(op)}</button>;
+                    // an operation that asks for input opens its form; one that asks for none is run
+                    const form = page.form?.(op, v.key);
+                    return <button key={op} disabled={page.busy} aria-expanded={form ? asking === op : undefined} title={`${op} (${kind(op)})`}
+                        onClick={() => (form ? setAsking(asking === op ? null : op) : page.run(op, { id: v.key }))}>{form?.title ?? label(op)}{form ? '…' : ''}</button>;
                 })}
             </div>
+            {asking && <OperationForm page={page} op={asking} id={v.key} record={v.record} onDone={() => setAsking(null)} />}
         </>
+    );
+}
+
+/** An operation's form (pages-extensions.md, core 2c): its inputs, each by its control; checked before it is sent,
+ *  what is wrong said beside it; the application's own form instead when it registered one (Extensions … forms). */
+export function OperationForm({ page, op, id, record, onDone }) {
+    const form = page.form(op, id);
+    const [values, setValues] = useState(() => Object.fromEntries((form?.fields ?? []).map(f => [f.name, f.value ?? ''])));
+    const [problems, setProblems] = useState([]);
+    if (!form) return null;
+    const submit = async given => {
+        const args = { ...(given ?? values) };
+        const wrong = page.checkInput(op, args);
+        setProblems(wrong);
+        if (wrong.length) return false;
+        const done = await page.run(op, { id, ...args }, `${form.title}: done`);
+        if (done) onDone();
+        return done;
+    };
+    const Own = Extensions.shared.form(op)?.Component;
+    if (Own) return <div className="op-form" role="dialog" aria-label={form.title}><Own page={page} form={form} record={record} submit={submit} cancel={onDone} /></div>;
+    return (
+        <form className="op-form" role="dialog" aria-label={form.title} onSubmit={e => { e.preventDefault(); submit(); }}>
+            <b>{form.title}</b>
+            <dl>
+                {form.fields.map(f => (
+                    <div key={f.name}>
+                        <dt>{f.label}{f.required && <span className="required" aria-hidden="true"> *</span>}<Help text={f.help} about={f.label} /></dt>
+                        <dd><Input f={f} value={values[f.name]} onChange={x => setValues(s => ({ ...s, [f.name]: x }))} /></dd>
+                    </div>
+                ))}
+            </dl>
+            {problems.length > 0 && <ul className="problems" role="alert">{problems.map(x => <li key={x}>{x}</li>)}</ul>}
+            <div className="actions">
+                <button type="submit" disabled={page.busy}>{form.title}</button>
+                <button type="button" className="quiet" onClick={onDone}>Cancel</button>
+            </div>
+        </form>
     );
 }
 

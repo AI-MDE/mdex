@@ -40,6 +40,8 @@ export class RuntimeModel {
         const operations = Object.entries(e.operations ?? {}).map(([op, o]) => ({
             id: RuntimeModel.operationId(name, op), operation: op, kind: o.action,
             ...(o.title ? { title: o.title } : {}),
+            // What it asks for (core 2c): the entity's attributes it takes, each drawn by its control in the operation's form
+            ...(o.inputs?.length ? { inputs: o.inputs.map(a => ({ name: a, property: a, ...(e.attributes?.[a]?.required ? { required: true } : {}) })) } : {}),
             // Who may run it: the application's authorization; an entity it does not name is open to every role.
             roles: grants ? Object.keys(grants[op] ?? {}) : ['*'],
         }));

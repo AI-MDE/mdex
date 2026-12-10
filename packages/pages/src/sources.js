@@ -34,7 +34,11 @@ export function sampleSource(data, { delay = 0, refuse = {}, paged = null } = {}
     const ops = {
         'employee.update': ({ id, changes }) => Object.assign(employee(id), changes),
         'employee.update-status': ({ id, status }) => { employee(id).status = status; },
-        'employee.transfer': () => fail('A transfer needs a department and an approval: not in this sample'),
+        // a transfer: to a department and a position (its form asks for both)
+        'employee.transfer': ({ id, departmentName, positionTitle }) => {
+            if (!departmentName || !positionTitle) fail('A transfer needs a department and a position');
+            Object.assign(employee(id), { departmentName, positionTitle });
+        },
     };
     // paged: the lists read a page at a time ({ lists: [names], capabilities }): left out of the page's one read
     const apart = new Set(paged?.lists ?? []);

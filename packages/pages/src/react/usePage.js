@@ -30,12 +30,13 @@ export function usePage(page, model, source, roles = []) {
             .catch(e => !gone && setState(s => ({ ...s, error: e.message })));
         const back = () => { orchestrator.go(location.search); redraw(); };
         addEventListener('popstate', back);
-        return () => { gone = true; removeEventListener('popstate', back); };
+        const stop = orchestrator.subscribe(() => { if (!gone) redraw(); });   // a page or a record read later has come
+        return () => { gone = true; stop(); removeEventListener('popstate', back); };
     }, [orchestrator]);
 
     return {
         ...state,
-        view: (name, term) => orchestrator.view(name, term),
+        view: (name, term, sort) => orchestrator.view(name, term, sort),
         nothing: name => orchestrator.nothing(name),
         choose(name, key) {
             const address = merged(page, orchestrator.choose(name, key));
@@ -43,6 +44,13 @@ export function usePage(page, model, source, roles = []) {
             setState(s => ({ ...s, message: '' }));
             redraw();
         },
+        // A context value set by a panel (a status, a range, a diagram's element): a step in the history, unless replace.
+        set(name, value, { replace = false } = {}) {
+            const r = change(() => orchestrator.set(name, value));
+            if (r !== undefined) { const address = merged(page, r); if (address !== location.search) history[replace ? 'replaceState' : 'pushState'](null, '', address); }
+        },
+        /** A paged panel shown from another record (its pager). */
+        pageTo(name, offset) { orchestrator.pageTo(name, offset); redraw(); },
         // A filter's value, or every filter of a Filter panel cleared: in the address, without a step in the history per key.
         filter(name, value) { history.replaceState(null, '', merged(page, orchestrator.filter(name, value))); redraw(); },
         clearFilters(panelName) { history.replaceState(null, '', merged(page, orchestrator.clearFilters(panelName))); redraw(); },

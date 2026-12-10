@@ -7,6 +7,16 @@
 // new records first (a parent before its children, a child given its parent's new id), then edits, then removals.
 // A panel says which operation saves each kind of change (update, add, remove); the model says whether the person's
 // roles may run it. A change a panel may not make is refused with the reason.
+//
+// Context values (pages-extensions.md, core 2a): besides a chosen record ({ entity, from }), the context may hold a plain
+// value ({ value: 'string' | 'date' | 'number' | 'range' | [its values] }), set by any panel (set()) and used by a
+// panel's where: { status: '{status}' }. Empty, it is no condition, unless it says required.
+//
+// Paged reads (core 2b): a panel that says read: { pageSize } is read a page at a time. With a source that can
+// (readPage and capabilities.page), the page is read from the source, with the where, filters, search and sort the source
+// says it can apply (capabilities: { page, sort, search, filters: [ops] }); what it cannot is applied here, to the page
+// it gave. Without, the whole list is read as before and paged here. A record chosen that is not on the page is read
+// alone (readOne). The draft is kept by record, so a change on one page is kept while another is shown, and saved.
 import { controlFor } from './controls.js';
 import { Measures } from './measures.js';
 import { Extensions } from './extensions.js';
@@ -50,7 +60,7 @@ const appliesTo = (f, name, p) => (f.applies ? f.applies.includes(name)
     : f.entity === p.entity && p.type !== 'Detail' && p.type !== 'Filter' && Extensions.shared.drawsRows(p.type));
 const num = v => (v !== '' && v != null && !Number.isNaN(Number(v)) ? Number(v) : null);
 /** Whether a record's value meets one criterion. */
-function meets(value, op, wanted) {
+export function meets(value, op, wanted) {
     const values = Array.isArray(value) ? value : [value];
     const text = v => String(v ?? '');
     const cmp = (a, b) => { const x = num(a), y = num(b); return x !== null && y !== null ? x - y : text(a).localeCompare(text(b)); };
@@ -67,8 +77,36 @@ const CHART_GROUPS = 8;   // a chart's groups: past these, the smallest fold int
 const roleName = r => String(r).replace(/^\{\{role:(.*)\}\}$/, '$1');
 const blank = () => ({ changes: [], created: [], removed: [] });
 
-export function createPage(page, model, { read, operate, roles = [] }) {
-    let data = null, context = {}, reads = 0, draft = blank(), made = 0;
+/** A panel read a page at a time (read: { pageSize }): its page size, else 0. */
+export const pageSizeOf = p => (Number(p?.read?.pageSize) > 0 ? Math.floor(Number(p.read.pageSize)) : 0);
+/** The kinds of plain value a context may declare (beside a record chosen, { entity, from }). */
+export const CONTEXT_VALUES = ['string', 'date', 'number', 'range'];
+/** Whether a record's value is in a range "from..to" (either end may be empty). */
+export function inRange(value, range) {
+    const [lo, hi] = String(range ?? '').split('..');
+    return (!lo || meets(value, 'from', lo)) && (!hi || meets(value, 'to', hi));
+}
+/** Rows sorted by a field ({ field, dir }): numbers as numbers, empty last, either way. */
+export function sortRows(rows, sort, valueOf = (r, f) => r?.[f]) {
+    if (!sort?.field) return rows;
+    return [...rows].sort((a, b) => {
+        const x = valueOf(a, sort.field), y = valueOf(b, sort.field);
+        const none = v => v == null || v === '';
+        if (none(x) || none(y)) return none(x) && none(y) ? 0 : none(x) ? 1 : -1;     // empty last, either way
+        const c = String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' });
+        return sort.dir === 'desc' ? -c : c;
+    });
+}
+
+export function createPage(page, model, { read, operate, readPage, readOne, capabilities = {}, roles = [] }) {
+    let data = null, context = {}, reads = 0, pageReads = 0, draft = blank(), made = 0;
+    // paged panels: name → { offset, key, base, records, total, loading, error, refused, seq }; records read alone: from → [records]
+    const paged = {}, extra = {}, asked = new Set(), listeners = new Set(), inflight = new Set(), shownAs = {};
+    const notify = () => { for (const f of listeners) f(); };
+    const server = p => !!(pageSizeOf(p) && readPage && capabilities.page);
+    const serverFroms = () => new Set(Object.values(page.panels ?? {}).filter(server).map(p => p.from));
+    const plain = name => { const c = page.context?.[name]; return !!c && !c.from && 'value' in c; };
+    const choice = name => !!page.context?.[name]?.from;
     // the Help add-on: each field's description from the model, unless the page turns it off
     const helpOf = prop => (page.addons?.help !== false && prop?.description ? { help: prop.description } : {});
 
@@ -78,11 +116,25 @@ export function createPage(page, model, { read, operate, roles = [] }) {
     const can = op => { const o = opOf(op); return !!o && (!roles.length || o.roles.includes('*') || o.roles.map(roleName).some(r => roles.includes(r))); };
     const isNew = key => /^new-\d+$/.test(String(key));
 
+    // the page data as read: the page's one read, with the pages of paged panels and the records read alone
+    let based = null;
+    function base() {
+        if (based) return based;
+        const d = { ...(data ?? {}) };
+        const add = (from, records) => {
+            if (!from || !records?.length) return;
+            const have = new Set((d[from] ?? []).map(r => String(r?.id)));
+            d[from] = [...(d[from] ?? []), ...records.filter(r => !have.has(String(r?.id)))];
+        };
+        for (const [name, s] of Object.entries(paged)) add(page.panels?.[name]?.from, s.records);
+        for (const [from, records] of Object.entries(extra)) add(from, records);
+        return (based = d);
+    }
     // the page data as people see it now: what was read, with the draft's changes over it
     let shown = null;
     function current() {
         if (shown) return shown;
-        const d = structuredClone(data ?? {});
+        const d = structuredClone(base());
         for (const c of draft.created) (d[c.from] ??= []).push({ ...c.record, id: c.key, _new: true });
         for (const c of draft.changes) { const r = d[c.from]?.find(x => String(x.id) === String(c.id)); if (r) Object.assign(r, c.fields); }
         for (const c of draft.created) for (const l of c.links) {         // a new child follows its parent as it is now
@@ -94,7 +146,8 @@ export function createPage(page, model, { read, operate, roles = [] }) {
         return (shown = d);
     }
     const changed = () => { shown = null; };
-    const chosen = name => (current()[page.context[name].from] ?? []).find(r => String(r[keyOf(name)]) === String(context[name]));
+    const rebased = () => { based = null; shown = null; };
+    const chosen = name => (choice(name) ? (current()[page.context[name].from] ?? []).find(r => String(r[keyOf(name)]) === String(context[name])) : undefined);
     const fill = v => String(v).replace(/\{([\w-]+)(?:\.([\w-]+))?\}/g, (_, name, field) => field ? chosen(name)?.[field] ?? '' : context[name] ?? '');
     const value = (row, field) => field === '.' ? row : row?.[field];
     // a link to another entity: the records to choose from, where the page says its list is (lookups), by the value kept
@@ -107,17 +160,32 @@ export function createPage(page, model, { read, operate, roles = [] }) {
             ? live.map(r => ({ value: String(r[l.value] ?? ''), label: String(r[l.label] ?? r[l.value] ?? '') })).filter(o => o.value)
             : live.map(r => String(r[l.value] ?? '')).filter(Boolean);
     };
-    const rowsOf = p => (current()[p.from] ?? []).filter(r => Object.entries(p.where ?? {}).every(([f, v]) => String(r[f]) === fill(v)));
+    // one condition of a panel's where: a context value, a chosen record's field, or a constant
+    const plainIn = v => { const m = /^\{([\w-]+)\}$/.exec(String(v)); return m && plain(m[1]) ? m[1] : null; };
+    const holds = (r, f, v) => {
+        const n = plainIn(v);
+        if (!n) return String(r[f]) === fill(v);
+        const want = context[n];
+        if (want == null || want === '') return true;                       // an empty value is no condition
+        return page.context[n].value === 'range' ? inRange(r[f], want) : [].concat(r[f]).some(x => String(x) === String(want));
+    };
+    const rowsOf = p => (current()[p.from] ?? []).filter(r => Object.entries(p.where ?? {}).every(([f, v]) => holds(r, f, v)));
     // a panel's rows as the filters that apply to it leave them (a filter with no value narrows nothing)
-    const narrowed = (name, p, rows) => {
+    const criteriaOf = (name, p) => {
         const applying = filtersOf(page).filter(([, f]) => appliesTo(f, name, p)).map(([, f]) => f);
         const criteria = [
-            ...applying.flatMap(f => f.filters ?? []).map(x => ({ ...x, op: x.chips ? 'in' : x.op, wanted: context[filterName(x)] })),   // chips: any of those ticked
-            ...applying.flatMap(f => FilterCriteria.parse(f.more ? context[FilterCriteria.moreName(f)] : '')).map(c => ({ ...c, wanted: c.value })),
+            ...applying.flatMap(f => f.filters ?? []).map(x => ({ field: x.field, op: (x.chips ? 'in' : x.op) ?? 'equals', wanted: context[filterName(x)] })),   // chips: any of those ticked
+            ...applying.flatMap(f => FilterCriteria.parse(f.more ? context[FilterCriteria.moreName(f)] : '')).map(c => ({ field: c.field, op: c.op, wanted: c.value })),
         ].filter(x => x.wanted != null && x.wanted !== '');
         // a quick search: every word somewhere in the fields it names
         const searches = applying.filter(f => f.search && context[FilterCriteria.searchName(f)])
-            .map(f => ({ fields: f.search, words: String(context[FilterCriteria.searchName(f)]).toLowerCase().split(/\s+/).filter(Boolean) }));
+            .map(f => ({ fields: f.search, text: String(context[FilterCriteria.searchName(f)]), words: String(context[FilterCriteria.searchName(f)]).toLowerCase().split(/\s+/).filter(Boolean) }));
+        return { criteria, searches };
+    };
+    // the source's part (taken: what it applied to a page it gave) is not applied again
+    const narrowed = (name, p, rows, taken = null) => {
+        let { criteria, searches } = criteriaOf(name, p);
+        if (taken) { criteria = criteria.filter(x => !taken.ops.includes(x.op)); if (taken.search) searches = []; }
         const found = r => searches.every(s => { const text = s.fields.map(x => [].concat(r?.[x] ?? '').join(' ')).join(' ').toLowerCase(); return s.words.every(w => text.includes(w)); });
         return criteria.length || searches.length ? rows.filter(r => criteria.every(x => meets(r?.[x.field], x.op, String(x.wanted))) && found(r)) : rows;
     };
@@ -130,11 +198,104 @@ export function createPage(page, model, { read, operate, roles = [] }) {
         if (!can(op)) return { ok: false, op, why: `${op} is not for your roles (${roles.join(', ')})` };
         return { ok: true, op };
     }
+    // a choice with no record (none yet, or it was removed): the first record. A choice of a list read a page at a time
+    // may be on another page: it is kept, and its record read alone when the source can.
     function settle() {
-        for (const name of Object.keys(page.context ?? {}))
-            if (!chosen(name) || chosen(name)._removed) context[name] = (current()[page.context[name].from] ?? []).find(r => !r._removed)?.[keyOf(name)] ?? null;
+        const pagedFrom = serverFroms();
+        for (const name of Object.keys(page.context ?? {})) {
+            if (!choice(name)) continue;
+            const from = page.context[name].from, was = chosen(name);
+            if (was && !was._removed) continue;
+            if (pagedFrom.has(from) && context[name] != null && !was) { readAlone(from, context[name], name); continue; }
+            context[name] = (current()[from] ?? []).find(r => !r._removed)?.[keyOf(name)] ?? null;
+        }
     }
-    async function load() { data = await read(page.data); reads++; changed(); settle(); }
+    function readAlone(from, key, name) {
+        const at = `${from}/${key}`;
+        if (!readOne || keyOf(name) !== 'id' || asked.has(at)) return;
+        asked.add(at);
+        track((async () => {
+            try { const r = await readOne(from, key); if (r) { extra[from] = [...(extra[from] ?? []), r]; rebased(); notify(); } }
+            catch { /* not there, or not for these roles: the choice shows nothing */ }
+        })());
+    }
+    function track(promise) { inflight.add(promise); promise.finally(() => inflight.delete(promise)); return promise; }
+    async function load() {
+        data = await read(page.data); reads++;
+        for (const k of Object.keys(extra)) delete extra[k];
+        asked.clear();
+        rebased();
+        // the pages shown are read again with it (after a Save, the page as saved, never the one before it)
+        await Promise.all(Object.entries(paged).filter(([name, s]) => s.q && page.panels?.[name]).map(([name, s]) => fetchPage(name, page.panels[name], s.q, s.key)));
+        rebased(); settle();
+    }
+
+    // A paged panel's query: its where, the filters that apply, its search and sort, as { offset, limit, where, filters,
+    // search, sort }; the source gets the parts it can apply (capabilities), the rest is applied here to its page.
+    function queryOf(name, p, term, sort) {
+        const ops = capabilities.filters ?? [];
+        const filters = [];
+        for (const [f, v] of Object.entries(p.where ?? {})) {
+            const n = plainIn(v);
+            if (n) {
+                const want = context[n];
+                if (want == null || want === '') continue;
+                if (page.context[n].value === 'range') { const [lo, hi] = String(want).split('..'); if (lo) filters.push({ field: f, op: 'from', value: lo }); if (hi) filters.push({ field: f, op: 'to', value: hi }); }
+                else filters.push({ field: f, op: 'equals', value: String(want) });
+            } else filters.push({ field: f, op: 'equals', value: fill(v) });
+        }
+        const { criteria, searches } = criteriaOf(name, p);
+        for (const c of criteria) filters.push({ field: c.field, op: c.op, value: String(c.wanted) });
+        const words = [...searches.map(s => ({ fields: s.fields, text: s.text })), ...(term.trim() && p.search ? [{ fields: p.search, text: term.trim() }] : [])];
+        return {
+            filters: filters.filter(f => ops.includes(f.op)),
+            search: capabilities.search ? words : [],
+            sort: capabilities.sort && sort?.field ? sort : null,
+            here: { ops, search: !!capabilities.search, sort: !capabilities.sort },
+        };
+    }
+    function fetchPage(name, p, q, key) {
+        const s = paged[name], seq = ++s.seq;
+        s.key = key; s.q = q; s.loading = true;
+        return track((async () => {
+            try {
+                const r = await readPage(p.from, { offset: s.offset, limit: pageSizeOf(p), filters: q.filters, search: q.search, sort: q.sort });
+                if (seq !== s.seq) return;
+                Object.assign(s, { records: r?.rows ?? [], total: r?.total ?? null, error: '', refused: '' });
+                pageReads++;
+            } catch (e) {
+                if (seq !== s.seq) return;
+                Object.assign(s, { records: [], total: 0, error: e.message, refused: e.status === 403 ? e.message : '' });
+            }
+            s.loading = false;
+            rebased(); settle(); notify();
+        })());
+    }
+    // A panel's rows, a page at a time: from the source (read when its query changes), or the whole list's paged here.
+    function pageOf(name, p, rows, term, sort) {
+        const size = pageSizeOf(p);
+        const s = paged[name] ??= { offset: 0, key: null, base: null, records: [], total: null, loading: false, error: '', refused: '', seq: 0 };
+        if (server(p)) {
+            const q = queryOf(name, p, term, sort);
+            const baseKey = JSON.stringify([q.filters, q.search, q.sort]);
+            if (s.base !== baseKey) { s.base = baseKey; s.offset = 0; }
+            const key = JSON.stringify([baseKey, s.offset]);
+            if (s.key !== key) fetchPage(name, p, q, key);
+            // this page's records as they are now, the new ones first; the source's part is not applied again
+            const ids = new Set(s.records.map(r => String(r?.id)));
+            let mine = rows.filter(r => r._new || ids.has(String(r.id)));
+            mine = narrowed(name, p, mine, { ops: q.here.ops, search: q.here.search });
+            const t = term.trim().toLowerCase();
+            if (t && p.search && !q.here.search) mine = mine.filter(r => p.search.map(f => [].concat(r[f] ?? '').join(' ')).join(' ').toLowerCase().includes(t));
+            if (q.here.sort) mine = sortRows(mine, sort);
+            else { const order = new Map(s.records.map((r, i) => [String(r?.id), i])); mine = [...mine].sort((a, b) => (a._new ? -1 : order.get(String(a.id)) ?? 0) - (b._new ? -1 : order.get(String(b.id)) ?? 0)); }
+            return { rows: mine, paging: { offset: s.offset, size, total: s.total, loading: s.loading, error: s.error, server: true } };
+        }
+        const baseKey = JSON.stringify([term, sort, criteriaOf(name, p), p.where && Object.values(p.where).map(fill)]);
+        if (s.base !== baseKey) { s.base = baseKey; s.offset = 0; }
+        if (s.offset >= rows.length) s.offset = Math.max(0, Math.floor((rows.length - 1) / size) * size);
+        return { rows: rows.slice(s.offset, s.offset + size), paging: { offset: s.offset, size, total: rows.length, loading: false, error: '', server: false } };
+    }
     const panel = name => page.panels[name] ?? fail(`no panel ${name}`);
     const refuse = (p, kind) => { const r = right(p, kind); if (!r.ok) fail(`Not allowed: ${r.why}`); return r.op; };
     function setField(from, id, field, v, op) {
@@ -142,7 +303,7 @@ export function createPage(page, model, { read, operate, roles = [] }) {
         if (created) { created.record[field] = v; return; }
         let c = draft.changes.find(x => x.from === from && String(x.id) === String(id));
         if (!c) draft.changes.push(c = { from, id, op, fields: {} });
-        const was = data[from]?.find(r => String(r.id) === String(id))?.[field];
+        const was = base()[from]?.find(r => String(r.id) === String(id))?.[field];
         if (JSON.stringify(was) === JSON.stringify(v)) delete c.fields[field]; else c.fields[field] = v;
         if (!Object.keys(c.fields).length) draft.changes = draft.changes.filter(x => x !== c);
     }
@@ -165,8 +326,14 @@ export function createPage(page, model, { read, operate, roles = [] }) {
             return this.address();
         },
         /** A panel's part of the page data, with what to draw for each field and what may be changed. */
-        view(name, term = '') {
+        view(name, term, sort) {
             const p = page.panels[name], e = model.entities[p.entity];
+            // the panel's own search and sort, kept: given by the panel that draws the rows, used by others (a title
+            // bar's count), so that a view without them is the same page, not another read
+            const kept = shownAs[name] ??= { term: '', sort: null };
+            if (term === undefined) term = kept.term; else kept.term = term ?? '';
+            if (sort === undefined) sort = kept.sort; else kept.sort = sort ?? null;
+            term ??= '';
             // A dashboard's measures (measures.js), over the panel's records; a group named by its record's label.
             if (p.type === 'Measures') {
                 const label = (field, key) => {
@@ -220,10 +387,16 @@ export function createPage(page, model, { read, operate, roles = [] }) {
                 const active = filters.filter(f => f.value !== '').length + (more?.criteria.length ?? 0) + (search?.value ? 1 : 0);
                 return { name, type: p.type, entity: p.entity, filters, search, more, active };
             }
-            let rows = narrowed(name, p, rowsOf(p)), parent = null;
-            if (p.each) { parent = rows[0] ?? null; rows = rows.flatMap(r => r[p.each] ?? []); }
-            const t = term.trim().toLowerCase();
-            if (t && p.search) rows = rows.filter(r => p.search.map(f => [].concat(r[f] ?? '').join(' ')).join(' ').toLowerCase().includes(t));
+            let rows, parent = null, paging = null;
+            if (pageSizeOf(p) && !p.each && p.type !== 'Detail' && server(p)) ({ rows, paging } = pageOf(name, p, rowsOf(p), term, sort));
+            else {
+                rows = narrowed(name, p, rowsOf(p));
+                if (p.each) { parent = rows[0] ?? null; rows = rows.flatMap(r => r[p.each] ?? []); }
+                const t = term.trim().toLowerCase();
+                if (t && p.search) rows = rows.filter(r => p.search.map(f => [].concat(r[f] ?? '').join(' ')).join(' ').toLowerCase().includes(t));
+                if (p.type !== 'Detail') rows = sortRows(rows, sort, value);
+                if (pageSizeOf(p) && !p.each && p.type !== 'Detail') ({ rows, paging } = pageOf(name, p, rows, term, sort));
+            }
             const bound = Object.keys(p.where ?? {});
             const fields = (p.select ?? []).map(s => {
                 const prop = e?.properties.find(x => x.name === s.property);
@@ -234,20 +407,21 @@ export function createPage(page, model, { read, operate, roles = [] }) {
             const values = r => Object.fromEntries(fields.map(f => [f.field, value(r, f.field)]));
             const actions = (p.operations ?? []).filter(op => !/\.read(-|$)/.test(op) && !/\.update$/.test(op) && can(op));
             const may = { update: right(p, 'update'), add: right(p, 'add'), remove: right(p, 'remove') };
-            const base = { name, type: p.type, entity: p.entity, fields, actions, may, each: !!p.each, parent: parent?.id ?? null };
+            const head = { name, type: p.type, entity: p.entity, fields, actions, may, each: !!p.each, parent: parent?.id ?? null };
             const row = r => ({ key: p.each ? r : r?.id ?? r, values: values(r), isNew: !p.each && !!r?._new, removed: !p.each && !!r?._removed,
                 chosen: !!p.chooses && String(r[keyOf(p.chooses)]) === String(context[p.chooses]) });
-            if (p.type === 'Detail') { const r = rows.find(x => !x._removed); return { ...base, record: r ? values(r) : null, key: r?.id ?? null, isNew: !!r?._new }; }
-            return { ...base, rows: rows.map(row) };
+            if (p.type === 'Detail') { const r = rows.find(x => !x._removed); return { ...head, record: r ? values(r) : null, key: r?.id ?? null, isNew: !!r?._new }; }
+            return { ...head, rows: rows.map(row), ...(paging ? { paging } : {}) };
         },
         /** A panel with nothing to show now (OWF B30): its part depends on a choice there is none of, or a Detail with no
          *  record. A list with no rows still has something to say ("None."). */
         nothing(name) {
             const p = page.panels[name];
             if (!p) return true;
-            if (data?._refused?.[p.from]) return true;                     // a list the person's roles may not read (403)
+            if (data?._refused?.[p.from] || paged[name]?.refused) return true;   // a list the person's roles may not read (403)
             if (p.type === 'Measures' || p.type === 'Filter' || p.type === 'Chart') return false; // a measure of none is 0; a filter always has its fields
-            const needs = Object.values(p.where ?? {}).flatMap(v => [...String(v).matchAll(/\{([\w-]+)/g)].map(m => m[1]));
+            const needs = Object.values(p.where ?? {}).flatMap(v => [...String(v).matchAll(/\{([\w-]+)/g)].map(m => m[1]))
+                .filter(n => !plain(n) || page.context[n].required);            // an empty plain value is no condition
             if (needs.some(n => context[n] == null)) return true;
             return p.type === 'Detail' && !this.view(name).record;
         },
@@ -256,7 +430,29 @@ export function createPage(page, model, { read, operate, roles = [] }) {
         /** Every filter of a Filter panel emptied; the new address. */
         clearFilters(panelName) { for (const n of FilterCriteria.names(panel(panelName))) context[n] = null; changed(); return this.address(); },
         /** A row chosen in a panel that chooses: the context changes, nothing is read; the new address. */
-        choose(name, key) { context[name] = key; return this.address(); },
+        choose(name, key) { context[name] = key; changed(); return this.address(); },
+        /** A context value set by any panel (a status, a date range "from..to", a diagram's element), or a choice; empty
+         *  clears it. One of a declared list of values only. The new address. */
+        set(name, v) {
+            if (!contextNames(page).includes(name)) fail(`${name} is not in the page's context`);
+            const c = page.context?.[name], x = v === '' || v == null ? null : String(v);
+            if (x != null && Array.isArray(c?.value) && !c.value.includes(x)) fail(`${name}: ${x} is not one of ${c.value.join(', ')}`);
+            context[name] = x; changed();
+            if (choice(name)) settle();
+            return this.address();
+        },
+        /** A paged panel shown from another record (0, the size, twice the size…); the next view reads it if need be. */
+        pageTo(name, offset) {
+            const p = panel(name), size = pageSizeOf(p) || fail(`${name} is not read a page at a time`);
+            const s = paged[name] ?? fail(`${name} is not drawn yet`);
+            s.offset = Math.max(0, Math.floor(Number(offset) / size) * size);
+            changed();
+        },
+        /** Called when something read later (a page, a record read alone) has come: the page draws again. Returns the
+         *  way to stop. */
+        subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+        /** Once every read under way has come (tests, and a Save that waits for its page). */
+        async settled() { while (inflight.size) await Promise.all([...inflight]); },
 
         /** A field of a record changed in a panel: kept in the draft. A new record's fields are all its own to set. */
         edit(name, key, field, v) {
@@ -381,6 +577,8 @@ export function createPage(page, model, { read, operate, roles = [] }) {
         /** What is not saved yet, as it is kept: { created, changes, removed } (a copy: for the Workbench, through the embedded application's bridge). */
         drafted: () => structuredClone(draft),
         get reads() { return reads; },
+        /** How many pages were read from the source (paged panels). */
+        get pageReads() { return pageReads; },
         get roles() { return roles; },
     };
 }

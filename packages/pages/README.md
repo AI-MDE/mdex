@@ -24,9 +24,9 @@ online help (`@ai-mde/help`) in this repository. It was `c:\mde\page-framework` 
 | `src/check.js` | A page checked before it opens: its layout tree, panels against the model, bindings against the context and the data. |
 | `src/controls.js` | What a panel draws for a field, from its property's role. |
 | `src/react/Designer.jsx`, `src/server/pages-store.js` | The page designer (docs/layout.md §5): Design this page, every change of the tree, undo, Save for everyone (checked on the server), Back to the original. |
-| `src/sources.js` | Where the page data comes from: the sample in memory, or the HR demo's API (`?source=api`, its server on :3001). |
+| `src/sources.js` | Where the page data comes from: the sample in memory, or the HR demo's API (`?source=api`, its server on :3001). A source may read a list a page at a time (`readPage`, `readOne`, `capabilities`); `pageQuery` answers a page query over records in memory. The sample pages the employee list with `?paged=<n>`. |
 | `src/react/` | `usePage` (the orchestrator in React, the context in the address, back and forward), `Page` and `Layout` (the tree drawn; a person's boundary drags and swaps kept in the browser, Reset layout), the generic `List` and `Detail`, `Field` (a value drawn by its role). |
-| `src/orchestrator.js` | One per page: the context in the address, one read of the page data, each panel's part, operations then a read again. |
+| `src/orchestrator.js` | One per page: the context in the address (chosen records and plain values, `set`), one read of the page data, each panel's part (sorted, searched, a page at a time for a panel with `read: { pageSize }`), operations then a read again. |
 | `src/runtime/` | **On the MDE runtime** (mdex `@ai-mde/runtime`), with no page written:
 - `RuntimeModel` turns the runtime's `GET /model` into this framework's model.
 - `ProfilePages` gives a profile page for each root entity, one that is not a composition child: its list, the chosen record, and the records that refer to it, with composition children edited in place.

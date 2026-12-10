@@ -200,3 +200,7 @@ td.row-ops button { background: none; color: #a33; border: 0; }
 .help-note { position: fixed; z-index: 1000; max-width: 280px; padding: .5rem .65rem; background: #fff; color: #191919; border: 1px solid #d5d9e0;
   border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.12); font: 400 13px/1.45 system-ui, sans-serif; text-transform: none; letter-spacing: 0; white-space: normal; text-align: left; }
 .help-note b { display: block; margin-bottom: .15rem; }
+/* a list read a page at a time: its pager (pages-extensions.md, core 2b) */
+.pager { display: flex; align-items: center; gap: 4px; justify-content: flex-end; padding: 6px 0 0; color: #5b6476; font-size: 13px; }
+.pager .where { min-width: 9em; text-align: center; }
+.pager button[disabled] { opacity: .35; cursor: default; }

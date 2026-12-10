@@ -2,7 +2,7 @@
 // the model (entities, properties, operations), its bindings against the context, and, given a sample of the page data,
 // against that data. An AI's page is checked the same way as a person's.
 import { check as checkLayout, panelsOf } from './tree.js';
-import { FILTER_OPS, FilterCriteria } from './orchestrator.js';
+import { FILTER_OPS, FilterCriteria, CONTEXT_VALUES, pageSizeOf } from './orchestrator.js';
 import { Extensions } from './extensions.js';
 import { controlFor } from './controls.js';
 
@@ -31,8 +31,13 @@ export function checkPage(page, model, data) {
     for (const n of placed) if (!panels[n]) out.push(`layout: no panel ${n}`);
     // a panel the layout leaves out is not drawn: it is there to be added again (the designer's + Add panel)
     // context
-    for (const [name, c] of Object.entries(page.context ?? {}))
-        if (!model.entities[c.entity]) out.push(`context ${name}: no entity ${c.entity}`);
+    // a record chosen ({ entity, from }), or a plain value ({ value: kind or [values] })
+    for (const [name, c] of Object.entries(page.context ?? {})) {
+        if (c && !c.from && 'value' in c) {
+            if (Array.isArray(c.value) ? !c.value.length : !CONTEXT_VALUES.includes(c.value))
+                out.push(`context ${name}: a value is one of ${CONTEXT_VALUES.join(', ')}, or a list of its values`);
+        } else if (!model.entities[c.entity]) out.push(`context ${name}: no entity ${c.entity}`);
+    }
     // lookups: where a linked entity's records are, to choose one
     for (const [entity, l] of Object.entries(page.lookups ?? {})) {
         if (!model.entities[entity]) out.push(`lookups: no entity ${entity}`);
@@ -86,12 +91,18 @@ export function checkPage(page, model, data) {
         for (const s of p.select ?? []) if (s.edit && !updates) out.push(`${n}: ${s.field} is to be edited, but the panel names no operation to update with`);
         if (p.each && (p.select ?? []).some(s => s.edit)) out.push(`${n}: the items of ${p.each} are added and removed, not edited`);
         if (p.chooses && !page.context?.[p.chooses]) out.push(`${n}: chooses ${p.chooses}, not in the page's context`);
+        else if (p.chooses && !page.context[p.chooses].from) out.push(`${n}: chooses ${p.chooses}, a value, not a record (set it with set())`);
+        // read a page at a time: a whole number of records, for a panel of many records
+        if (p.read !== undefined) {
+            if (!pageSizeOf(p)) out.push(`${n}: read.pageSize is a number of records, more than 0`);
+            else if (p.type === 'Detail' || p.each) out.push(`${n}: a ${p.each ? 'list of items' : 'Detail'} is not read a page at a time`);
+        }
         for (const v of Object.values(p.where ?? {}))
             for (const [, name] of String(v).matchAll(/\{([\w-]+)(?:\.[\w-]+)?\}/g))
                 if (!page.context?.[name]) out.push(`${n}: ${v} names ${name}, not in the page's context`);
         if (data) {
             const rows = data[p.from];
-            if (!Array.isArray(rows)) { out.push(`${n}: the page data has no ${p.from}`); continue; }
+            if (!Array.isArray(rows)) { if (!pageSizeOf(p)) out.push(`${n}: the page data has no ${p.from}`); continue; }   // a paged list is read apart
             const row = p.each ? rows.find(r => Array.isArray(r[p.each]) && r[p.each].length)?.[p.each]?.[0] : rows[0];
             // A field the entity's model defines is the model's to judge (above): a record leaves out a field it has no
             // value for (an optional one never set), so its absence from the data says nothing. Only a field the model

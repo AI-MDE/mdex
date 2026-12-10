@@ -4,6 +4,49 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @ai-mde/pages 0.15.0 (2026-12-09)
+
+**Values in the page's context, and lists read a page at a time** (mde `specs/design/framework/pages-extensions.md`,
+core 2a and 2b, build step 2; the first of what OWF needs).
+
+- **A plain value in the context:** `context.<name>: { value: 'string' | 'date' | 'number' | 'range' | [values] }`.
+  - Any panel sets it: `page.set(name, value)`. A list of values refuses any other.
+  - A `where` uses it as `'{name}'`, either equal to it or, for a range, inside `"from..to"` (either end may be open).
+  - When it's empty, it's no condition. With `required: true`, the panel shows nothing until it's set.
+  - It's kept in the address, like a choice.
+- **A panel read a page at a time:** `read: { pageSize }` on a List, or on a registered type that draws records.
+  - **From a source that can page:** the source reads it with `readPage(from, { offset, limit, filters, search,
+    sort })` and returns `{ rows, total }`. The source declares what it can apply with `capabilities: { page, sort,
+    search, filters: [ops] }`.
+    - The panel's `where`, the filters that apply to it, the quick search and its own search box go to the source
+      when it can apply them. Anything it can't is applied to the page it returns.
+    - A page the source refuses with 403 hides the panel.
+  - **From any other source:** the whole list is read once, as before, and paged in the browser. `RuntimeSource` is
+    one of these: the runtime's list route doesn't page yet.
+  - **A pager** under the list: first, previous, next, last, "1–50 of 230". The title bar counts every record, not
+    just the page shown.
+- **The draft is kept across pages.** A change on page 1 is kept while page 2 is shown, and drawn again when page 1
+  comes back. The page's one Save sends it, and the pages shown are read again before Save finishes.
+- **A chosen record that isn't on the page shown** stays chosen. Its record is read alone (`readOne(from, id)`), so a
+  Detail shows it, for example `?case=<id>` on a long list.
+- **Sorting moved from the List into the orchestrator:** `view(name, term, sort)`. A paged list is sorted before it's
+  cut, by its source when it can. A view without a term or sort uses the panel's last one.
+- **`sources.js`:**
+  - `pageQuery(records, query)` answers a page query over records in memory.
+  - `sampleSource(data, { paged: { lists } })` pages those lists.
+  - The sample page takes `?paged=<n>`.
+- **The page check:**
+  - a context value is of a known kind;
+  - `read.pageSize` is more than 0, and not on a Detail or a list of items;
+  - a panel can't `choose` a plain value;
+  - a paged list isn't looked for in the page's one read.
+- **Tests:**
+  - `test/paging.test.mjs`, 8 tests;
+  - `test/ui/paging.test.mjs`, 3 tests in a browser: the pager, a sort done by the source, a change kept across pages
+    and saved.
+  - Two tests were out of date and are fixed: the built-in types now include Chart, and the profile's list now shows
+    `placed`.
+
 ## @ai-mde/pages 0.14.0 (2026-12-09)
 
 **The Help add-on: the model's descriptions as help** (mde `specs/design/framework/pages-extensions.md`, add-ons).

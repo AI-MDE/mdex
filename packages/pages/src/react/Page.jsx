@@ -85,7 +85,7 @@ export function Page({ page: given, saved: wasSaved = false, model, source, stor
                 {controls.bar === false || noBar ? null : (
                     <TitleBar panel={key} title={t} controls={controls} view={view} onSwap={(a, b) => keep(swap(latest.current, a, b))}
                         help={names.length === 1 && page.addons?.help !== false ? model.entities[page.panels[names[0]]?.entity]?.description : undefined}
-                        count={list ? list.rows.length : undefined} way={wayFor(cellId)}
+                        count={list ? list.paging?.total ?? list.rows.length : undefined} way={wayFor(cellId)}
                         menu={list && <ColumnsMenu fields={list.fields} cols={view.columns(names[0])} setCols={c => view.setColumns(names[0], c)} />} />
                 )}
                 {!folded && <div className="body">{body}</div>}

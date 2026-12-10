@@ -16,16 +16,13 @@ export function List({ page, name, spec, cols, setCols }) {
     const [term, setTerm] = useState('');
     const [dragging, setDragging] = useState(null);
     const resizing = useRef(false);
-    const v = page.view(name, term);
-    const shown = columnsOf(v.fields, cols);
-    // a header clicked: sorted by it, again the other way, a third time as the page has it
+    // a header clicked: sorted by it, again the other way, a third time as the page has it. The page sorts (the
+    // orchestrator), so that a list read a page at a time is sorted before it is cut, or by its source.
     const sort = cols?.sort;
+    const v = page.view(name, term, sort ?? null);
+    const shown = columnsOf(v.fields, cols);
     const sortBy = field => setCols?.({ ...cols, sort: sort?.field !== field ? { field, dir: 'asc' } : sort.dir === 'asc' ? { field, dir: 'desc' } : undefined });
-    const rows = !sort ? v.rows : [...v.rows].sort((a, b) => {
-        const x = a.values[sort.field], y = b.values[sort.field];
-        const c = x == null ? 1 : y == null ? -1 : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' });
-        return sort.dir === 'desc' ? -c : c;
-    });
+    const rows = v.rows;
     const all = v.fields.map(f => f.field);
     const move = (from, to) => {
         const order = columnsOf(v.fields, { ...cols, hidden: [] }).map(f => f.field), i = order.indexOf(from), j = order.indexOf(to);
@@ -88,9 +85,29 @@ export function List({ page, name, spec, cols, setCols }) {
                     </tbody>
                 </table>
                 </div>
-            ) : <p className="empty">{term ? `Nothing matches “${term}”.` : 'None.'}</p>}
+            ) : <p className={v.paging?.loading ? 'loading' : v.paging?.error ? 'error' : 'empty'}>{v.paging?.loading ? 'Reading…' : v.paging?.error || (term ? `Nothing matches “${term}”.` : 'None.')}</p>}
+            {v.paging && <Pager page={page} name={name} paging={v.paging} shown={rows.filter(r => !r.isNew).length} />}
             {v.may.add.ok && <AddRow page={page} name={name} v={v} />}
         </>
+    );
+}
+
+/** A list read a page at a time (read: { pageSize }): where it is, and the way to the first, previous, next and last. */
+function Pager({ page, name, paging, shown }) {
+    const { offset, size, total, loading } = paging;
+    const last = total == null ? null : Math.max(0, Math.floor((total - 1) / size) * size);
+    const more = total == null ? shown >= size : offset + size < total;
+    if (!loading && offset === 0 && !more) return null;                 // all of it on one page
+    const go = to => page.pageTo(name, to);
+    const upTo = offset + Math.max(shown, 0);
+    return (
+        <nav className="pager" aria-label={`Pages of ${name}`}>
+            <button className="quiet" aria-label="First page" disabled={offset === 0 || loading} onClick={() => go(0)}>«</button>
+            <button className="quiet" aria-label="Previous page" disabled={offset === 0 || loading} onClick={() => go(offset - size)}>‹</button>
+            <span className="where" aria-live="polite">{loading ? 'Reading…' : shown ? `${offset + 1}–${upTo}${total != null ? ` of ${total}` : ''}` : `none of ${total ?? 0}`}</span>
+            <button className="quiet" aria-label="Next page" disabled={!more || loading} onClick={() => go(offset + size)}>›</button>
+            {last != null && <button className="quiet" aria-label="Last page" disabled={!more || loading} onClick={() => go(last)}>»</button>}
+        </nav>
     );
 }
 

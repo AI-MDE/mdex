@@ -273,7 +273,7 @@ import { FilterCriteria } from '../src/orchestrator.js';
 
 test('panel types are registered: the built-ins first, an application\'s checked by the page check, a second registration refused', () => {
     const reg = new Extensions();
-    assert.deepEqual(reg.panelTypes(), ['List', 'Detail', 'Measures', 'Filter']);
+    assert.deepEqual(reg.panelTypes(), ['List', 'Detail', 'Measures', 'Filter', 'Chart']);
     reg.add({ panels: [{ type: 'Board', title: 'Board', Component: () => null, check: s => (s.lane ? [] : ['a Board with no lane field']) }] });
     assert.deepEqual(reg.panelTypes().slice(-1), ['Board']);
     assert.equal(reg.drawsRows('Board'), true, 'it draws records by default');
@@ -336,6 +336,8 @@ test('a registered type\'s declared options are checked: required, among the pan
     Extensions.shared.add({ panels: [{ type: 'TestTimeline', Component: () => null, replaces: true,
         options: [{ name: 'start', title: 'Starts', kind: 'field', accepts: ['date'], required: true }, { name: 'group', kind: 'field' }] }] });
     const page = new ProfilePages(model).page('Order');
+    // the list without placed (the profile's list has every column now), so that choosing it is checked
+    page.panels['order-list'].select = page.panels['order-list'].select.filter(s => s.field !== 'placed');
     const problems = spec => { page.panels['order-list'] = { ...page.panels['order-list'], type: 'TestTimeline', ...spec }; return checkPage(page, model).filter(x => x.startsWith('order-list')); };
     assert.deepEqual(problems({}), ['order-list: its Starts is not set']);
     assert.deepEqual(problems({ start: 'placed' }), ['order-list: its Starts placed is not among its fields']);

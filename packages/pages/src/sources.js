@@ -1,9 +1,27 @@
 // Where a page's data comes from and where its operations go. A page never knows: the orchestrator calls read(url) for
 // the page data and operate(op, args) for an operation. One source per application (its API's own calls and names).
+//
+// A source may also read a list a page at a time (pages-extensions.md, core 2b), for panels that say read: { pageSize }:
+//   readPage(from, { offset, limit, filters: [{ field, op, value }], search: [{ fields, text }], sort: { field, dir } })
+//                      → { rows, total }: only the parts its capabilities name are given to it
+//   readOne(from, id)  → the record, for a choice that is not on the page shown
+//   capabilities       { page: true, sort, search, filters: [ops] }
+import { meets, sortRows } from './orchestrator.js';
+
+/** A page query answered over records in memory: filtered, searched (every word in one of the fields), sorted, cut. */
+export function pageQuery(records, { offset = 0, limit = 50, filters = [], search = [], sort = null } = {}) {
+    let rows = records.filter(r => filters.every(f => meets(r?.[f.field], f.op, String(f.value))));
+    for (const s of search) {
+        const words = String(s.text ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+        rows = rows.filter(r => { const text = s.fields.map(f => [].concat(r?.[f] ?? '').join(' ')).join(' ').toLowerCase(); return words.every(w => text.includes(w)); });
+    }
+    rows = sortRows(rows, sort);
+    return { rows: rows.slice(offset, offset + limit), total: rows.length };
+}
 
 /** The sample's page data, kept in memory: operations change it, a read gives it again. A change the page sends
  *  (action: create, update, remove, on one of its lists) is made on that list; other operations each their own. */
-export function sampleSource(data, { delay = 0, refuse = {} } = {}) {
+export function sampleSource(data, { delay = 0, refuse = {}, paged = null } = {}) {
     const db = structuredClone(data), wait = () => new Promise(r => setTimeout(r, delay));
     let next = 100;
     const employee = id => db.employees.find(e => e.id === id) ?? fail(`no employee ${id}`);
@@ -18,8 +36,16 @@ export function sampleSource(data, { delay = 0, refuse = {} } = {}) {
         'employee.update-status': ({ id, status }) => { employee(id).status = status; },
         'employee.transfer': () => fail('A transfer needs a department and an approval: not in this sample'),
     };
+    // paged: the lists read a page at a time ({ lists: [names], capabilities }): left out of the page's one read
+    const apart = new Set(paged?.lists ?? []);
+    const pages = paged ? {
+        capabilities: { page: true, sort: true, search: true, filters: ['equals', 'contains', 'from', 'to', 'in'], ...(paged.capabilities ?? {}) },
+        readPage: async (from, query) => { await wait(); if (refuse[`read ${from}`]) throw Object.assign(new Error(refuse[`read ${from}`]), { status: 403 }); return structuredClone(pageQuery(db[from] ?? [], query)); },
+        readOne: async (from, id) => { await wait(); return structuredClone((db[from] ?? []).find(r => String(r.id) === String(id)) ?? null); },
+    } : {};
     return {
-        read: async () => { await wait(); return structuredClone(db); },
+        ...pages,
+        read: async () => { await wait(); return structuredClone(Object.fromEntries(Object.entries(db).filter(([k]) => !apart.has(k)))); },
         operate: async (op, args) => {
             await wait();
             if (refuse[op]) fail(refuse[op]);

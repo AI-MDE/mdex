@@ -10,9 +10,13 @@ import './page.css';
 
 const ID = 'employee-directory';
 const api = new URLSearchParams(location.search).get('source') === 'api';
-const source = api ? hrdemoSource('/api', { 'x-principal-id': 'dev-hr-admin', 'x-principal-roles': 'hr-administrator,hr-manager' }) : sampleSource(data, { delay: 150 });
+// ?paged=<n>: the employee list read <n> at a time, by the sample's source (pages-extensions.md, core 2b)
+const pageSize = Number(new URLSearchParams(location.search).get('paged')) || 0;
+const source = api ? hrdemoSource('/api', { 'x-principal-id': 'dev-hr-admin', 'x-principal-roles': 'hr-administrator,hr-manager' })
+    : sampleSource(data, { delay: 150, ...(pageSize ? { paged: { lists: ['employees'] } } : {}) });
+const paged = page => (pageSize ? { ...page, panels: { ...page.panels, 'employee-list': { ...page.panels['employee-list'], read: { pageSize } } } } : page);
 const call = async (method, body) => (await fetch(`/pages-api/${ID}`, { method, ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) })).json();
 const store = { save: (layout, panels) => call('PUT', { layout, panels }), reset: () => call('DELETE') };
 
 call('GET').then(({ page, saved }) =>
-    createRoot(document.getElementById('root')).render(<Page page={page} saved={saved} model={model} source={source} store={store} canDesign tryRoles />));
+    createRoot(document.getElementById('root')).render(<Page page={paged(page)} saved={saved} model={model} source={source} store={store} canDesign tryRoles />));

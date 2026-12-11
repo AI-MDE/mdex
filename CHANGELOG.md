@@ -4,6 +4,10 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @omnibuilder/pages 0.28.4 (2026-12-11)
+
+- **A page no longer asks for a list the person may not read** (found by `mde check-app`: the people manager's Employee page asked for the assignments, refused 403, for a tab it didn't show). `RuntimeSource.forPage` takes `mayRead` (`RuntimeApp`: the model's `list` grant for the person's roles; a super-user reads all) and leaves such a list out, as a refused read was.
+
 ## @omnibuilder/runtime 0.27.1, pages 0.28.3 (2026-12-11)
 
 - **The labels are the author's** (Method 0.7.19). The runtime reads an entity's `name` and `plural` from its requirements' front matter as its `title` and `plural`, and each operation's bold name as its `title`, as written; none written, none made up. The pages label an operation's button with its name (the toolbar, a row, the details), else its identifier.

@@ -21,14 +21,18 @@ const CALLS_KEPT = 50;
 
 export class RuntimeSource {
     /** A source for one page: the lists it reads are its panels' and its lookups'. */
-    static forPage(page, { origin = '', headers = {}, fetchImpl } = {}) {
+    static forPage(page, { origin = '', headers = {}, fetchImpl, mayRead = () => true } = {}) {
         // a panel that reads its own data (a registered type with ownData) is not the page's to read
         const lists = new Set([...Object.values(page.panels ?? {}).filter(p => !Extensions.shared.ownData(p.type)).map(p => p.from), ...Object.values(page.lookups ?? {}).map(l => l.from)].filter(Boolean));
-        return new RuntimeSource({ lists: [...lists], origin, headers, fetchImpl });
+        // a list the person's roles may not read, as the model's grants say, is not asked for: refused already, as a 403 is
+        const unread = [...lists].filter(entity => !mayRead(entity));
+        return new RuntimeSource({ lists: [...lists].filter(entity => mayRead(entity)), unread, origin, headers, fetchImpl });
     }
 
-    constructor({ lists, origin = '', headers = {}, fetchImpl = (...a) => fetch(...a) }) {
+    constructor({ lists, unread = [], origin = '', headers = {}, fetchImpl = (...a) => fetch(...a) }) {
         this.lists = lists;
+        /** The lists not read because the person's roles may not read them (the model's grants): left out, as a 403's. */
+        this.unread = unread;
         this.origin = origin;
         this.headers = headers;
         this.fetchImpl = fetchImpl;
@@ -40,7 +44,7 @@ export class RuntimeSource {
 
     async read(data, { correlationId } = {}) {
         const id = correlationId ?? newCorrelationId();     // one read: every list of the page under one ID
-        const refused = {};
+        const refused = Object.fromEntries(this.unread.map(entity => [entity, `your roles may not read ${entity}`]));
         const lists = await Promise.all(this.lists.map(async entity => {
             try { return [entity, await this.#call('GET', `/api/${encodeURIComponent(entity)}`, undefined, id)]; }
             catch (e) { if (e.status !== 403) throw e; refused[entity] = e.message; return null; }

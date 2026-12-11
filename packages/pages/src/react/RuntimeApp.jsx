@@ -262,7 +262,13 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
         return [...ids, ...own].filter(k => pages[k] && allowed(pages[k])).map(k => [k, pages[k]]);
     }, [pages, ui, roles, allowed, share]);
     const shown = pages[id] && allowed(pages[id]) ? id : menu[0]?.[0];
-    const source = useMemo(() => (shown && !pages[shown]?.custom ? RuntimeSource.forPage(pages[shown], { origin, headers }) : null), [shown, pages, origin]); // eslint-disable-line
+    // Whether the person's roles may list an entity, as the model's grants say (a super-user, or no roles named: every one).
+    const mayRead = entity => {
+        if (!acting.length) return true;
+        const list = model?.entities?.[entity]?.operations?.find(o => o.operation === 'list');
+        return !list || list.roles.includes('*') || list.roles.some(r => acting.includes(r));
+    };
+    const source = useMemo(() => (shown && !pages[shown]?.custom ? RuntimeSource.forPage(pages[shown], { origin, headers, mayRead }) : null), [shown, pages, origin, acting]); // eslint-disable-line
 
     if (state.error) return <p role="alert" className="error">{state.error} <Ref id={state.errorId} /></p>;
     if (!model) return <p className="busy">Loading…</p>;

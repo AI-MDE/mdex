@@ -437,3 +437,12 @@ body.dock-resizing { cursor: col-resize; user-select: none; }
 body.side-resizing { cursor: col-resize; user-select: none; }
 @media (max-width: 650px) { .side-edge { display: none; } .runtime-side { width: auto !important; } .runtime-side.rail { cursor: auto; } }
 
+
+/* A panel kept in a sequence: its records moved up and down; a tree's moved under another parent by dragging. */
+.row-move { white-space: nowrap; width: 1%; }
+.row-move button, .tree-move button { padding: 0 4px; line-height: 1.2; }
+.row-move button:disabled, .tree-move button:disabled { opacity: .3; }
+.tree-move { margin-left: auto; display: inline-flex; gap: 2px; }
+.tree-row[draggable="true"] { cursor: grab; }
+.tree-row.drop-target:hover { outline: 2px dashed var(--accent, #2563eb); outline-offset: -2px; }
+.tree-top-drop { margin: 6px 0; padding: 8px; border: 2px dashed var(--accent, #2563eb); border-radius: 6px; text-align: center; opacity: .8; }

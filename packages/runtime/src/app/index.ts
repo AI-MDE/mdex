@@ -5,4 +5,5 @@ export type { ApplicationOptions } from "./Application.ts";
 export { Container } from "./Container.ts";
 export type { Provider, AdapterPlugin } from "./Container.ts";
 export { Config } from "./Config.ts";
+export { BlockedPorts } from "./BlockedPorts.ts";
 export type { Folders } from "./Config.ts";

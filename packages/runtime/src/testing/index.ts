@@ -6,3 +6,4 @@ export type { RunOptions, Persistence, CucumberFeature } from "./runner.ts";
 export { parseFeature, rowsOf } from "./gherkin.ts";
 export { STEPS } from "./steps.ts";
 export { measureCoverage, type Coverage } from "./coverage.ts";
+export { Catalog, CatalogYaml, RuleStatus, type CatalogFile } from "./Catalog.ts";

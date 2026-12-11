@@ -170,6 +170,13 @@ export class Application implements TransactionObserver {
     const model = this.model;
     this.log.info(`MDE runtime for ${config.project} at http://${config.host}:${this.#port} (model: ${model.source}, ${model.entities.size} entities; persistence: ${config.persistence}; auth: ${auth.settings.mode}${auth.settings.bypass ? " with bypass" : ""}; log level ${config.logLevel})`);
     console.log(`MDE runtime for ${config.project} at http://${config.host}:${this.#port} (model: ${model.source}, ${model.entities.size} entities; persistence: ${config.persistence}; auth: ${auth.settings.mode}; log: ${config.folders.logFile}, level ${config.logLevel})`);
+    // MODEL_ERROR=leave-out: it started without the parts the design's faults are in; each fault, and what it left out.
+    const faults = api.modelErrors;
+    if (faults.length) {
+      const said = `The design has ${faults.length} fault${faults.length === 1 ? "" : "s"}: started without the part${faults.length === 1 ? "" : "s"} they are in (MODEL_ERROR=leave-out; stop, to refuse to start):\n${faults.map((f) => `  ${f}`).join("\n")}`;
+      this.log.warn(said);
+      console.log(said);
+    }
     await this.onStart();
     return this;
     } catch (error) {
@@ -208,7 +215,7 @@ export class Application implements TransactionObserver {
     c.provide(Component.Model, async (c) => {
       const config = await c.get<Config>(Component.Config);
       return loadApplication(config.folders.specs, {
-        entityDirs: config.folders.entityDirs, useCaseDirs: config.folders.useCaseDirs, methodDir: config.methodDir,
+        entityDirs: config.folders.entityDirs, useCaseDirs: config.folders.useCaseDirs, methodDir: config.methodDir, onModelError: config.onModelError,
         entityClasses: this.entityClasses ? Application.#byEntity(this.entityClasses) : undefined,
       });
     });

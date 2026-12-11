@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateJson } from "./json-schema.js";
-import { ModelError } from "./ModelError.ts";
+import { ModelError, OnModelError } from "./ModelError.ts";
 import type { EntityDefinition } from "./model-types.ts";
 import { UiFiles, UI_SCHEMA_ID, PAGE_SCHEMA_ID, type PageFile } from "./UiFiles.ts";
 
@@ -20,7 +20,7 @@ export type Ui = {
   $schema: string; version?: number;
   style?: { accent?: string; density?: string };
   navigation?: Record<string, { landing?: string; menu?: string[] }>;
-  profiles?: Record<string, { omit?: boolean; icon?: string; view?: "tree" | "list"; columns?: string[]; filters?: string[]; hidden?: string[]; children?: string[]; tabs?: boolean }>;
+  profiles?: Record<string, { omit?: boolean; icon?: string; view?: "tree" | "list"; columns?: string[]; filters?: string[]; hidden?: string[]; children?: string[]; tabs?: boolean; sequence?: string }>;
   pages?: Record<string, Page>;
   /** Pages as their designer saved them for everyone: the layout tree and the panels it changed, by page id. */
   layouts?: Record<string, { layout: unknown; panels?: unknown }>;
@@ -32,7 +32,7 @@ export class UiDefinition {
   /** Where it was read from; none: the application has no ui.json (the conventions alone). */
   readonly file: string | null;
   /** What it was loaded from, to load it again when ui.json changes on disk (refresh). */
-  #source: { specsDir: string; entities: Map<string, EntityDefinition>; roles: string[]; designPages: Record<string, Record<string, unknown>> } | null = null;
+  #source: { specsDir: string; entities: Map<string, EntityDefinition>; roles: string[]; designPages: Record<string, Record<string, unknown>>; onModelError: OnModelError } | null = null;
   /** The files' stamp when they were last read (UiFiles.stamp). */
   #stamp = "";
 
@@ -47,12 +47,16 @@ export class UiDefinition {
    * The application's UI definition: specs/design/ui.json, validated and checked, with the designed dashboards of its
    * capability designs (`designPages`) merged in. Throws a ModelError listing every problem.
    */
-  static load(specsDir: string, entities: Map<string, EntityDefinition>, roles: string[] = [], designPages: Record<string, Record<string, unknown>> = {}): UiDefinition {
+  static load(specsDir: string, entities: Map<string, EntityDefinition>, roles: string[] = [], designPages: Record<string, Record<string, unknown>> = {}, { onModelError = OnModelError.Stop }: { onModelError?: OnModelError } = {}): UiDefinition {
     const files = new UiFiles(specsDir);
     const read = files.read(UiDefinition.schema());
-    if (read.problems.length) throw new ModelError(read.problems);
+    // OnModelError.LeaveOut (the runtime's start, but in production): a faulty part is left out and reported, the rest
+    // is used.
+    // A page file that fails is already skipped by the read, an invalid ui.json read as none (the framework's menus).
+    const left: string[] = [], leaveOut = onModelError === OnModelError.LeaveOut;
+    if (read.problems.length) { if (!leaveOut) throw new ModelError(read.problems); left.push(...read.problems.map((p) => `${p} [left out: that file]`)); }
     const composed = UiFiles.compose(read.ui, read.pages, UiDefinition.profileId);
-    if (composed.problems.length) throw new ModelError(composed.problems.map((p) => `${files.designDir}${path.sep}${p}`));
+    if (composed.problems.length) { const said = composed.problems.map((p) => `${files.designDir}${path.sep}${p}`); if (!leaveOut) throw new ModelError(said); left.push(...said); }
     // The dashboards a capability design kept before pages moved here.
     const pages: Record<string, Page> = {};
     for (const [id, d] of Object.entries(designPages)) {
@@ -64,8 +68,10 @@ export class UiDefinition {
     const merged = new UiDefinition({ ...ui, pages: { ...pages, ...(ui.pages ?? {}) } }, read.uiExists ? files.uiFile : null);
     if (!Object.keys(merged.ui.pages ?? {}).length) delete merged.ui.pages;
     const problems = merged.problems(entities, roles);
-    if (problems.length) throw new ModelError(problems.map((p) => `${files.designDir}: ${p}`));
-    merged.#source = { specsDir, entities, roles, designPages };
+    if (problems.length && !leaveOut) throw new ModelError(problems.map((p) => `${files.designDir}: ${p}`));
+    if (problems.length) { merged.#withoutFaults(entities, roles); left.push(...problems.map((p) => `${files.designDir}: ${p} [left out]`)); }
+    merged.designProblems = left;
+    merged.#source = { specsDir, entities, roles, designPages, onModelError };
     merged.#stamp = files.stamp();
     return merged;
   }
@@ -77,14 +83,42 @@ export class UiDefinition {
    */
   refresh(): string[] {
     if (!this.#source) return [];
-    const { specsDir, entities, roles, designPages } = this.#source;
+    const { specsDir, entities, roles, designPages, onModelError } = this.#source;
     const stamp = new UiFiles(specsDir).stamp();
     if (stamp === this.#stamp) return [];
     this.#stamp = stamp;
-    try { this.ui = UiDefinition.load(specsDir, entities, roles, designPages).ui; return []; }
+    try { const next = UiDefinition.load(specsDir, entities, roles, designPages, { onModelError }); this.ui = next.ui; this.designProblems = next.designProblems; return next.designProblems; }
     catch (error) { return error instanceof ModelError ? error.problems : [String((error as Error)?.message ?? error)]; }
   }
 
+
+  /** Loaded with OnModelError.LeaveOut: the faults found, each with what it left out (none when loaded strictly, or when there are none). */
+  designProblems: string[] = [];
+
+  /** Leaves out what problems() finds, and nothing else: the item a problem names (a menu entry, a profile's field, a measure). */
+  #withoutFaults(entities: Map<string, EntityDefinition>, roles: string[]): void {
+    const pages = new Set([...Object.keys(this.ui.pages ?? {}), ...[...entities.keys()].map(UiDefinition.profileId)]);
+    const attr = (entity: string, f: string) => !!entities.get(entity)?.attributes?.[f];
+    const knownRole = (r: string) => !roles.length || roles.includes(r);
+    for (const [role, nav] of Object.entries(this.ui.navigation ?? {})) {
+      if (!knownRole(role)) { delete this.ui.navigation![role]; continue; }
+      if (nav.landing && !pages.has(nav.landing)) delete nav.landing;
+      if (nav.menu) nav.menu = nav.menu.filter((p) => pages.has(p));
+    }
+    for (const [entity, o] of Object.entries(this.ui.profiles ?? {})) {
+      const e = entities.get(entity);
+      if (!e) { delete this.ui.profiles![entity]; continue; }
+      for (const k of ["columns", "filters", "hidden"] as const) if (o[k]) o[k] = o[k]!.filter((f) => attr(entity, f));
+      if (o.children) o.children = o.children.filter((c) => !!e.relationships?.[c]);
+      if (o.sequence && !attr(entity, o.sequence)) delete o.sequence;
+    }
+    for (const id of Object.keys(this.ui.layouts ?? {})) if (!pages.has(id)) delete this.ui.layouts![id];
+    for (const p of Object.values(this.ui.pages ?? {})) {
+      if (p.roles) p.roles = p.roles.filter(knownRole);
+      if (p.measures) p.measures = p.measures.filter((m) => entities.has(m.entity) && [m.attribute, m.by, ...Object.keys(m.where ?? {})].filter(Boolean).every((f) => attr(m.entity, f as string)));
+      if (p.serves) p.serves = p.serves.filter((x) => entities.has(x.entity));
+    }
+  }
 
   /** What the schema cannot say: names of the data model, the access control and its own pages. */
   problems(entities: Map<string, EntityDefinition>, roles: string[]): string[] {
@@ -101,6 +135,7 @@ export class UiDefinition {
       if (!e) { out.push(`profiles.${entity}: no such entity in the data model`); continue; }
       for (const f of [...(o.columns ?? []), ...(o.filters ?? []), ...(o.hidden ?? [])]) if (!attr(entity, f)) out.push(`profiles.${entity}: ${entity} has no ${f}`);
       for (const c of o.children ?? []) if (!e.relationships?.[c]) out.push(`profiles.${entity}: ${entity} has no children ${c}`);
+      if (o.sequence && !attr(entity, o.sequence)) out.push(`profiles.${entity}: ${entity} has no ${o.sequence} to keep its sequence`);
     }
     for (const id of Object.keys(this.ui.layouts ?? {})) if (!pages.has(id)) out.push(`layouts.${id}: no page ${id}`);
     for (const [id, p] of Object.entries(this.ui.pages ?? {})) {

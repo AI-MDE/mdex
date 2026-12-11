@@ -10,6 +10,7 @@
 // as their `method`. An application from before the module may keep an Entity Class per file,
 // `app/classes/<Entity>.ts`. A rule naming a function that is not there is a problem in the model,
 // like any other.
+import { OnModelError } from "./ModelError.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -35,9 +36,9 @@ export const appModuleFile = (specsDir: string) => [".ts", ".js", ".mjs"].map((e
  * and use cases (a workbench.json setting). `entityClasses`, when given (by an Application, from its
  * own module), are the Entity Classes by entity: app/backend/app.ts is then not imported again.
  */
-export async function loadApplication(specsDir: string, { entityDirs, useCaseDirs, entityClassDir, methodDir, entityClasses }: { entityDirs?: string[]; useCaseDirs?: string[]; entityClassDir?: string; methodDir?: string; entityClasses?: Record<string, unknown> } = {}): Promise<LoadedApplication> {
+export async function loadApplication(specsDir: string, { entityDirs, useCaseDirs, entityClassDir, methodDir, entityClasses, onModelError }: { entityDirs?: string[]; useCaseDirs?: string[]; entityClassDir?: string; methodDir?: string; entityClasses?: Record<string, unknown>; onModelError?: OnModelError } = {}): Promise<LoadedApplication> {
   if (hasModel(specsDir)) {
-    const model = loadModel(specsDir, { methodDir });
+    const model = loadModel(specsDir, { methodDir, onModelError });
     await loadEntityClasses(model, entityClassDir ?? entityClassFolder(specsDir), entityClasses ? undefined : appModuleFile(specsDir), entityClasses);
     return { ...model, source: "design" };
   }

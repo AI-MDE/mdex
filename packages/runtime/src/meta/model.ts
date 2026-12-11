@@ -19,7 +19,7 @@ import type { Realization } from "./Realization.ts";
 import type { RoleDefinition } from "./RoleDefinition.ts";
 import type { PageDesign } from "./PageDesign.ts";
 import type { ApplicationModel } from "./ApplicationModel.ts";
-import { ModelError } from "./ModelError.ts";
+import { ModelError, OnModelError } from "./ModelError.ts";
 import { validateJson } from "./json-schema.js";
 import { applyFeatureContributions } from "./features.ts";
 import { deriveRelationships } from "./relationships.ts";
@@ -114,18 +114,33 @@ const readJson = (file: string, problems: string[]) => {
  * The application's model, read from its design. The Method's schema and Feature catalog come from
  * the application's own Method copy, else `methodDir`; `schemaFile` overrides where the schema is found.
  */
-export function loadModel(specsDir: string, { schemaFile, methodDir }: { schemaFile?: string; methodDir?: string } = {}): ApplicationModel {
+export function loadModel(specsDir: string, { schemaFile, methodDir, onModelError = OnModelError.Stop }: { schemaFile?: string; methodDir?: string; onModelError?: OnModelError } = {}): ApplicationModel {
   const files = capabilityFiles(specsDir);
   const problems: string[] = [];
+  // OnModelError.LeaveOut (the runtime's start, but in production): a fault leaves out the part it is in, never more,
+  // and is reported (`designProblems`), so the rest of the application runs while the design is fixed. Nothing is
+  // guessed: a part is only left out. OnModelError.Stop (verify, prepare, production): every fault stops the load.
+  const leaveOut = onModelError === OnModelError.LeaveOut;
+  const left: string[] = [];
+  const fault = (problem: string, partLeftOut: () => string) => { if (leaveOut) left.push(`${problem} [left out: ${partLeftOut()}]`); else problems.push(problem); };
   const schema = files.length ? JSON.parse(fs.readFileSync(schemaFile ?? findSchema(specsDir, methodDir), "utf8")) : null;
   const designs: { capability: string; file: string; json: any }[] = [];
   for (const file of files) {
-    const json = readJson(file, problems);
-    if (!json) continue;
+    const unread: string[] = [];
+    const json = readJson(file, unread);
+    if (!json) { for (const u of unread) fault(u, () => `the capability design ${file}`); continue; }
     const capability = path.basename(path.dirname(file));
-    for (const p of validateJson(json, schema)) problems.push(`${file}: ${p || "(the design)"}`);
+    let whole = true;
+    for (const p of validateJson(json, schema)) {
+      // A fault inside one part (`.useCases.<id>…`, `.entities.<name>…`) leaves that part out; any other, the file.
+      const part = String(p).match(/^\.(entities|useCases|pages|rules|events|subscriptions|processes)\.([^.\s:\[]+)/);
+      fault(`${file}: ${p || "(the design)"}`, () => {
+        if (part && json[part[1]]?.[part[2]] !== undefined) { delete json[part[1]][part[2]]; return `${part[1]}.${part[2]}`; }
+        whole = false; return `the capability design ${file}`;
+      });
+    }
     if (json.capability !== capability) problems.push(`${file}: names the capability ${json.capability}, not its folder's ${capability}`);
-    designs.push({ capability, file, json });
+    if (whole) designs.push({ capability, file, json });
   }
   if (problems.length) throw new ModelError(problems);
 
@@ -167,19 +182,50 @@ export function loadModel(specsDir: string, { schemaFile, methodDir }: { schemaF
     if (once("subscription", subscriptions, id, d)) subscriptions.set(id, { ...s, capability: d.capability });
   }
   // What the design refers to must be in it: a rule's entity, a relationship's, an enforced rule.
-  for (const r of rules.values()) if (!entities.has(r.entity)) problems.push(`the rule ${r.id} is evaluated on ${r.entity}, which is not designed`);
-  for (const r of rules.values()) for (const a of r.attributes || []) if (entities.has(r.entity) && !entities.get(r.entity)!.attributes?.[a]) problems.push(`the rule ${r.id} is unique on ${r.entity}.${a}, which is not designed`);
+  const dropRule = (id: string) => () => { rules.delete(id); return `the rule ${id}`; };
+  for (const r of [...rules.values()]) if (!entities.has(r.entity)) fault(`the rule ${r.id} is evaluated on ${r.entity}, which is not designed`, dropRule(r.id));
+  for (const r of [...rules.values()]) for (const a of r.attributes || []) if (rules.has(r.id) && entities.has(r.entity) && !entities.get(r.entity)!.attributes?.[a]) fault(`the rule ${r.id} is unique on ${r.entity}.${a}, which is not designed`, dropRule(r.id));
   // A code rule is its Entity Class's method: one with no method would be enforced by nothing.
-  for (const r of rules.values()) if (r.kind === "code" && !r.method) problems.push(`the rule ${r.id} is a code rule with no method: name the Entity Class method that decides it (${r.entity}'s), or state it as a condition`);
+  for (const r of [...rules.values()]) if (rules.has(r.id) && r.kind === "code" && !r.method) fault(`the rule ${r.id} is a code rule with no method: name the Entity Class method that decides it (${r.entity}'s), or state it as a condition`, dropRule(r.id));
+  // What a fault leaves out of a built entity: a field, or an operation (never one that would run without its rules).
+  const built = (name: string) => entities.get(name) as any;
+  const dropField = (name: string, field: string) => () => { delete built(name)?.attributes?.[field]; return `${name}.${field}`; };
+  const dropOperation = (name: string, op: string) => () => {
+    const e = built(name);
+    for (const [t, x] of Object.entries<any>(e?.transitions ?? {})) if (t === op || x?.operation === op) { delete e.transitions[t]; delete e.operations?.[t]; }
+    delete e?.operations?.[op];
+    return `${name}.${op}`;
+  };
   for (const d of designs) for (const [name, e] of Object.entries<any>(d.json.entities || {})) {
-    for (const [rel, x] of Object.entries<any>(e.relationships || {})) if (!entities.has(x.references)) problems.push(`${d.file}: ${name}.${rel} references ${x.references}, which is not designed`);
+    if (!entities.has(name)) continue;
+    for (const [rel, x] of Object.entries<any>(e.relationships || {})) if (!entities.has(x.references)) fault(`${d.file}: ${name}.${rel} references ${x.references}, which is not designed`, dropField(name, rel));
+    // A transition between states the entity declares: "Planned, Active" written as one state is a state of that name,
+    // never reached, so the operation is never offered.
+    const states: string[] = e.states?.values ?? [];
+    if (states.length) for (const t of e.states?.transitions ?? []) for (const [s, way] of [...[].concat(t.from ?? []).map((s: string) => [s, "leaves"]), [t.to, "reaches"]] as [string, string][])
+      if (!states.includes(s)) fault(`${d.file}: ${name}'s transition ${t.operation} ${way} "${s}", not one of its states (${states.join(", ")}): one transition per state it leaves`, dropOperation(name, t.operation));
+    // A value's name names a declared value: a name for a code the attribute doesn't have is a fault (its names go).
+    for (const [attr, a] of Object.entries<any>(e.attributes || {})) {
+      const unknown = Object.keys(a.valueNames ?? {}).filter((v) => !(a.values ?? []).includes(v));
+      if (unknown.length) fault(`${d.file}: ${name}.${attr} names values it doesn't declare (${unknown.join(", ")}): each key of valueNames is one of its values`, () => { delete built(name)?.attributes?.[attr]?.valueNames; return `${name}.${attr}'s value names`; });
+    }
+    // One column, one field: a reference kept both as an attribute (codeId) and as the relationship (code) writes the
+    // column twice, and every record is refused ("multiple assignments to same column").
+    const byColumn = new Map<string, string[]>();
+    for (const [field, a] of [...Object.entries<any>(e.attributes || {}), ...Object.entries<any>(e.relationships || {})]) if (a?.column) byColumn.set(a.column, [...(byColumn.get(a.column) ?? []), field]);
+    for (const [column, fields] of byColumn) if (fields.length > 1) {
+      // the relationship is kept (the Method's rule: a reference is its relationship); the attribute beside it goes
+      const plain = fields.filter((f) => !(e.relationships || {})[f]);
+      fault(`${d.file}: ${name} stores ${fields.join(" and ")} in the same column ${column}: keep one (a reference is its relationship, not also an attribute)`,
+        () => (plain.length && plain.length < fields.length ? plain : fields).map((f) => dropField(name, f)()).join(", "));
+    }
     for (const [op, o] of Object.entries<any>(e.operations || {})) for (const en of o.enforces || []) {
       const rule = rules.get(en.rule);
-      if (!rule) { problems.push(`${d.file}: ${name}.${op} enforces ${en.rule}, which is not a designed rule`); continue; }
+      if (!rule) { fault(`${d.file}: ${name}.${op} enforces ${en.rule}, which is not a designed rule`, dropOperation(name, op)); continue; }
       // A condition is about the record of the entity it is designed on; on another entity's record
       // it would test attributes that record does not have. Only a code rule's method can look from
       // another entity's record to the records the rule is about.
-      if (rule.entity !== name && rule.kind !== "code") problems.push(`${d.file}: ${name}.${op} enforces ${en.rule}, a ${rule.kind} rule of ${rule.entity}: a condition holds on its own entity's records, so another entity's operation can enforce only a code rule (or design a rule on ${name})`);
+      if (rule.entity !== name && rule.kind !== "code") fault(`${d.file}: ${name}.${op} enforces ${en.rule}, a ${rule.kind} rule of ${rule.entity}: a condition holds on its own entity's records, so another entity's operation can enforce only a code rule (or design a rule on ${name})`, dropOperation(name, op));
     }
   }
   if (problems.length) throw new ModelError(problems);
@@ -188,10 +234,13 @@ export function loadModel(specsDir: string, { schemaFile, methodDir }: { schemaF
   const authorization = path.join(modelFolder(specsDir), "authorization.json");
   // Once the application has its Authorization, it covers every entity: one it leaves out would be
   // open to every role, so the design does not load.
-  const covered = new Set(applyAuthorizationFile(entities, authorization));
+  const covered = new Set(applyAuthorizationFile(entities, authorization, leaveOut ? (problem) => left.push(`${problem} [left out: that entry]`) : undefined));
   if (fs.existsSync(authorization)) {
     const uncovered = [...entities.keys()].filter((name) => !covered.has(name));
-    if (uncovered.length) throw new ModelError(uncovered.map((name) => `${authorization}: names no grants for ${name}, which would be open to every role; regenerate the Authorization (an operation no role may run is listed with no roles)`));
+    const said = (name: string) => `${authorization}: names no grants for ${name}, which would be open to every role; regenerate the Authorization (an operation no role may run is listed with no roles)`;
+    // Left out: closed to every role, never opened (no role may run any of its operations).
+    if (leaveOut) for (const name of uncovered) { const e = built(name); e.authorization = Object.fromEntries(Object.keys(e.operations ?? {}).map((op) => [op, {}])); left.push(`${said(name)} [left out: every role's access to ${name}]`); }
+    else if (uncovered.length) throw new ModelError(uncovered.map(said));
   }
   const roles = rolesFrom(authorization);
   return {
@@ -199,6 +248,7 @@ export function loadModel(specsDir: string, { schemaFile, methodDir }: { schemaF
     features: defaults.application, realization: realizationOf(defaults.application),
     events: Object.fromEntries(events), subscriptions: Object.fromEntries(subscriptions),
     files: [...files, ...(fs.existsSync(authorization) ? [authorization] : [])],
+    ...(leaveOut ? { designProblems: left } : {}),
   };
 }
 
@@ -209,6 +259,7 @@ function entityFrom(name: string, e: any, capability: string, rules: Map<string,
   for (const [attr, a] of Object.entries<any>(e.attributes)) {
     const field: ModelField = { type: RUNTIME_TYPE[a.businessType] ?? "string", label: a.title, column: a.column };
     if (a.businessType === "enum") field.values = a.values;
+    if (a.businessType === "enum" && a.valueNames) field.valueNames = a.valueNames;   // what people call each value
     if (a.description) field.description = a.description;
     if (a.default !== undefined) field.default = a.default;
     if (a.key === "primary") { key = attr; field.generated = true; }

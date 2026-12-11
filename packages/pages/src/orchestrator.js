@@ -255,7 +255,7 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
         return (opOf(op)?.inputs ?? []).map(i => {
             const prop = e?.properties.find(q => q.name === (i.property ?? i.name) || (q.field ?? q.name) === i.name);
             const c = prop ? controlFor(prop, e) : { control: i.control ?? 'text' };
-            const options = c.control === 'link' ? lookup(c.entity) : c.values ?? null;
+            const options = c.control === 'link' ? lookup(c.entity) : c.choices ?? c.values ?? null;
             const field = i.field ?? i.name;
             return { name: i.name, field, label: i.title ?? prop?.title ?? prop?.name ?? i.name, required: !!(i.required ?? prop?.required),
                 ...c, ...(options ? { options } : {}), ...helpOf(prop), value: record?.[field] ?? '' };
@@ -415,6 +415,9 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
             const kept = shownAs[name] ??= { term: '', sort: null };
             if (term === undefined) term = kept.term; else kept.term = term ?? '';
             if (sort === undefined) sort = kept.sort; else kept.sort = sort ?? null;
+            // A panel kept in a sequence (`sequence`: the attribute that orders it, sequence_no): in that order until the
+            // person sorts by a column; in a tree, children within their parent, as the forest keeps the rows' order.
+            if (!sort?.field && p.sequence) sort = { field: p.sequence, dir: 'asc' };
             term ??= '';
             // A dashboard's measures (measures.js), over the panel's records; a group named by its record's label.
             if (p.type === 'Measures') {
@@ -431,7 +434,7 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
             if (p.type === 'Chart') {
                 const prop = q => e?.properties.find(x => (x.field ?? x.name) === q);
                 const by = prop(p.by), c = by ? controlFor(by, e) : { control: 'text' };
-                const options = c.control === 'link' ? lookup(c.entity) : null;
+                const options = c.control === 'link' ? lookup(c.entity) : c.choices ?? null;
                 const label = key => options?.find(o => typeof o === 'object' && o.value === key)?.label ?? key;
                 const order = (options ?? c.values ?? []).map(o => (typeof o === 'object' ? o.value : o));
                 const [m] = Measures.of(narrowed(name, p, rowsOf(p)), [{ title: p.title ?? name, aggregate: p.value ? 'sum' : 'count', attribute: p.value, by: p.by }], (_, k) => label(k));
@@ -452,12 +455,12 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
                 const filters = (p.filters ?? []).map(x => {
                     const prop = e?.properties.find(q => q.name === x.property || (q.field ?? q.name) === x.field);
                     const c = x.op === 'contains' || x.op === 'in' || !prop ? { control: 'text' } : controlFor(prop, e);
-                    const options = c.control === 'link' ? lookup(c.entity) : c.values ?? null;
+                    const options = c.control === 'link' ? lookup(c.entity) : c.choices ?? c.values ?? null;
                     return { name: filterName(x), field: x.field, label: x.title ?? prop?.title ?? x.field, op: x.chips ? 'in' : x.op ?? 'equals', ...(x.chips ? { chips: true } : {}), ...c, ...(options ? { options } : {}), ...helpOf(prop), value: context[filterName(x)] ?? '' };
                 });
                 // every field a person may add a criterion on (More): its control and choices, as a fixed filter's
                 const fieldOf = prop => {
-                    const c = controlFor(prop, e), options = c.control === 'link' ? lookup(c.entity) : c.values ?? null;
+                    const c = controlFor(prop, e), options = c.control === 'link' ? lookup(c.entity) : c.choices ?? c.values ?? null;
                     return { field: prop.field ?? prop.name, label: prop.title ?? prop.name, ...c, ...(options ? { options } : {}), ...helpOf(prop) };
                 };
                 const more = p.more ? {
@@ -494,7 +497,12 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
             const may = { update: right(p, 'update'), add: right(p, 'add'), remove: right(p, 'remove') };
             // List hooks (core 1): operations above the list (toolbar) and on each row (rowActions); its empty message
             const hooks = { ...(p.toolbar ? { toolbar: p.toolbar.filter(op => can(op)) } : {}), ...(p.empty ? { empty: p.empty } : {}) };
-            const head = { name, type: p.type, entity: p.entity, fields, actions, may, each: !!p.each, parent: parent?.id ?? null, ...hooks };
+            // its records moved up and down (page.move) when it is in its sequence's order and the person may update them
+            const reorder = !!p.sequence && sort?.field === p.sequence && sort.dir !== 'desc' && may.update.ok && !p.each;
+            // a tree's records moved under another parent (page.reparent) when the person may update them
+            const reparent = p.type === 'Tree' && !!p.parent && may.update.ok;
+            const head = { name, type: p.type, entity: p.entity, fields, actions, may, each: !!p.each, parent: parent?.id ?? null,
+                ...(reorder ? { reorder: true } : {}), ...(reparent ? { reparent: true } : {}), ...hooks };
             // the application's authorize may answer per record: each row's own rights, a Detail's for its record
             const own = r => (authorize && !p.each && r && !r._new ? { may: { update: rightOn(p, 'update', r).ok, remove: rightOn(p, 'remove', r).ok } } : {});
             const row = r => ({ key: p.each ? r : r?.id ?? r, values: values(r), isNew: !p.each && !!r?._new, removed: !p.each && !!r?._removed,
@@ -572,6 +580,53 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
                 if (!(p.select ?? []).some(s => s.field === field && s.edit)) fail(`Not allowed: ${field} is not to be edited in this panel`);
                 setField(p.from, key, field, v, op);
             } else setField(p.from, key, field, v);
+            changed();
+        },
+        /** A record of a panel kept in a sequence moved one place up (-1) or down (1): among its siblings in a tree, else
+         *  among the panel's records. Its new place is kept in the sequence attribute, in the draft, as any edit, and
+         *  written by Save through the entity's update (its rights and rules). The two values swapped when they differ;
+         *  else the records renumbered 1, 2, 3 … in their new order. */
+        move(name, key, step) {
+            const p = panel(name);
+            if (!p.sequence) fail('This panel keeps no order of its own');
+            const parentKey = r => { const v = p.parent ? r?.[p.parent] : null; return v && typeof v === 'object' ? v.id : v ?? ''; };
+            let rows = narrowed(name, p, rowsOf(p)).filter(r => !r._removed && !r._new);
+            const me = rows.find(r => String(r.id) === String(key)) ?? fail(`no record ${key} in ${name}`);
+            if (p.parent) rows = rows.filter(r => String(parentKey(r)) === String(parentKey(me)));
+            rows = sortRows(rows, { field: p.sequence, dir: 'asc' }, value);
+            const at = rows.indexOf(me), to = at + Math.sign(step);
+            if (to < 0 || to >= rows.length) return;
+            const order = [...rows]; [order[at], order[to]] = [order[to], order[at]];
+            const seq = r => Number(value(r, p.sequence));
+            const a = seq(me), b = seq(rows[to]);
+            const writes = Number.isFinite(a) && Number.isFinite(b) && a !== b
+                ? [[me, b], [rows[to], a]]
+                : order.map((r, i) => [r, i + 1]).filter(([r, n]) => seq(r) !== n);
+            for (const [r, n] of writes) setField(p.from, r.id, p.sequence, n, refuseOn(p, 'update', r.id));
+            changed();
+        },
+        /** A tree's record moved under another parent (`to`: its key; null or '' for the top level), placed last among its
+         *  new siblings when the panel keeps a sequence. Kept in the draft and written by Save through the entity's
+         *  update, as any edit; never under itself or one of its own descendants (the hierarchy refuses a cycle too). */
+        reparent(name, key, to) {
+            const p = panel(name);
+            if (!p.parent) fail('This panel is no tree');
+            const parentKey = r => { const v = r?.[p.parent]; return v && typeof v === 'object' ? v.id : v ?? ''; };
+            const rows = narrowed(name, p, rowsOf(p)).filter(r => !r._removed);
+            const byKey = new Map(rows.map(r => [String(r.id), r]));
+            const me = byKey.get(String(key)) ?? fail(`no record ${key} in ${name}`);
+            const target = to == null || to === '' ? '' : String(to);
+            if (String(parentKey(me)) === target) return;
+            for (let at = target, seen = new Set(); at && !seen.has(at); at = String(parentKey(byKey.get(at)) ?? '')) {
+                if (at === String(key)) fail('A record can\'t be placed under itself or one of its own descendants');
+                seen.add(at);
+            }
+            const op = refuseOn(p, 'update', me.id);
+            setField(p.from, me.id, p.parent, target === '' ? null : target, op);
+            if (p.sequence) {
+                const last = Math.max(0, ...rows.filter(r => r !== me && String(parentKey(r)) === target).map(r => Number(value(r, p.sequence))).filter(Number.isFinite));
+                setField(p.from, me.id, p.sequence, last + 1, op);
+            }
             changed();
         },
         /** A record added in a panel, kept in the draft: its fields bound to the context set from it (a child gets its

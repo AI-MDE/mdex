@@ -327,6 +327,10 @@
           },
           "description": "The records that refer to it shown, in order (the relationships' names)."
         },
+        "sequence": {
+          "type": "string",
+          "description": "The attribute that keeps its records in order (sequence_no): its list (or tree: children within their parent) is in that order, and a person may move a record up or down, the new order written to it. Its records shown in another's page are in that order too."
+        },
         "tabs": {
           "type": "boolean",
           "description": "The children as tabs (the default), or one above the other."

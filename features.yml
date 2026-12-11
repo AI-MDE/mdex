@@ -1,0 +1,53 @@
+# The features of the mdex packages (@omnibuilder/runtime, pages, auth, help): what each does, and where it is coded,
+# documented and tested. Kept with every change (AGENTS.md); checked by packages/runtime/test/catalog.test.js, so
+# `npm test` fails on a broken reference. rules.yml says how each behaves, one rule at a time.
+#
+# id: lowercase, hyphenated. paths are from the repository's root; a doc may name a heading (#its-anchor).
+
+areas:
+  model: The model — the design loaded, checked, and its faults
+  data: Data — entities, their values and their order
+  pages: Pages — lists, trees, forms, and what people do on them
+  run: Running the application — its port, start and health
+
+features:
+# ------------------------------------------------------------------------------------------------------------- model
+  - id: model-errors
+    area: model
+    name: "Faults in the design: stop, or leave out"
+    what: "MODEL_ERROR=stop refuses a faulty design with every fault; leave-out (the default, but in production) starts without the faulty parts and lists them in the log and /health."
+    code: [packages/runtime/src/meta/model.ts, packages/runtime/src/meta/UiDefinition.ts, packages/runtime/src/meta/ModelError.ts, packages/runtime/src/app/Config.ts]
+    tests: [packages/runtime/test/model.test.js]
+  - id: design-integrity
+    area: model
+    name: "The design checked where the schema can't"
+    what: "Transitions between declared states only; one column, one field; names for declared values only."
+    code: [packages/runtime/src/meta/model.ts]
+    tests: [packages/runtime/test/model.test.js]
+# -------------------------------------------------------------------------------------------------------------- data
+  - id: value-names
+    area: data
+    name: "Codes and their names"
+    what: "An enum's values may each have a name (valueNames): pages show the name, the code is stored and sent."
+    code: [packages/runtime/src/meta/model.ts, packages/runtime/src/meta/requirements/entity-markdown.ts, packages/pages/src/controls.js, packages/pages/src/react/Field.jsx]
+    tests: [packages/runtime/test/model.test.js]
+  - id: sequence
+    area: data
+    name: "Records kept in order"
+    what: "A page's sequence attribute orders its list (a tree: children within their parent); people move records up and down, Save keeping the order."
+    code: [packages/pages/src/orchestrator.js, packages/pages/src/runtime/ProfilePages.js, packages/pages/src/react/panels.jsx, packages/pages/src/react/TreePanel.jsx]
+    tests: [packages/pages/test/sequence.test.mjs]
+# ------------------------------------------------------------------------------------------------------------- pages
+  - id: tree
+    area: pages
+    name: "Trees"
+    what: "Records nested under a parent of their kind drawn as a tree; moved under another parent by dragging, their children following."
+    code: [packages/pages/src/nesting.js, packages/pages/src/react/TreePanel.jsx, packages/pages/src/orchestrator.js]
+    tests: [packages/pages/test/nesting.test.mjs, packages/pages/test/tree.test.mjs, packages/pages/test/sequence.test.mjs]
+# --------------------------------------------------------------------------------------------------------------- run
+  - id: blocked-ports
+    area: run
+    name: "Ports browsers refuse"
+    what: "An application is never started on one of the Fetch standard's blocked ports (4045 …)."
+    code: [packages/runtime/src/app/BlockedPorts.ts, packages/runtime/src/app/Config.ts]
+    tests: [packages/runtime/test/model.test.js]

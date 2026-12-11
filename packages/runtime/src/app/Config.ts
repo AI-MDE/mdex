@@ -6,6 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { readEnvFile } from "../services/environment.ts";
 import { persistenceMode } from "../store/index.ts";
+import { BlockedPorts } from "./BlockedPorts.ts";
+import { OnModelError } from "../meta/ModelError.ts";
 
 const LEVELS = ["error", "warn", "info", "debug"];
 
@@ -23,6 +25,9 @@ export class Config {
   readonly logLevel: string;
   readonly port: number;
   readonly host: string;
+  /** What a fault in the design does at start (MODEL_ERROR: leave-out or stop): leave-out, but in production
+   *  (NODE_ENV=production), where it is stop. */
+  readonly onModelError: OnModelError;
   /** Browser origins allowed besides the local ones (MDE_RUNTIME_ORIGINS); `*` allows any. */
   readonly origins: string[];
   readonly #own: Record<string, string>;
@@ -43,7 +48,12 @@ export class Config {
     if (!LEVELS.includes(level)) throw new Error(`MDE_LOG_LEVEL must be ${LEVELS.join(", ")} (not "${this.get("MDE_LOG_LEVEL")}")`);
     this.logLevel = level;
     this.port = port ?? this.number("MDE_RUNTIME_PORT", 3092);
+    const blocked = BlockedPorts.problem(this.port);
+    if (blocked) throw new Error(blocked);
     this.host = host ?? (this.get("HOST") || "127.0.0.1");
+    const onError = (this.get("MODEL_ERROR") || (this.get("NODE_ENV") === "production" ? OnModelError.Stop : OnModelError.LeaveOut)).trim().toLowerCase();
+    if (!Object.values<string>(OnModelError).includes(onError)) throw new Error(`MODEL_ERROR must be ${Object.values(OnModelError).join(" or ")} (not "${this.get("MODEL_ERROR")}")`);
+    this.onModelError = onError as OnModelError;
     this.origins = (this.get("MDE_RUNTIME_ORIGINS") || "").split(",").map((o) => o.trim()).filter(Boolean);
   }
 

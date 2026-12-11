@@ -1,0 +1,91 @@
+# How the mdex packages behave, one rule each, and the tests that prove it. features.yml says what they do; this says
+# how. A test names the rule it proves in its title: @holds:<id> (it holds) and @never:<id> (what it forbids doesn't
+# happen). Kept with every change (AGENTS.md); checked by packages/runtime/test/catalog.test.js.
+#
+# status: holds     followed, its tests pass (a @holds test needed; a @never test too when the rule says never)
+#         decision  proposed; the code does otherwise today (`question` says what to decide)
+#         open      found, not yet settled or verified
+# feature: the features.yml ids it belongs to.
+
+areas:
+  model: The model and its faults
+  data: Values and order
+  pages: Lists and trees
+  run: Running
+
+rules:
+# ------------------------------------------------------------------------------------------------------------- model
+  - id: model-error-stop
+    area: model
+    feature: [model-errors]
+    rule: "With MODEL_ERROR=stop (and when verify or prepare judge it), a faulty design doesn't load: every fault is listed."
+    status: holds
+  - id: model-error-leave-out
+    area: model
+    feature: [model-errors]
+    rule: "With MODEL_ERROR=leave-out, a fault leaves out only the part it is in, and says what it left out; nothing is guessed."
+    status: holds
+  - id: model-error-open-access
+    area: model
+    feature: [model-errors]
+    rule: "An entity the Authorization leaves out is closed to every role when left out, never opened."
+    never: "a left-out entity open to every role"
+    status: open
+  - id: transition-declared-states
+    area: model
+    feature: [design-integrity]
+    rule: "A transition leaves and reaches states its entity declares; one per state it leaves."
+    never: "\"Planned, Active\" taken as one state"
+    status: holds
+  - id: one-column-one-field
+    area: model
+    feature: [design-integrity]
+    rule: "Two fields of an entity are never stored in one column (a reference is its relationship, not also an attribute)."
+    never: "an attribute beside its relationship in the same column"
+    status: holds
+# -------------------------------------------------------------------------------------------------------------- data
+  - id: value-names
+    area: data
+    feature: [value-names]
+    rule: "An enum's value names reach the model and the pages; the code is what is stored and sent."
+    status: holds
+  - id: value-names-declared
+    area: data
+    feature: [value-names]
+    rule: "A value name names one of the attribute's values."
+    never: "a name for a code the attribute doesn't declare"
+    status: holds
+  - id: sequence-order
+    area: data
+    feature: [sequence]
+    rule: "A panel with a sequence opens in its order; in a tree, children within their parent."
+    status: holds
+  - id: sequence-move
+    area: data
+    feature: [sequence]
+    rule: "Moving a record up or down swaps the two values when they differ, written by Save through the update."
+    status: holds
+  - id: sequence-renumber
+    area: data
+    feature: [sequence]
+    rule: "When the values are equal or missing, a move numbers the siblings 1, 2, 3 in their new order."
+    status: holds
+  - id: sequence-move-in-order
+    area: data
+    feature: [sequence]
+    rule: "Moves are offered only while the panel is in its sequence's order, to whoever may update."
+    status: holds
+# ------------------------------------------------------------------------------------------------------------- pages
+  - id: tree-reparent
+    area: pages
+    feature: [tree, sequence]
+    rule: "A record moved under another parent takes its children with it and goes last among its new siblings."
+    never: "a record placed under itself or one of its descendants"
+    status: holds
+# --------------------------------------------------------------------------------------------------------------- run
+  - id: blocked-port
+    area: run
+    feature: [blocked-ports]
+    rule: "The application's port is never one browsers and fetch refuse."
+    never: "an application started on 4045"
+    status: holds

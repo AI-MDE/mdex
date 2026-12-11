@@ -25,7 +25,8 @@ function BuiltInField({ f, value }) {
     if (value == null || value === '') return <span className="none">—</span>;
     switch (f.control) {
         case 'title': return <strong>{value}</strong>;
-        case 'badge': return <mark className={`badge s-${value}`}>{value}</mark>;
+        // the value's name when the design gives one (valueNames), the value itself otherwise; the class keeps the value
+        case 'badge': return <mark className={`badge s-${value}`} title={f.choices ? String(value) : undefined}>{f.choices?.find(o => o.value === String(value))?.label ?? value}</mark>;
         case 'link': return <LinkValue f={f} value={value} />;
         // a date (2026-12-09), or a date and time (2026-12-09T20:49:42Z, shown in this browser's time zone)
         case 'date': {

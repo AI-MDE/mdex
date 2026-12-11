@@ -101,6 +101,9 @@ export function checkPage(page, model, data) {
         const updates = p.update ?? (p.operations ?? []).find(o => /\.update$/.test(o));
         for (const s of p.select ?? []) if (s.edit && !updates) out.push(`${n}: ${s.field} is to be edited, but the panel names no operation to update with`);
         if (p.each && (p.select ?? []).some(s => s.edit)) out.push(`${n}: the items of ${p.each} are added and removed, not edited`);
+        // kept in a sequence: an attribute of its entity orders it (and is written when a person moves a record)
+        if (p.sequence && !['List', 'Tree'].includes(p.type)) out.push(`${n}: a ${p.type} keeps no sequence; a List or a Tree does`);
+        else if (p.sequence && !model.entities[p.entity]?.properties?.some(x => (x.field ?? x.name) === p.sequence)) out.push(`${n}: sequence ${p.sequence}, not an attribute of ${p.entity}`);
         if (p.chooses && !page.context?.[p.chooses]) out.push(`${n}: chooses ${p.chooses}, not in the page's context`);
         else if (p.chooses && !page.context[p.chooses].from) out.push(`${n}: chooses ${p.chooses}, a value, not a record (set it with set())`);
         // read a page at a time: a whole number of records, for a panel of many records

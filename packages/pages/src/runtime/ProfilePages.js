@@ -68,6 +68,10 @@ export class ProfilePages {
         panels[`${id}-list`] = {
             type: tree ? 'Tree' : 'List', entity: name, from: name, title: e.plural ?? e.name,
             ...(tree ? { parent: e.parent } : {}),
+            // kept in a sequence (its page's file says which attribute): in that order, moved up and down (and, in a
+            // tree, under another parent) by whoever may update its records, Save writing the new order
+            ...(o.sequence ? { sequence: o.sequence } : {}),
+            ...((o.sequence || tree) && has(name, 'update') ? { update: opId(name, 'update') } : {}),
             select: listed.map(p => ({ field: p.field, property: p.name, title: p.title })),
             search: listed.filter(p => p.kind === 'attribute').map(p => p.field),
             chooses: ctx,
@@ -116,7 +120,9 @@ export class ProfilePages {
                 where: { [rel.foreignKey]: `{${ctx}}` },
                 select: props.map(p => ({ field: p.field, property: p.name, title: p.title, ...(owned && has(rel.entity, 'update') && !p.readOnly ? { edit: true } : {}) })),
                 operations: [opId(rel.entity, 'list'), ...actions(rel.entity)],
-                ...(owned && has(rel.entity, 'update') ? { update: opId(rel.entity, 'update') } : {}),
+                // the child's own sequence (its page's file), as on its own page
+                ...(this.overrides[rel.entity]?.sequence ? { sequence: this.overrides[rel.entity].sequence } : {}),
+                ...((owned || this.overrides[rel.entity]?.sequence) && has(rel.entity, 'update') ? { update: opId(rel.entity, 'update') } : {}),
                 ...(has(rel.entity, 'create') ? { add: opId(rel.entity, 'create') } : {}),
                 ...(owned && has(rel.entity, 'delete') ? { remove: opId(rel.entity, 'delete') } : {}),
             };

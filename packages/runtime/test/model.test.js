@@ -5,7 +5,8 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
 import path from "node:path";
-import { loadModel, hasModel, ModelError, loadApplication } from "../src/meta/index.ts";
+import { loadModel, hasModel, ModelError, loadApplication, OnModelError } from "../src/meta/index.ts";
+import { Config } from "../src/app/Config.ts";
 import { loadSeed } from "../src/engine/seed.js";
 import { JsonStore } from "../src/store/JsonStore.ts";
 import { createEngine } from "../src/engine/Engine.ts";
@@ -227,4 +228,46 @@ test("loadModel: a code rule with no method, or a condition enforced by another 
 
 test("loadModel: an Authorization that leaves out an entity does not load", () => {
   assert.throws(() => loadModel(app({ projects: design() }, { Project: { read: ["manager"] } })), /names no grants for Assignment/);
+});
+
+// ---- the design's faults: refused with the reason (MODEL_ERROR=stop), or the faulty part left out (leave-out)
+const faulty = (change) => { const d = design(); change(d); return app({ projects: d }); };
+const problemsOf = (specs) => { try { loadModel(specs); return []; } catch (e) { assert.ok(e instanceof ModelError); return e.problems; } };
+
+test("@holds:value-names an enum's codes carry their names to the model", () => {
+  const specs = faulty((d) => { d.entities.Project.attributes.status.valueNames = { Open: "Open for work", Closed: "Done" }; });
+  assert.deepEqual(loadModel(specs).entities.get("Project").attributes.status.valueNames, { Open: "Open for work", Closed: "Done" });
+});
+
+test("@holds:value-names-declared @never:value-names-declared a name for a value the attribute doesn't declare is refused", () => {
+  const specs = faulty((d) => { d.entities.Project.attributes.status.valueNames = { Opn: "Open" }; });
+  assert.match(problemsOf(specs).join("\n"), /Project\.status names values it doesn't declare \(Opn\)/);
+});
+
+test("@holds:transition-declared-states @never:transition-declared-states a transition from a state the entity doesn't declare is refused", () => {
+  const specs = faulty((d) => { d.entities.Project.states.transitions.push({ from: "Open, Closed", to: "Cancelled", operation: "drop" }); });
+  assert.match(problemsOf(specs).join("\n"), /transition drop leaves "Open, Closed", not one of its states/);
+});
+
+test("@holds:one-column-one-field @never:one-column-one-field a reference kept also as an attribute in its column is refused", () => {
+  const specs = faulty((d) => { d.entities.Assignment.attributes.projectId = { title: "Project id", businessType: "string", column: "project_id", type: "text", nullable: true }; });
+  assert.match(problemsOf(specs).join("\n"), /Assignment stores projectId and onProject in the same column project_id/);
+});
+
+test("@holds:model-error-stop @holds:model-error-leave-out stop refuses the design; leave-out leaves out only the faulty part, and says so", () => {
+  const specs = faulty((d) => { d.entities.Project.attributes.status.valueNames = { Opn: "Open" }; d.entities.Assignment.attributes.projectId = { title: "Project id", businessType: "string", column: "project_id", type: "text", nullable: true }; });
+  assert.equal(problemsOf(specs).length, 2, "stop: both faults, nothing loaded");
+  const model = loadModel(specs, { onModelError: OnModelError.LeaveOut });
+  assert.equal(model.entities.get("Project").attributes.status.valueNames, undefined, "the names left out");
+  assert.ok(model.entities.get("Project").attributes.status.values.length, "the attribute itself kept");
+  assert.equal(model.entities.get("Assignment").attributes.projectId, undefined, "the attribute beside the relationship left out");
+  assert.ok(model.entities.get("Assignment").attributes.onProject, "the relationship kept");
+  assert.equal(model.designProblems.length, 2);
+  assert.ok(model.designProblems.every((p) => /\[left out: .+\]$/.test(p)), "each fault says what it left out");
+});
+
+test("@holds:blocked-port @never:blocked-port a port browsers refuse is never the application's", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "port-"));
+  assert.throws(() => new Config(dir, { port: 4045 }), /4045 is a port browsers and fetch refuse/);
+  assert.equal(new Config(dir, { port: 4046 }).port, 4046);
 });

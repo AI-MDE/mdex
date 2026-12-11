@@ -4,6 +4,43 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @omnibuilder/runtime 0.27.9 (2026-12-11)
+
+- **The catalogs, as OWF keeps them** ([AGENTS.md](AGENTS.md)): [features.yml](features.yml) (what the packages do) and [rules.yml](rules.yml) (how they behave, one rule each), kept with every change. `Catalog` (`@omnibuilder/runtime/testing`) checks them against the files and the tests (`@holds:<id>`, `@never:<id>` in a test's title), from a test of the project's own: `test/catalog.test.js` here, the tools' too. Tests for the design's faults (stop, leave-out), value names and blocked ports, tagged with their rules.
+
+## @omnibuilder/pages 0.28.6 (2026-12-11)
+
+- **A panel kept in a sequence** (`sequence`: the attribute that orders its records, such as sequence_no). It opens in that order (a tree: children within their parent) until the person sorts by a column. Whoever may update its records moves one up or down (↑ ↓, `page.move`): the two values swapped when they differ, else the siblings numbered 1, 2, 3. In a tree, a record is dragged onto another to go under it, or onto the space below for the top level (`page.reparent`): its children follow, it goes last among its new siblings, and never under itself or a descendant. Each is an edit in the draft, written by Save through the entity's update. Profile pages take it from the entity's page file (`profile.sequence`), for the entity's own list or tree and for every related list of it. Tests: test/sequence.test.mjs.
+
+## @omnibuilder/runtime 0.27.8 (2026-12-11)
+
+- **`profile.sequence`** in a page's file (ui.schema.json): the attribute that keeps the entity's records in order; one the entity doesn't have is a fault (left out with `MODEL_ERROR=leave-out`).
+
+## @omnibuilder/pages 0.28.5 (2026-12-11)
+
+- **An enum's codes shown by their names.** With the design's `valueNames`, an enum's badge, its choice in a form, its filter and its chart show each value's name (`Adopted`) while the code (`Adpt`) is what is kept and sent; `controlFor` gives such a property `choices` (`{ value, label }`). Without names, the value itself, as before.
+
+## @omnibuilder/runtime 0.27.7 (2026-12-11)
+
+- **Codes and their names (`valueNames`).** An enum attribute may name each of its values (`"valueNames": { "Adpt": "Adopted" }`, capability-design.schema.json); the model carries them to the pages. A name for a value the attribute doesn't declare is a fault (left out with `MODEL_ERROR=leave-out`). The requirements reader takes `enum(Adpt = Adopted, …)`.
+- **`MODEL_ERROR=stop` stops again.** In 0.27.6 a parameter of `loadModel`'s fault helper shadowed the setting, so every fault left its part out whatever `MODEL_ERROR` said, and `mde verify` and `mde prepare` passed faulty designs.
+
+## @omnibuilder/runtime 0.27.6 (2026-12-11)
+
+- **`MODEL_ERROR`: a faulty design starts without its faulty parts.** `leave-out` (the default, but with `NODE_ENV=production`) or `stop` (`OnModelError`). With `leave-out`, each fault leaves out only the part it is in, and nothing is guessed: a use case, page or entity that fails the schema; a reference to an entity not designed; an operation whose transition or enforced rule is faulty (never run without it); an attribute beside the relationship in the same column; a menu entry, profile field, layout or measure naming what isn't there; an access-control entry that isn't valid. An entity the Authorization leaves out is closed to every role, never opened. The faults are logged at start and in `/health` (`modelErrors`); `loadModel` and `UiDefinition.load` called without it (verify, prepare) still stop on every fault.
+
+## @omnibuilder/runtime 0.27.5 (2026-12-11)
+
+- **Two more designs refused at load, with the reason.** A transition from or to a state the entity doesn't declare (`"from": "Planned, Active"`, a state of that name: the operation was never offered). Two fields stored in one column (a foreign key kept as an attribute beside its relationship: every record was refused with "multiple assignments to same column").
+
+## @omnibuilder/runtime 0.27.4 (2026-12-11)
+
+- **A port browsers refuse is refused at start.** `MDE_RUNTIME_PORT` on one of the Fetch standard's blocked ports (4045, 6000, 6665–6669 …) started an application no browser could open and whose health check (Node's fetch) always failed, so the App Runner stopped it as unhealthy after a minute. `Config` now refuses it with the reason and a port to use (`BlockedPorts`, exported from `@omnibuilder/runtime/app`).
+
+## @omnibuilder/runtime 0.27.3 (2026-12-11)
+
+- **The App Runner reads the application's port each time.** `AppRunner` read `.env` once, when made, so a Workbench that held one kept the old port (3092) after `MDE_RUNTIME_PORT` changed; its settings are now read on each use.
+
 ## @omnibuilder/runtime 0.27.2 (2026-12-11)
 
 - **Send to the agent writes to the notes folder `mde.json` names** (`notes`; left out, `<work>/notes`), as the agent and the Workbench read it (Method 0.7.25); it used to be `work/notes` always.

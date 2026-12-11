@@ -25,7 +25,7 @@ import { PageCatalog } from "../meta/PageCatalog.ts";
 import { UiDefinition } from "../meta/UiDefinition.ts";
 import { MetaApi } from "./MetaApi.ts";
 import { RuntimeSchemas, RuntimeSchema } from "../meta/RuntimeSchemas.ts";
-import { ModelError } from "../meta/ModelError.ts";
+import { ModelError, OnModelError } from "../meta/ModelError.ts";
 import { OpenApiDocument } from "../meta/OpenApiDocument.ts";
 import { WorkflowDefinitions } from "../meta/WorkflowDefinitions.ts";
 import { ShareComponent } from "../share/ShareComponent.ts";
@@ -42,6 +42,11 @@ export class HttpApi {
   readonly pages: PageServer | null;
   readonly #appRoutes?: AppRoutes;
 
+  #ui: UiDefinition | null = null;
+  #accessProblems: string[] = [];
+  /** The design's faults this start left out (MODEL_ERROR=leave-out), each with what it left out; none: []. */
+  get modelErrors(): string[] { return [...(this.#model.designProblems ?? []), ...(this.#ui?.designProblems ?? []), ...this.#accessProblems]; }
+
   constructor({ config, model, engine, auth, authMode, events, pages = null, appRoutes }: { config: Config; model: LoadedApplication; engine: Engine; auth: RuntimeAuth; authMode: string; events?: BusinessEvents; pages?: PageServer | null; appRoutes?: AppRoutes }) {
     this.#config = config;
     this.pages = pages;
@@ -51,7 +56,8 @@ export class HttpApi {
     const { entities } = model;
     const requirementsDir = path.join(config.folders.specs, "requirements");
     // The application's UI definition (runtime schema ui.schema.json), checked now: an invalid one stops the start.
-    const ui = UiDefinition.load(config.folders.specs, entities, [...(model.roles?.keys() ?? [])], Object.fromEntries(model.pages ?? new Map()) as never);
+    const ui = UiDefinition.load(config.folders.specs, entities, [...(model.roles?.keys() ?? [])], Object.fromEntries(model.pages ?? new Map()) as never, { onModelError: config.onModelError });
+    this.#ui = ui;
     // The access control (specs/design/authorization.json), checked against its runtime schema now, as the UI is.
     const authorizationFile = path.join(config.folders.specs, "design", "authorization.json");
     const readJson = (file: string) => JSON.parse(fs.readFileSync(file, "utf8"));
@@ -59,7 +65,9 @@ export class HttpApi {
     const appVersion = (() => { try { return String(readJson(path.join(config.project, "package.json")).version ?? "0.0.0"); } catch { return "0.0.0"; } })();
     if (fs.existsSync(authorizationFile)) {
       const problems = RuntimeSchemas.validate(RuntimeSchema.AccessControl, readJson(authorizationFile));
-      if (problems.length) throw new ModelError(problems.map((p) => `${authorizationFile}: ${p || "(the access control)"}`));
+      const said = problems.map((p) => `${authorizationFile}: ${p || "(the access control)"}`);
+      if (problems.length && config.onModelError !== OnModelError.LeaveOut) throw new ModelError(said);
+      this.#accessProblems = said.map((p) => `${p} [left out: that entry]`);
     }
     // The capability designs, each valid against the capability design schema: the data model and the use cases.
     const designs = () => (model.files ?? []).filter((f) => path.basename(f) === "design.json").map((f) => ({ capability: path.basename(path.dirname(f)), design: readJson(f) }));
@@ -140,6 +148,8 @@ export class HttpApi {
       res.end(JSON.stringify({
         application: path.basename(this.#config.project), project: this.#config.project, status: "healthy",
         source: this.#model.source, persistence: this.#config.persistence, entities: this.#model.entities.size, auth: this.#authMode,
+        // the design's faults the start left out (MODEL_ERROR=leave-out): it runs, without those parts
+        ...(this.modelErrors.length ? { modelErrors: this.modelErrors } : {}),
       }));
       return;
     }

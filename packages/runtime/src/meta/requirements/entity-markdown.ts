@@ -3,7 +3,7 @@
 // Specs as written: one entity, one file, no JSON copy to drift from it.
 //
 //   ## Attributes      `Attribute | Type | Required | Description`; a Type naming another entity is
-//                      a reference; `enum` takes its values from `enum(A, B)` or the Description
+//                      a reference; `enum` takes its values from `enum(A, B)` or the Description; `enum(Adpt = Adopted, …)` names each code
 //   ## Relationships   `- [Entity](entity.md) — one …`: a single-valued link becomes a reference
 //                      (a "zero or more" link needs nothing: the parent's side is derived)
 //   ## Operations      `- **Create** — …`; Read gives get and list; "not permitted" is skipped
@@ -92,8 +92,12 @@ export function parseEntityMarkdown(text: string, file: string, names: Map<strin
     let field: ModelField;
     if (target) field = { type: "reference", entity: target };
     else if (lower === "enum") {
-      const values = (enumValues || row.description || "").split(/,|;/).map((v) => v.replace(/\.$/, "").trim()).filter((v) => v && v.length < 40);
-      field = { type: "enum", values };
+      const items = (enumValues || row.description || "").split(/,|;/).map((v) => v.replace(/\.$/, "").trim()).filter((v) => v && v.length < 80);
+      // `enum(Adpt = Adopted, Ref = Referred)`: a code, and what people call it; the code is the value kept
+      const pairs = items.map((v) => { const at = v.indexOf(" = "); return at > 0 ? [v.slice(0, at).trim(), v.slice(at + 3).trim()] : [v, null]; });
+      const values = pairs.map(([v]) => v as string).filter((v) => v.length < 40);
+      const named = pairs.filter(([, n]) => n);
+      field = { type: "enum", values, ...(named.length ? { valueNames: Object.fromEntries(named) } : {}) };
     } else field = { type: SCALAR[lower] || "string" };
     if (required) field.required = true;
     if (row.description) field.description = row.description;

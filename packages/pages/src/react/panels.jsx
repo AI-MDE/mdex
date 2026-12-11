@@ -80,14 +80,19 @@ export function List({ page, name, spec, model, cols, setCols }) {
                                 onMouseDown={e => { e.preventDefault(); e.stopPropagation(); }} onDragStart={e => { e.preventDefault(); e.stopPropagation(); }}
                                 onPointerDown={e => widen(f.field, e)} />}
                         </th>
-                    ))}{rowOps && <th className="row-actions" aria-label="Actions" />}{changes && <th className="row-ops" aria-label="Remove" />}</tr></thead>
+                    ))}{v.reorder && <th className="row-move" aria-label="Order" />}{rowOps && <th className="row-actions" aria-label="Actions" />}{changes && <th className="row-ops" aria-label="Remove" />}</tr></thead>
                     <tbody>
-                        {rows.map(r => (
+                        {rows.map((r, i) => (
                             <tr key={r.key} className={[r.chosen && 'chosen', r.isNew && 'new', r.removed && 'removed'].filter(Boolean).join(' ')} aria-selected={r.chosen}
                                 onClick={spec.chooses && !r.removed ? () => page.choose(spec.chooses, r.key) : undefined} style={spec.chooses ? { cursor: 'pointer' } : undefined}>
                                 {shown.map(f => <td key={f.field}>{editable(r, f) && !r.removed
                                     ? <Input f={f} value={r.values[f.field]} record={r.values} onChange={x => page.edit(name, r.key, f.field, x)} />
                                     : <Field f={f} value={r.values[f.field]} record={r.values} />}</td>)}
+                                {v.reorder && <td className="row-move">{!r.isNew && !r.removed && <>
+                                    <button className="quiet" aria-label={`Move ${what(r)} up`} title="Move up (kept when the page is saved)" disabled={page.busy || i === 0}
+                                        onClick={e => { e.stopPropagation(); page.move(name, r.key, -1); }}>↑</button>
+                                    <button className="quiet" aria-label={`Move ${what(r)} down`} title="Move down (kept when the page is saved)" disabled={page.busy || i === rows.length - 1}
+                                        onClick={e => { e.stopPropagation(); page.move(name, r.key, 1); }}>↓</button></>}</td>}
                                 {rowOps && <td className="row-actions">{(r.actions ?? []).map(op => <button key={op} className="quiet" disabled={page.busy}
                                     aria-label={`${opTitle(op, model)} ${what(r)}`} onClick={e => { e.stopPropagation(); act(op, r.key); }}>{opTitle(op, model)}{page.form?.(op, r.key) ? '…' : ''}</button>)}</td>}
                                 {changes && <td className="row-ops">{r.removed
@@ -147,7 +152,7 @@ export function Input({ f, value, onChange, record }) {
 }
 function BuiltInInput({ f, value, onChange }) {
     const common = { 'aria-label': f.label, onClick: e => e.stopPropagation() };
-    if (f.values) return <select {...common} value={value ?? ''} onChange={e => onChange(e.target.value)}>{f.values.map(s => <option key={s}>{s}</option>)}</select>;
+    if (f.values) return <select {...common} value={value ?? ''} onChange={e => onChange(e.target.value)}>{(f.choices ?? f.values.map(v => ({ value: v, label: v }))).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>;
     if (f.options) {                                          // a link: one of the other entity's records
         // A choice is its value, or { value, label } (a record's id, shown by its name).
         const choices = f.options.map(o => typeof o === 'object' ? o : { value: o, label: o });

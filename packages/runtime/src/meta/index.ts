@@ -5,7 +5,7 @@
 export { loadApplication, entityClassFolder, appModuleFile } from "./load.ts";
 export type { LoadedApplication } from "./load.ts";
 export { loadModel, hasModel, modelFolder } from "./model.ts";
-export { ModelError } from "./ModelError.ts";
+export { ModelError, OnModelError } from "./ModelError.ts";
 export type { ApplicationModel } from "./ApplicationModel.ts";
 export type { RuleDefinition } from "./RuleDefinition.ts";
 export type { RoleDefinition } from "./RoleDefinition.ts";

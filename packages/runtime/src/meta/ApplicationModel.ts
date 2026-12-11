@@ -20,4 +20,6 @@ export interface ApplicationModel {
   subscriptions: Record<string, Omit<SubscriptionDefinition, "id">>;
   /** The files the model was read from, for a client that watches them. */
   files: string[];
+  /** Loaded with OnModelError.LeaveOut (the runtime's start, but in production): the design's faults, each with the part it left out. */
+  designProblems?: string[];
 }

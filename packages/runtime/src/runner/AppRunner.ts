@@ -26,16 +26,16 @@ export type RunStatus = { status: "running" | "stopped" | "unhealthy"; pid?: num
 export class AppRunner {
   readonly project: string;
   readonly entry: string;
-  readonly #config: Config;
   readonly #log: (line: string) => void;
 
   constructor(project: string, { entry, log = (line: string) => console.log(line) }: { entry?: string; log?: (line: string) => void } = {}) {
     this.project = path.resolve(project);
     this.entry = path.resolve(this.project, entry ?? path.join("app", "backend", "app.ts"));
-    this.#config = new Config(this.project);
     this.#log = log;
   }
 
+  /** The application's settings, its .env read each time: a port changed while a Workbench holds this runner is the one used. */
+  get #config(): Config { return new Config(this.project); }
   get url(): string { return `http://${this.#config.host}:${this.#config.port}`; }
   get #runFile(): string { return path.join(this.project, "app", "logs", "run.json"); }
   get #outputFile(): string { return path.join(this.project, "app", "logs", "app.log"); }

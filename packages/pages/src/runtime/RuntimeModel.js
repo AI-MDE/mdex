@@ -30,6 +30,7 @@ export class RuntimeModel {
             if (a.type === 'reference') Object.assign(p, { kind: 'relationship', entity: a.entity, ...(a.kind ? { relationshipKind: a.kind } : {}) });
             else Object.assign(p, { kind: 'attribute', role: field === label ? 'display-label' : field === e.stateAttribute ? 'status' : ROLE_OF_TYPE[a.type] });
             if (a.values?.length) p.values = a.values;
+            if (a.values?.length && a.valueNames) p.valueNames = a.valueNames;   // the design's name for each value
             if (a.description) p.description = a.description;   // its meaning, for help (the Help add-on)
             if (a.required) p.required = true;
             // Set by the runtime, never by a person: the key, a Feature's (audit, version), a generated value.

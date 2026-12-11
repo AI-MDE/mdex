@@ -6,7 +6,7 @@ Changes to the packages in this repository, newest first. Each package's version
 
 ## @omnibuilder/runtime 0.27.2 (2026-12-11)
 
-- **Send to the agent writes to the notes folder `mde.json` names** (`notes`; left out, `<work>/notes`), as the agent and the Workbench read it (Method 0.7.24); it used to be `work/notes` always.
+- **Send to the agent writes to the notes folder `mde.json` names** (`notes`; left out, `<work>/notes`), as the agent and the Workbench read it (Method 0.7.25); it used to be `work/notes` always.
 
 ## @omnibuilder/pages 0.28.4 (2026-12-11)
 

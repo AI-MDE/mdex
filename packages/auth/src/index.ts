@@ -1,4 +1,4 @@
-// @ai-mde/auth: authentication and users, framework-neutral. Adapters: ./node (node:http, the MDE
+// @omnibuilder/auth: authentication and users, framework-neutral. Adapters: ./node (node:http, the MDE
 // runtime); NestJS next (docs/authentication.md).
 export { Auth } from "./Auth.ts";
 export type { AuthOptions } from "./Auth.ts";

@@ -4,7 +4,7 @@
 //
 //   npm start    (mdex-app start: in the background, until npm stop)
 //   npm run dev  (this file, in the foreground)
-import { Application } from "@ai-mde/runtime";
+import { Application } from "@omnibuilder/runtime";
 import { NotebookPage } from "./NotebookPage.ts";
 
 export class Skeleton extends Application {

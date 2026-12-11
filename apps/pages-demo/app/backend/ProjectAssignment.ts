@@ -1,7 +1,7 @@
 // ProjectAssignment's Entity Class: the two code rules the design names on it
 // (specs/design/capabilities/project-assignments/design.json). Everything a condition can say
 // (end before start, allocation range) is in the design; these go through other records.
-import { EntityClass, SYSTEM, type Context } from "@ai-mde/runtime";
+import { EntityClass, SYSTEM, type Context } from "@omnibuilder/runtime";
 
 type Rec = Record<string, unknown>;
 

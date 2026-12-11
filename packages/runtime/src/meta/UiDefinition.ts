@@ -1,16 +1,19 @@
-// The application's UI definition (mde specs/design/framework/runtime-schemas.md): its specs/design/ui.json, valid
-// against the runtime schema schemas/ui.schema.json, checked against the data model and access control, and with the
-// dashboards of a capability design from before pages moved to ui.json (runtime 0.14.0) merged in (ui.json wins on
-// the same id). Read when the runtime starts: an invalid definition stops it, every problem listed.
+// The application's UI definition (mde specs/design/framework/runtime-schemas.md): its specs/design/ui.json (style,
+// navigation) and one file per page in specs/design/pages/ (UiFiles.ts), each valid against the runtime schema
+// schemas/ui.schema.json, composed into one definition, checked against the data model and access control, and with the
+// dashboards of a capability design from before pages moved out of it (runtime 0.14.0) merged in (a page's file wins on
+// the same id). Read when the runtime starts (an invalid definition stops it, every problem listed), and again when a
+// file changes (refresh).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateJson } from "./json-schema.js";
 import { ModelError } from "./ModelError.ts";
 import type { EntityDefinition } from "./model-types.ts";
+import { UiFiles, UI_SCHEMA_ID, PAGE_SCHEMA_ID, type PageFile } from "./UiFiles.ts";
 
 export const UI_SCHEMA_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "schemas", "ui.schema.json");
-export const UI_SCHEMA_ID = "@ai-mde/runtime/schemas/ui.schema.json";
+export { UI_SCHEMA_ID, PAGE_SCHEMA_ID };
 
 type Page = { kind: "dashboard" | "page"; title: string; icon?: string; roles?: string[]; measures?: { entity: string; attribute?: string; by?: string; where?: Record<string, unknown> }[]; serves?: { entity: string; function: string }[]; record?: string };
 export type Ui = {
@@ -28,6 +31,10 @@ export class UiDefinition {
   ui: Ui;
   /** Where it was read from; none: the application has no ui.json (the conventions alone). */
   readonly file: string | null;
+  /** What it was loaded from, to load it again when ui.json changes on disk (refresh). */
+  #source: { specsDir: string; entities: Map<string, EntityDefinition>; roles: string[]; designPages: Record<string, Record<string, unknown>> } | null = null;
+  /** The files' stamp when they were last read (UiFiles.stamp). */
+  #stamp = "";
 
   constructor(ui: Ui, file: string | null) {
     this.ui = ui;
@@ -41,15 +48,11 @@ export class UiDefinition {
    * capability designs (`designPages`) merged in. Throws a ModelError listing every problem.
    */
   static load(specsDir: string, entities: Map<string, EntityDefinition>, roles: string[] = [], designPages: Record<string, Record<string, unknown>> = {}): UiDefinition {
-    const file = path.join(specsDir, "design", "ui.json");
-    let ui: Ui = { $schema: UI_SCHEMA_ID };
-    const exists = fs.existsSync(file);
-    if (exists) {
-      try { ui = JSON.parse(fs.readFileSync(file, "utf8")); }
-      catch (e) { throw new ModelError([`${file}: ${(e as Error).message}`]); }
-      const problems = validateJson(ui, UiDefinition.schema()).map((p) => `${file}: ${p || "(the definition)"}`);
-      if (problems.length) throw new ModelError(problems);
-    }
+    const files = new UiFiles(specsDir);
+    const read = files.read(UiDefinition.schema());
+    if (read.problems.length) throw new ModelError(read.problems);
+    const composed = UiFiles.compose(read.ui, read.pages, UiDefinition.profileId);
+    if (composed.problems.length) throw new ModelError(composed.problems.map((p) => `${files.designDir}${path.sep}${p}`));
     // The dashboards a capability design kept before pages moved here.
     const pages: Record<string, Page> = {};
     for (const [id, d] of Object.entries(designPages)) {
@@ -57,11 +60,31 @@ export class UiDefinition {
         pages[id] = { kind: "dashboard", title: String(d.title ?? id), ...(Array.isArray(d.roles) ? { roles: d.roles as string[] } : {}), measures: d.measures as Page["measures"] };
       }
     }
-    const merged = new UiDefinition({ ...ui, pages: { ...pages, ...(ui.pages ?? {}) } }, exists ? file : null);
+    const ui = composed.ui;
+    const merged = new UiDefinition({ ...ui, pages: { ...pages, ...(ui.pages ?? {}) } }, read.uiExists ? files.uiFile : null);
+    if (!Object.keys(merged.ui.pages ?? {}).length) delete merged.ui.pages;
     const problems = merged.problems(entities, roles);
-    if (problems.length) throw new ModelError(problems.map((p) => `${file}: ${p}`));
+    if (problems.length) throw new ModelError(problems.map((p) => `${files.designDir}: ${p}`));
+    merged.#source = { specsDir, entities, roles, designPages };
+    merged.#stamp = files.stamp();
     return merged;
   }
+
+  /**
+   * ui.json read again when it changed on disk since (an agent or a person edited the design while the application runs),
+   * checked as at start: the new definition is used when it loads, else the one in use stays, and its problems are
+   * returned (once per change). Asked for before each answer about the UI, so a change shows on the next page load.
+   */
+  refresh(): string[] {
+    if (!this.#source) return [];
+    const { specsDir, entities, roles, designPages } = this.#source;
+    const stamp = new UiFiles(specsDir).stamp();
+    if (stamp === this.#stamp) return [];
+    this.#stamp = stamp;
+    try { this.ui = UiDefinition.load(specsDir, entities, roles, designPages).ui; return []; }
+    catch (error) { return error instanceof ModelError ? error.problems : [String((error as Error)?.message ?? error)]; }
+  }
+
 
   /** What the schema cannot say: names of the data model, the access control and its own pages. */
   problems(entities: Map<string, EntityDefinition>, roles: string[]): string[] {
@@ -98,24 +121,29 @@ export class UiDefinition {
    * there is none), at once, and this definition is the new one. Returns the problems; none: [].
    */
   saveLayout(pageId: string, entry: { layout: unknown; panels?: unknown } | null, specsDir: string, entities: Map<string, EntityDefinition>, roles: string[]): string[] {
+    const files = new UiFiles(specsDir);
+    const read = files.read(UiDefinition.schema());
+    if (read.problems.length) return read.problems;
+    // The page's own file, as written, with its layout set or removed; the others as they are.
+    const page: PageFile = { ...(read.pages.get(pageId) ?? { $schema: PAGE_SCHEMA_ID }) };
+    delete page.layout; delete page.panels;
+    if (entry) Object.assign(page, { layout: entry.layout, ...(entry.panels ? { panels: entry.panels } : {}) });
+    const pages = new Map(read.pages); pages.set(pageId, page);
+    const problems = [
+      ...validateJson(page, UiFiles.pageSchema(UiDefinition.schema())).map((p: string) => `pages/${pageId}.json: ${p || "(the page)"}`),
+    ];
+    const composed = UiFiles.compose(read.ui, pages, UiDefinition.profileId);
+    problems.push(...composed.problems);
+    const designed = Object.fromEntries(Object.entries(this.ui.pages ?? {}).filter(([id]) => !read.pages.get(id)?.page));
+    problems.push(...new UiDefinition({ ...composed.ui, pages: { ...designed, ...(composed.ui.pages ?? {}) } }, files.uiFile).problems(entities, roles));
+    if (problems.length) return problems;
+    files.writePage(pageId, page);
     const layouts = { ...(this.ui.layouts ?? {}) };
     if (entry) layouts[pageId] = { layout: entry.layout, ...(entry.panels ? { panels: entry.panels } : {}) };
     else delete layouts[pageId];
-    // What ui.json holds: as written, without the dashboards merged in from a capability design.
-    const file = path.join(specsDir, "design", "ui.json");
-    const written: Ui = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : { $schema: UI_SCHEMA_ID };
-    const next: Ui = { ...written, layouts };
-    if (!Object.keys(layouts).length) delete next.layouts;
-    const problems = [
-      ...validateJson(next, UiDefinition.schema()).map((p) => p || "(the definition)"),
-      ...new UiDefinition({ ...next, pages: { ...(this.ui.pages ?? {}), ...(next.pages ?? {}) } }, file).problems(entities, roles),
-    ];
-    if (problems.length) return problems;
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(`${file}.tmp`, JSON.stringify(next, null, 2) + "\n");
-    fs.renameSync(`${file}.tmp`, file);
     this.ui = { ...this.ui, layouts };
     if (!Object.keys(layouts).length) delete this.ui.layouts;
+    this.#stamp = files.stamp();
     return [];
   }
 

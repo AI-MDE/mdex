@@ -1,0 +1,278 @@
+{
+  "$schema": "@omnibuilder/runtime/schemas/ui.schema.json#/$defs/pageFile",
+  "layout": {
+    "id": "root",
+    "group": {
+      "orientation": "horizontal",
+      "sizes": [
+        40,
+        60
+      ],
+      "cells": [
+        {
+          "id": "client-contact-browse",
+          "group": {
+            "orientation": "vertical",
+            "sizes": [
+              "auto",
+              "auto"
+            ],
+            "cells": [
+              {
+                "id": "client-contact-filter",
+                "panel": "client-contact-filter"
+              },
+              {
+                "id": "client-contact-list",
+                "panel": "client-contact-list"
+              }
+            ]
+          }
+        },
+        {
+          "id": "client-contact-record",
+          "group": {
+            "orientation": "vertical",
+            "sizes": [
+              "auto",
+              "auto"
+            ],
+            "cells": [
+              {
+                "id": "client-contact-detail",
+                "panel": "client-contact-detail"
+              },
+              {
+                "id": "client-contact-assignment-requests",
+                "panel": "client-contact-assignment-requests"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "panels": {
+    "client-contact-list": {
+      "type": "List",
+      "entity": "ClientContact",
+      "from": "ClientContact",
+      "title": "Client contacts",
+      "select": [
+        {
+          "field": "name",
+          "property": "name",
+          "title": "Name"
+        },
+        {
+          "field": "email",
+          "property": "email",
+          "title": "Email"
+        },
+        {
+          "field": "role",
+          "property": "role",
+          "title": "Project role"
+        },
+        {
+          "field": "represents",
+          "property": "represents",
+          "title": "Client"
+        },
+        {
+          "field": "worksWith",
+          "property": "worksWith",
+          "title": "Project"
+        }
+      ],
+      "search": [
+        "name",
+        "email",
+        "role"
+      ],
+      "chooses": "clientContact",
+      "operations": [
+        "ClientContact.read-list"
+      ],
+      "add": "ClientContact.create"
+    },
+    "client-contact-filter": {
+      "type": "Filter",
+      "entity": "ClientContact",
+      "title": "Filter",
+      "filters": [
+        {
+          "field": "role",
+          "property": "role",
+          "title": "Project role",
+          "op": "equals"
+        },
+        {
+          "field": "represents",
+          "property": "represents",
+          "title": "Client",
+          "op": "equals"
+        },
+        {
+          "field": "worksWith",
+          "property": "worksWith",
+          "title": "Project",
+          "op": "equals"
+        }
+      ],
+      "applies": [
+        "client-contact-list"
+      ]
+    },
+    "client-contact-detail": {
+      "type": "Detail",
+      "entity": "ClientContact",
+      "from": "ClientContact",
+      "title": "Client contact",
+      "where": {
+        "id": "{clientContact}"
+      },
+      "select": [
+        {
+          "field": "name",
+          "property": "name",
+          "title": "Name",
+          "edit": true
+        },
+        {
+          "field": "email",
+          "property": "email",
+          "title": "Email",
+          "edit": true
+        },
+        {
+          "field": "role",
+          "property": "role",
+          "title": "Project role",
+          "edit": true
+        },
+        {
+          "field": "represents",
+          "property": "represents",
+          "title": "Client",
+          "edit": true
+        },
+        {
+          "field": "worksWith",
+          "property": "worksWith",
+          "title": "Project",
+          "edit": true
+        },
+        {
+          "field": "version",
+          "property": "version",
+          "title": "version"
+        }
+      ],
+      "operations": [
+        "ClientContact.read-one",
+        "ClientContact.update"
+      ],
+      "update": "ClientContact.update"
+    },
+    "client-contact-assignment-requests": {
+      "type": "List",
+      "entity": "AssignmentRequest",
+      "from": "AssignmentRequest",
+      "title": "Assignment requests",
+      "where": {
+        "clientContact": "{clientContact}"
+      },
+      "select": [
+        {
+          "field": "responsibility",
+          "property": "responsibility",
+          "title": "Responsibility"
+        },
+        {
+          "field": "startDate",
+          "property": "startDate",
+          "title": "Start date"
+        },
+        {
+          "field": "endDate",
+          "property": "endDate",
+          "title": "End date"
+        },
+        {
+          "field": "allocationPercent",
+          "property": "allocationPercent",
+          "title": "Allocation (%)"
+        },
+        {
+          "field": "rate",
+          "property": "rate",
+          "title": "Rate"
+        },
+        {
+          "field": "currency",
+          "property": "currency",
+          "title": "Currency"
+        },
+        {
+          "field": "rateBasis",
+          "property": "rateBasis",
+          "title": "Rate basis"
+        },
+        {
+          "field": "status",
+          "property": "status",
+          "title": "Status"
+        },
+        {
+          "field": "employeeDecision",
+          "property": "employeeDecision",
+          "title": "Employee decision"
+        },
+        {
+          "field": "managerDecision",
+          "property": "managerDecision",
+          "title": "Manager decision"
+        },
+        {
+          "field": "clientDecision",
+          "property": "clientDecision",
+          "title": "Client decision"
+        },
+        {
+          "field": "history",
+          "property": "history",
+          "title": "History"
+        },
+        {
+          "field": "project",
+          "property": "project",
+          "title": "Project"
+        },
+        {
+          "field": "employee",
+          "property": "employee",
+          "title": "Employee"
+        },
+        {
+          "field": "manager",
+          "property": "manager",
+          "title": "Manager"
+        },
+        {
+          "field": "assignment",
+          "property": "assignment",
+          "title": "Assignment"
+        }
+      ],
+      "operations": [
+        "AssignmentRequest.read-list",
+        "AssignmentRequest.updateToClientApproval",
+        "AssignmentRequest.updateToRejected",
+        "AssignmentRequest.updateToCancelled",
+        "AssignmentRequest.updateToConfirmed"
+      ],
+      "add": "AssignmentRequest.create"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 // This application's extension to the framework (mde specs/design/framework/pages-extensions.md): two panel types the
 // framework doesn't have, and its own pages that use them with the framework's extended Filter panel. Registered once,
 // before the application is drawn (main.tsx).
-import { Extensions } from "@ai-mde/pages/react";
+import { Extensions } from "@omnibuilder/pages/react";
 import { Board } from "./Board.tsx";
 import { Gantt } from "./Gantt.tsx";
 import "./extensions.css";

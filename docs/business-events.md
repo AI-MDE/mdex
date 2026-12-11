@@ -1,7 +1,7 @@
 ---
 type: design
 title: Business events
-status: built and wired (@ai-mde/runtime 0.6.0; the outbox and the consumers replaceable components since 0.8, `Component.EventOutbox`, `Component.EventConsumers`): the model loads `events` and `subscriptions`; the engine records in each outermost transaction's beforeCommit (and `ctx.events.record` for code); the Application holds the `events` component and starts delivery; the outbox is the store's documents (undone with the transaction on JSON and PostgreSQL); the read, retry and per-record routes of §7. Next: a dedicated PostgreSQL outbox, `POST /api/business-events` (external events), replay, and the notify/process/case consumers; the design's `events` and `subscriptions` in the Method (0.3.145)
+status: built and wired (@omnibuilder/runtime 0.6.0; the outbox and the consumers replaceable components since 0.8, `Component.EventOutbox`, `Component.EventConsumers`): the model loads `events` and `subscriptions`; the engine records in each outermost transaction's beforeCommit (and `ctx.events.record` for code); the Application holds the `events` component and starts delivery; the outbox is the store's documents (undone with the transaction on JSON and PostgreSQL); the read, retry and per-record routes of §7. Next: a dedicated PostgreSQL outbox, `POST /api/business-events` (external events), replay, and the notify/process/case consumers; the design's `events` and `subscriptions` in the Method (0.3.145)
 date: 2026-10-18
 ---
 
@@ -371,9 +371,9 @@ All are made by the composition root (`startRuntime`, later `Application`), repl
 
 ## 11. On another stack
 
-A NestJS backend uses the same design through a package, as it uses `@ai-mde/auth`:
+A NestJS backend uses the same design through a package, as it uses `@omnibuilder/auth`:
 
-- **`@ai-mde/events`**: `EventCatalog` (from the application's design), `EventRecorder` (called in the services' transactions, or from a transaction hook), `PgEventOutbox` (the same three tables), `Subscriptions`, `Dispatcher`, the consumer handlers, and a NestJS module that runs the dispatcher and serves the routes of §7.
+- **`@omnibuilder/events`**: `EventCatalog` (from the application's design), `EventRecorder` (called in the services' transactions, or from a transaction hook), `PgEventOutbox` (the same three tables), `Subscriptions`, `Dispatcher`, the consumer handlers, and a NestJS module that runs the dispatcher and serves the routes of §7.
 - The same envelope, tables, routes and settings, so a prototype's consumers, webhooks and evidence carry over to the build.
 
 ## 12. In the Method
@@ -381,7 +381,7 @@ A NestJS backend uses the same design through a package, as it uses `@ai-mde/aut
 - **The Capability Design** gets `events` (§2), compiled from the requirements' Business Events; the design checks: every declared Business Event has its design entry; `on` names an existing operation or use case; `facts` are attributes of the subject (or, for `raisedBy: "code"`, declared facts of the event); no sensitive attribute is a fact; and, for `subscriptions`: every `on` names a declared event (of any capability); `when` reads only the events' declared facts; `do` names a configured action (a notification, a webhook in `.env`, a handler method that exists); a subscription of several events reads only facts they all carry; every event an Entity Class raises is declared, for the operation that raises it.
 - **The Entity Class page:** a custom operation's method may raise declared events with `ctx.events.record`; the AI declares each one it raises.
 - **The Business Event Feature** (requirements) adds what the design needs that the requirement may not say yet: the producing operation and the condition, in business terms. Its **consumers** (who reacts) are compiled into the reacting capabilities' `subscriptions`, not into the event: a use case started by an event, a notification, a workflow's message, another system informed, each in the requirement of the capability that reacts.
-- **The `business-journal`, `outbox` and `notifications` optional Features** are realized by the runtime and `@ai-mde/events`: the outbox is both the journal (append-only, the evidence) and the transactional outbox (nothing committed is lost to a failed send), with no second write in the business transaction; the `mde-runtime` stack lists them.
+- **The `business-journal`, `outbox` and `notifications` optional Features** are realized by the runtime and `@omnibuilder/events`: the outbox is both the journal (append-only, the evidence) and the transactional outbox (nothing committed is lost to a failed send), with no second write in the business transaction; the `mde-runtime` stack lists them.
 - **The scenario step and the coverage rule** (§9) in the testing Features.
 - **The architecture topic** (Business Event Recording) names the realization: the recorder, the outbox and delivery tables, the dispatcher.
 
@@ -402,4 +402,4 @@ A NestJS backend uses the same design through a package, as it uses `@ai-mde/aut
 3. **Subscriptions and the dispatcher**, with the `handler` and `webhook` consumers.
 4. **Notifications** (the runtime overview's §24 sketch, as a consumer).
 5. **Case work's events (from its Feature, in the design), then the process engine** as consumers, so completing a work item that is a user task advances its process.
-6. **`@ai-mde/events`** for NestJS.
+6. **`@omnibuilder/events`** for NestJS.

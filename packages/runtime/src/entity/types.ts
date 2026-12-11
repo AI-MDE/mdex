@@ -4,7 +4,7 @@ import type { Context } from "./Context.ts";
 
 export type Rec = StoredRecord;
 
-/** Who is calling: from the Authenticator (@ai-mde/auth): the user, every role it holds, and the
+/** Who is calling: from the Authenticator (@omnibuilder/auth): the user, every role it holds, and the
  *  business records it is (`[{ entity: "Employee", id: "e1" }]`). In AUTH_MODE=none, the actor and
  *  role the caller names. */
 export type Principal = { id: string; name: string; roles: string[]; email?: string; records?: { entity: string; id: string }[] };

@@ -130,7 +130,21 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
     const byModel = op => { const o = opOf(op); return !!o && (!roles.length || o.roles.includes('*') || o.roles.map(roleName).some(r => roles.includes(r))); };
     // Whether the person may run it, on this record if there is one: the application's answer, else the model's.
     // { ok, why }; the UI only shows and hides, the server still decides.
+    // A state change is offered only from the states it leaves, exactly as the model's transitions name them (Submit from
+    // Draft), on a record whose state the entity keeps; any other operation, or a record not saved yet, is not held by its
+    // state. Nothing is matched loosely: a state the data spells otherwise is the design's to correct.
+    const inState = (op, record) => {
+        const e = entityOf(op)[1];
+        if (!record || record._new || !e?.stateField) return { ok: true };
+        const changes = (e.transitions ?? []).filter(t => t.operation === op);
+        if (!changes.length) return { ok: true };
+        const at = record[e.stateField];
+        const ok = changes.some(t => !t.from.length || t.from.includes(at));
+        return ok ? { ok } : { ok, why: `${opOf(op)?.title ?? op} is not possible while it is ${at}: only from ${[...new Set(changes.flatMap(t => t.from))].join(', ')}` };
+    };
     const decide = (op, record = null) => {
+        const state = inState(op, record);
+        if (!state.ok) return state;
         const model_ = byModel(op);
         if (!authorize || !opOf(op)) return { ok: model_, why: model_ ? '' : `${op} is not for your roles (${roles.join(', ')})` };
         const r = authorize({ roles, entity: entityOf(op)[0], operation: op, record }, model_);
@@ -488,7 +502,8 @@ export function createPage(page, model, { read, operate, readPage, readOne, capa
                 ...(p.rowActions && !p.each && r && !r._new ? { actions: p.rowActions.filter(op => can(op, r)) } : {}) });
             if (p.type === 'Detail') {
                 const r = rows.find(x => !x._removed);
-                const mine = authorize && r && !r._new ? { may: { update: rightOn(p, 'update', r), add: may.add, remove: rightOn(p, 'remove', r) }, actions: actions.filter(op => can(op, r)) } : {};
+                const mine = authorize && r && !r._new ? { may: { update: rightOn(p, 'update', r), add: may.add, remove: rightOn(p, 'remove', r) }, actions: actions.filter(op => can(op, r)) }
+                    : r && !r._new ? { actions: actions.filter(op => inState(op, r).ok) } : {};
                 return { ...head, ...mine, record: r ? values(r) : null, key: r?.id ?? null, isNew: !!r?._new };
             }
             return { ...head, rows: rows.map(row), ...(paging ? { paging } : {}) };

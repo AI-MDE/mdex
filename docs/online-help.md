@@ -1,7 +1,7 @@
 ---
 type: proposal
 title: Online help, beside the page
-status: built (Method 0.3.151, @ai-mde/help 0.1.0, @ai-mde/runtime 0.8); HR-Prototypex has its user guide (all 17 pages) and the panel, proven by its UI tests. Beside it since 2026-12-09: the pages' Help add-on (`@ai-mde/pages` 0.14), a "?" by each field, column, filter and panel showing the design's description
+status: built (Method 0.3.151, @omnibuilder/help 0.1.0, @omnibuilder/runtime 0.8); HR-Prototypex has its user guide (all 17 pages) and the panel, proven by its UI tests. Beside it since 2026-12-09: the pages' Help add-on (`@omnibuilder/pages` 0.14), a "?" by each field, column, filter and panel showing the design's description
 date: 2026-10-20
 ---
 
@@ -44,9 +44,9 @@ For the page the user is on:
 
 An action the caller's roles do not grant is left out: the panel says what this user can do here. A page the caller may not open has no help for them. A page with no section in the guide yet shows the design's part alone; a page not designed shows nothing, never an error.
 
-## 3. The package: `@ai-mde/help`
+## 3. The package: `@omnibuilder/help`
 
-Like `@ai-mde/auth`: one core with no framework, an adapter for each server, a client.
+Like `@omnibuilder/auth`: one core with no framework, an adapter for each server, a client.
 
 | Part | What it is |
 |---|---|
@@ -75,7 +75,7 @@ Like `@ai-mde/auth`: one core with no framework, an adapter for each server, a c
 ## 6. Order of work
 
 1. The Method: `user-guide`'s page sections and their check; the `online-help` Feature; the stacks.
-2. `@ai-mde/help`: `UserGuide`, `PageCatalog`, `HelpService`, and their tests.
+2. `@omnibuilder/help`: `UserGuide`, `PageCatalog`, `HelpService`, and their tests.
 3. The Node routes, and the MDE runtime serving them from its loaded model.
 4. The NestJS module.
 5. The React hook and panel.

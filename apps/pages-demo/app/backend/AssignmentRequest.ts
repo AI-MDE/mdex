@@ -8,7 +8,7 @@
 //     and the version, and writes;
 //   - the client's approval confirms: in the same transaction, the ProjectAssignment is created
 //     (ProjectAssignment.create, which rechecks references, dates and capacity) and linked.
-import { EntityClass, type Context } from "@ai-mde/runtime";
+import { EntityClass, type Context } from "@omnibuilder/runtime";
 
 type Rec = Record<string, unknown>;
 

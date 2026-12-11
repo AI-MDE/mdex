@@ -1,4 +1,4 @@
-# @ai-mde/runtime
+# @omnibuilder/runtime
 
 The MDE runtime: it runs an application from its design, with no generated code. It loads the application's model (the capability designs, with the meaning compiled from the requirements), keeps the records (a JSON file, or the application's PostgreSQL database), checks every change against the design's rules and the generated Authorization, and serves one HTTP API.
 
@@ -7,8 +7,8 @@ How it is built, and the layers, are in [architecture.md](architecture.md). The 
 ## Use
 
 ```js
-import { loadApplication } from "@ai-mde/runtime/meta";
-import { startRuntime } from "@ai-mde/runtime/server";
+import { loadApplication } from "@omnibuilder/runtime/meta";
+import { startRuntime } from "@omnibuilder/runtime/server";
 
 const model = await loadApplication("path/to/app/specs", { methodDir: "path/to/mde/method" });
 await startRuntime({ project: "path/to/app", port: 3092, methodDir: "path/to/mde/method" });
@@ -18,19 +18,19 @@ An application with code of its own extends `Application` in `app/backend/app.ts
 
 | Import | What |
 |---|---|
-| `@ai-mde/runtime` | what an application's own code extends and uses: `Application`, `EntityClass`, `Context`, `Feature`, `GrantAuthorizer`, the work-item classes, `BusinessEvents` |
-| `@ai-mde/runtime/app` | `Application`, `Component`, `Container` (components and adapter plugins), `Config` |
-| `@ai-mde/runtime/events` | the business events' parts: catalog, recorder, outbox, subscriptions, dispatcher, consumers |
-| `@ai-mde/runtime/work` | the work-item concepts' Entity Classes, `Target`, `MyWork` |
-| `@ai-mde/runtime/meta` | the meta component: `loadApplication`, `loadModel`, the rule conditions |
-| `@ai-mde/runtime/engine` | `Engine` (`createEngine`), `EntityClass`, `loadSeed` |
-| `@ai-mde/runtime/store` | `createStore` (JSON or PostgreSQL), `JsonStore`, `PostgresStore`, `runtimeEnvironmentOf` |
-| `@ai-mde/runtime/api` | `createRoutes`, the HTTP API |
-| `@ai-mde/runtime/auth` | `RuntimeAuth` (who is calling), `RuntimeUserStore`, `UserAccountMappings`, `UserAccountReconciler`: authentication and users, on [@ai-mde/auth](../auth/README.md) |
-| `@ai-mde/runtime/server` | `startRuntime`, the runtime on its own port |
-| `@ai-mde/runtime/json-schema` | `validateJson` |
-| `@ai-mde/runtime/model-types` | the model's types |
-| `@ai-mde/runtime/testing` | `runScenarios`: an application's Gherkin scenarios, in the generic steps, against its runtime; the `mdex-scenarios` command |
+| `@omnibuilder/runtime` | what an application's own code extends and uses: `Application`, `EntityClass`, `Context`, `Feature`, `GrantAuthorizer`, the work-item classes, `BusinessEvents` |
+| `@omnibuilder/runtime/app` | `Application`, `Component`, `Container` (components and adapter plugins), `Config` |
+| `@omnibuilder/runtime/events` | the business events' parts: catalog, recorder, outbox, subscriptions, dispatcher, consumers |
+| `@omnibuilder/runtime/work` | the work-item concepts' Entity Classes, `Target`, `MyWork` |
+| `@omnibuilder/runtime/meta` | the meta component: `loadApplication`, `loadModel`, the rule conditions |
+| `@omnibuilder/runtime/engine` | `Engine` (`createEngine`), `EntityClass`, `loadSeed` |
+| `@omnibuilder/runtime/store` | `createStore` (JSON or PostgreSQL), `JsonStore`, `PostgresStore`, `runtimeEnvironmentOf` |
+| `@omnibuilder/runtime/api` | `createRoutes`, the HTTP API |
+| `@omnibuilder/runtime/auth` | `RuntimeAuth` (who is calling), `RuntimeUserStore`, `UserAccountMappings`, `UserAccountReconciler`: authentication and users, on [@omnibuilder/auth](../auth/README.md) |
+| `@omnibuilder/runtime/server` | `startRuntime`, the runtime on its own port |
+| `@omnibuilder/runtime/json-schema` | `validateJson` |
+| `@omnibuilder/runtime/model-types` | the model's types |
+| `@omnibuilder/runtime/testing` | `runScenarios`: an application's Gherkin scenarios, in the generic steps, against its runtime; the `mdex-scenarios` command |
 
 The Method's schema and Feature catalog come from the application's own Method copy (`<project>/method/`), else from `methodDir`.
 

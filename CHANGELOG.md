@@ -4,6 +4,40 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @omnibuilder/runtime 0.27.1, pages 0.28.3 (2026-12-11)
+
+- **The labels are the author's** (Method 0.7.19). The runtime reads an entity's `name` and `plural` from its requirements' front matter as its `title` and `plural`, and each operation's bold name as its `title`, as written; none written, none made up. The pages label an operation's button with its name (the toolbar, a row, the details), else its identifier.
+
+## @omnibuilder/pages 0.28.2 (2026-12-11)
+
+- **A state change is offered only from the states it leaves** (Ralph, the insurance prototype: *Submit* showed on a claim already under assessment). The model's transitions (`from`, `to`, the operation) now decide, as well as the roles: a transition's button is left out of a record's details and its row actions unless the record's state is one it leaves (exactly as the transitions name it: nothing matched loosely). An application's `authorize` is still asked as before; the runtime still refuses a transition from another state.
+
+## @omnibuilder/runtime 0.27.0, pages 0.28.1 (2026-12-11)
+
+- **One file per page** (Ralph: "I don't like the notion that one file ui.json holds specs for all pages"). `specs/design/ui.json` keeps the application's `style` and `navigation`; each page the conventions don't give as it is has its own file, `specs/design/pages/<page id>.json` (`ui.schema.json`'s `$defs/pageFile`): a profile page's `entity` and `profile` overrides (named after its entity: `employee.json`), a dashboard or a page of the application's own (`page`), and the layout its designer saved (`layout`, `panels`). The runtime composes them into the same definition as before, served at `/meta/ui`, so the pages read it unchanged (`UiFiles.ts`). The designer saves into the page's file, and removes the file when nothing is left in it. Any file changing is read again without a restart. `UiFiles.split` turns an old single `ui.json` into the files: pages-demo is converted.
+- **An application from before:** its `ui.json` with `profiles`, `pages` or `layouts` no longer loads ("has an unexpected …"); split it into the files (its agent, from Method 0.7.16).
+
+## @omnibuilder/pages 0.28.0 (2026-12-11)
+
+- **The menu panel resizes, and folds and opens more easily** (Ralph). Its right edge drags it wider or narrower (180 to 420 px; a double click: back to 232), kept in this browser; the « / » button is drawn as a button; folded to a rail, a click on its empty space opens it again (a page's icon still goes to that page).
+
+## @omnibuilder/runtime 0.26.2 (2026-12-11)
+
+- **A change to `ui.json` shows without a restart** (req-only: the agent made a field read-only in the design, and the running application kept showing it editable). The UI definition is read again when the file changes on disk, before the next answer about the UI (`/meta/ui`, its catalog, a layout saved), checked as at start; a change that doesn't load is logged and the last good one kept (`UiDefinition.refresh`).
+
+## @omnibuilder/pages 0.27.0 (2026-12-11)
+
+- **The notes' list is a panel of the layout** (Ralph): opened from the count in a page's header, it docks beside the page, which makes room for it, instead of floating over it. Its left edge drags it wider or narrower (260 to 760 px), a double click puts it back to 380, and the width is kept in this browser. On a narrow screen it takes the lower half. `RuntimeApp`'s dock (`runtime-dock`, offered to the Share component through `ShareContext`'s `dock`); outside `RuntimeApp` the list floats as before.
+
+## @omnibuilder/runtime 0.26.1 (2026-12-11)
+
+- **An application that doesn't start says why.** The App Runner (`npm start`, `mde prepare`'s dry run) used to say only "did not become healthy; see app/logs/app.log"; it now quotes what the application wrote while starting (the last 20 lines), such as the design problems it refused to start with.
+
+## @omnibuilder/runtime 0.25.0, pages 0.26.0, auth 0.5.0, help 0.2.0 (2026-12-10)
+
+- **The packages are `@omnibuilder/*`** (were `@ai-mde/*`), for publishing on npm with the CLI, `@omnibuilder/mde` (mde tools 0.4.83), so an application starts with `npx @omnibuilder/mde init <name>`. Every import, the starter (a new application's `package.json` names them by version when the framework is not used from this repository), the apps and the docs use the new names. Each package publishes publicly (`publishConfig`); its `prepack` already points `exports` and `bin` at its built `dist/`.
+- **An application from before:** change its `@ai-mde/...` imports and dependencies to `@omnibuilder/...` and run `npm install`.
+
 ## @ai-mde/pages 0.25.0, @ai-mde/runtime 0.24.0 (2026-12-10)
 
 **The Share component** (Ralph; mde `specs/design/framework/share-component.md`): from any page, a person leaves a note, sends a message, or shares the page or a record. It realizes the Method's `annotations`, `messaging` and `sharing` (Method 0.7.11).

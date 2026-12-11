@@ -1,10 +1,10 @@
-// Online help on the MDE runtime (docs/online-help.md): @ai-mde/help's routes (/help/route,
+// Online help on the MDE runtime (docs/online-help.md): @omnibuilder/help's routes (/help/route,
 // /help/page/<id>, /help/files/<file>), from the model the runtime has loaded (its pages, entities
 // and rules, so the design is not read twice), the engine's grants (who may run each action), and
 // the guide at app/docs/user-guide.md.
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { HelpService, PageCatalog, UserGuide, MarkdownRenderer, HELP_FILES, type Caller as HelpCaller, type DesignParts } from "@ai-mde/help";
-import { HelpRoutes } from "@ai-mde/help/node";
+import { HelpService, PageCatalog, UserGuide, MarkdownRenderer, HELP_FILES, type Caller as HelpCaller, type DesignParts } from "@omnibuilder/help";
+import { HelpRoutes } from "@omnibuilder/help/node";
 import path from "node:path";
 import type { Engine } from "../engine/Engine.ts";
 import type { Caller } from "../engine/Caller.ts";

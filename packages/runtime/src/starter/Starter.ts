@@ -4,7 +4,7 @@
 //
 //   package.json          the App Runner's commands (mdex-app), the tests, the framework by path or version
 //   app/backend/app.ts    the application's class, extending Application, with no Entity Class yet
-//   app/frontend/         index.html, Vite's configuration, the pages (the framework's: @ai-mde/pages' RuntimeApp),
+//   app/frontend/         index.html, Vite's configuration, the pages (the framework's: @omnibuilder/pages' RuntimeApp),
 //                         and the one data-access module, for pages of the application's own
 //   app/tests/            a first test: the running application is healthy
 //   tsconfig.json, .gitignore lines, .env lines (the runtime's port, authentication)
@@ -107,10 +107,10 @@ export class Starter {
         test: "node --test --test-concurrency=1 \"app/tests/*.test.ts\"",
       },
       dependencies: {
-        "@ai-mde/runtime": this.#dependency("runtime"),
-        "@ai-mde/auth": this.#dependency("auth"),
-        "@ai-mde/help": this.#dependency("help"),
-        "@ai-mde/pages": this.#dependency("pages"),
+        "@omnibuilder/runtime": this.#dependency("runtime"),
+        "@omnibuilder/auth": this.#dependency("auth"),
+        "@omnibuilder/help": this.#dependency("help"),
+        "@omnibuilder/pages": this.#dependency("pages"),
         react: "^19.2.0",
         "react-dom": "^19.2.0",
       },
@@ -128,7 +128,7 @@ const APP_TS = (className: string) => `// The application on the MDE runtime: on
 //
 //   npm start    (mdex-app start: in the background, until npm stop)
 //   npm run dev  (this file, in the foreground)
-import { Application } from "@ai-mde/runtime";
+import { Application } from "@omnibuilder/runtime";
 
 export class ${className} extends Application {
   entityClasses = {};
@@ -151,7 +151,7 @@ const INDEX_HTML = (name: string) => `<!doctype html>
 </html>
 `;
 
-// `pages`: the folder of @ai-mde/pages, relative to app/frontend, when the framework is used from its repository
+// `pages`: the folder of @omnibuilder/pages, relative to app/frontend, when the framework is used from its repository
 // (linked from outside the application's folder, so Vite may serve its files too); null when it is installed.
 const VITE_CONFIG = (pages: string | null) => `import { defineConfig${pages ? ", searchForWorkspaceRoot" : ""} } from "vite";
 import react from "@vitejs/plugin-react";${pages ? `
@@ -164,30 +164,30 @@ export default defineConfig({
   plugins: [react()],
   // One React, the application's, for the framework's pages too.
   resolve: { dedupe: ["react", "react-dom"] },${pages ? `
-  // @ai-mde/pages is linked from the framework's repository, outside this folder.
+  // @omnibuilder/pages is linked from the framework's repository, outside this folder.
   server: { fs: { allow: [searchForWorkspaceRoot(here("../..")), here(${JSON.stringify(pages + "/")})] } },` : ""}
 });
 `;
 
-// The whole application drawn from the model by the framework's pages (@ai-mde/pages): a profile page for each root
+// The whole application drawn from the model by the framework's pages (@omnibuilder/pages): a profile page for each root
 // entity, an entity's compositions shown in place. The application adds pages of its own only where these do not serve.
-const MAIN_TSX = `// The application's pages, drawn by the framework (@ai-mde/pages) from the runtime's model: a profile page for each
+const MAIN_TSX = `// The application's pages, drawn by the framework (@omnibuilder/pages) from the runtime's model: a profile page for each
 // root entity (its list, the chosen record, the records that belong to it), the actions each role may run. Pages of its
 // own go in <RuntimeApp pages={{ ... }} />, by id, over the profiles. With no logins, ?role=<role> names who is acting.
 import { createRoot } from "react-dom/client";
-import { RuntimeApp } from "@ai-mde/pages/react";
-import "@ai-mde/pages/page.css";
+import { RuntimeApp } from "@omnibuilder/pages/react";
+import "@omnibuilder/pages/page.css";
 
 createRoot(document.getElementById("root")!).render(<RuntimeApp />);
 `;
 
 // The framework's pages are JavaScript: what the application uses of them, typed.
-const PAGES_TYPES = `declare module "@ai-mde/pages/react" {
+const PAGES_TYPES = `declare module "@omnibuilder/pages/react" {
   import type { JSX } from "react";
   /** The application drawn from the runtime's model; pages of its own by id; headers when there are no logins. */
   export function RuntimeApp(props: { origin?: string; headers?: Record<string, string>; pages?: Record<string, unknown> }): JSX.Element;
 }
-declare module "@ai-mde/pages/page.css";
+declare module "@omnibuilder/pages/page.css";
 `;
 
 const API_TS = `// The one data-access module: every page reads and writes through it. The runtime is this page's own origin.

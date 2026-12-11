@@ -1,12 +1,12 @@
 # Authentication and users
 
-Status: steps 1 (`packages/auth`), 2 (the runtime) and 5 (the NestJS adapter, `@ai-mde/auth/nest`) built, with `PgUserStore` (`@ai-mde/auth/pg`) for a backend's own database; step 3 (the Method, 0.3.140–0.3.141) written; the Workbench sends the runtime's bypass token (tools 0.3.213), 2026-10-18. Step 4 (HR-Prototypex) is the application agent's. The super-user role (`AUTH_SUPER_USER_ROLE`) is built since `@ai-mde/auth` 0.3.0 and `@ai-mde/runtime` 0.19.0 (2026-12-09). It realizes the `Authenticator` of [runtime-application-architecture.md §11](runtime-application-architecture.md#11-authentication-users-and-authorization) and the users of [case-work.md §4](case-work.md#4-users), designed once for both, and it can be used by a NestJS backend as well as by the MDE runtime.
+Status: steps 1 (`packages/auth`), 2 (the runtime) and 5 (the NestJS adapter, `@omnibuilder/auth/nest`) built, with `PgUserStore` (`@omnibuilder/auth/pg`) for a backend's own database; step 3 (the Method, 0.3.140–0.3.141) written; the Workbench sends the runtime's bypass token (tools 0.3.213), 2026-10-18. Step 4 (HR-Prototypex) is the application agent's. The super-user role (`AUTH_SUPER_USER_ROLE`) is built since `@omnibuilder/auth` 0.3.0 and `@omnibuilder/runtime` 0.19.0 (2026-12-09). It realizes the `Authenticator` of [runtime-application-architecture.md §11](runtime-application-architecture.md#11-authentication-users-and-authorization) and the users of [case-work.md §4](case-work.md#4-users), designed once for both, and it can be used by a NestJS backend as well as by the MDE runtime.
 
 ## 1. What it is
 
 - **Who is calling** is a user who logged in, not a role a request names. Every request ends up with one principal, `{ id, name, roles, records }`, and everything after authentication sees only that: authorization, history, `createdBy`, comments, "my work".
 - **A user is a profile kept beside the business records.** An application says which entities are people (an Employee, a Client Contact). Each of their records is linked to a user, so every employee and every client contact can log in, with that user's roles. One person who is both (the same email) is one user, linked to both records.
-- **Authentication is its own package**, `@ai-mde/auth` (`packages/auth`). It does not depend on the runtime, on NestJS, or on an HTTP framework. The runtime uses it, and so does a NestJS backend (the `nest-carbon` stack), through a small adapter each.
+- **Authentication is its own package**, `@omnibuilder/auth` (`packages/auth`). It does not depend on the runtime, on NestJS, or on an HTTP framework. The runtime uses it, and so does a NestJS backend (the `nest-carbon` stack), through a small adapter each.
 
 Authentication answers "who are you"; what you may do is still the generated Authorization, checked by the engine (or by a NestJS app's access enforcer). 401 means not logged in; 403 means not allowed.
 
@@ -67,8 +67,8 @@ Provisioning runs in the record's transaction: a refusal (an email that is not o
 
 Adapters, each a thin layer and its own subpath export:
 
-- `@ai-mde/auth/node`: `NodeAuthRoutes`, for a plain `node:http` server (the runtime): `GET /auth/settings`, `POST /auth/login`, `POST /auth/login-as` (the bypass), `POST /auth/logout`, `GET /auth/me`, `POST /auth/password`, `GET /auth/users` (the administrator's list; the development picker when the bypass is on), `GET`/`PATCH /auth/users/<id>`, `POST /auth/users/<id>/password`; and `authenticate(req)` for every other request.
-- `@ai-mde/auth/nest`: `AuthModule.forRoot({ auth, publicPaths })` (a global module: it serves the routes above as middleware, through `NodeAuthRoutes`, so they are the runtime's; registers `AuthGuard` as `APP_GUARD`; provides the `Auth` under the `AUTH` token), `AuthGuard` (a `CanActivate` that authenticates and puts the principal on the request; 401 when there is none, outside `/auth` and `publicPaths`), and `@CurrentPrincipal()` (a parameter decorator). No decorators in the package itself (its code runs with its types stripped). `@nestjs/common` and `@nestjs/core` are optional peer dependencies, so the runtime never installs NestJS.
+- `@omnibuilder/auth/node`: `NodeAuthRoutes`, for a plain `node:http` server (the runtime): `GET /auth/settings`, `POST /auth/login`, `POST /auth/login-as` (the bypass), `POST /auth/logout`, `GET /auth/me`, `POST /auth/password`, `GET /auth/users` (the administrator's list; the development picker when the bypass is on), `GET`/`PATCH /auth/users/<id>`, `POST /auth/users/<id>/password`; and `authenticate(req)` for every other request.
+- `@omnibuilder/auth/nest`: `AuthModule.forRoot({ auth, publicPaths })` (a global module: it serves the routes above as middleware, through `NodeAuthRoutes`, so they are the runtime's; registers `AuthGuard` as `APP_GUARD`; provides the `Auth` under the `AUTH` token), `AuthGuard` (a `CanActivate` that authenticates and puts the principal on the request; 401 when there is none, outside `/auth` and `publicPaths`), and `@CurrentPrincipal()` (a parameter decorator). No decorators in the package itself (its code runs with its types stripped). `@nestjs/common` and `@nestjs/core` are optional peer dependencies, so the runtime never installs NestJS.
 
 An application replaces the `Authenticator` (an identity provider through OIDC, later an `OidcAuthenticator` here) without changing anything after it.
 
@@ -100,14 +100,14 @@ The session is an `HttpOnly`, `SameSite=Lax` cookie (`mde_session`), `Secure` wh
 
 ## 6. In a NestJS application
 
-The `nest-carbon` stack's server Target uses `@ai-mde/auth/nest`: the app's root module imports `AuthModule.forRoot({ auth, publicPaths })`, the `Auth` made with a `UserStore` over its own users table (in its migrations); the guard is then app-wide, and its access enforcer reads the principal the guard put on the request (`@CurrentPrincipal()`). It calls `UserProvisioner` from the services that create, change and delete the entities applying `user-account`, in the same transaction. The front end's login page, the session, the bypass and the settings are the same as on the runtime.
+The `nest-carbon` stack's server Target uses `@omnibuilder/auth/nest`: the app's root module imports `AuthModule.forRoot({ auth, publicPaths })`, the `Auth` made with a `UserStore` over its own users table (in its migrations); the guard is then app-wide, and its access enforcer reads the principal the guard put on the request (`@CurrentPrincipal()`). It calls `UserProvisioner` from the services that create, change and delete the entities applying `user-account`, in the same transaction. The front end's login page, the session, the bypass and the settings are the same as on the runtime.
 
 ## 7. In the Method
 
 - A new optional Feature, `security/user-account`: an entity's records are people who log in; its configuration as in §2; its checks: each record has a linked user, a changed email moves the link, a deleted record's link is inactive, the roles named exist in the Authorization.
-- A Feature `authentication` (from the earlier `dev` Method's, brought up to date): the two modes, the guarded bypass, the session, 401 against 403, no plaintext passwords; realized by `@ai-mde/auth`.
-- `user-identity`: the principal it describes is the one `@ai-mde/auth` builds.
-- Stacks: `mde-runtime` realizes both; `nest-carbon` names `@ai-mde/auth/nest` for them.
+- A Feature `authentication` (from the earlier `dev` Method's, brought up to date): the two modes, the guarded bypass, the session, 401 against 403, no plaintext passwords; realized by `@omnibuilder/auth`.
+- `user-identity`: the principal it describes is the one `@omnibuilder/auth` builds.
+- Stacks: `mde-runtime` realizes both; `nest-carbon` names `@omnibuilder/auth/nest` for them.
 - The UI: a login page (email and password; the user picker when the bypass is on), the signed-in user in the header (`user-profile-header`), logout; the role picker of a prototype only in `AUTH_MODE=none`.
 
 ## 8. Steps

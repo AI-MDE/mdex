@@ -1,12 +1,14 @@
-// The UI definition (src/meta/UiDefinition.ts, runtime schema schemas/ui.schema.json) and /meta (src/http/MetaApi.ts):
-// an application describes its UI in specs/design/ui.json, valid against the runtime schema, checked against its data
-// model and access control when it starts, and served at /meta/ui (mde specs/design/framework/runtime-schemas.md).
+// The UI definition (src/meta/UiDefinition.ts, its files src/meta/UiFiles.ts, runtime schema schemas/ui.schema.json) and
+// /meta (src/http/MetaApi.ts): an application describes its UI in specs/design/ui.json (style, navigation) and one file
+// per page in specs/design/pages/, each valid against the runtime schema, checked against its data model and access
+// control when it starts, and served together at /meta/ui (mde specs/design/framework/runtime-schemas.md).
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { UiDefinition, UI_SCHEMA_ID } from "../src/meta/UiDefinition.ts";
+import { UiFiles } from "../src/meta/UiFiles.ts";
 import { PageCatalog } from "../src/meta/PageCatalog.ts";
 import { MetaApi } from "../src/http/MetaApi.ts";
 
@@ -17,12 +19,20 @@ const entities = new Map([
 ]);
 const roles = ["clerk", "manager"];
 
+// A project whose UI says `ui`, written as its files: ui.json (style, navigation) and a file per page (UiFiles.split);
+// a string is written as ui.json as it is.
 function specsWith(ui) {
   const specs = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "ui-def-")), "specs");
   fs.mkdirSync(path.join(specs, "design"), { recursive: true });
-  if (ui !== undefined) fs.writeFileSync(path.join(specs, "design", "ui.json"), typeof ui === "string" ? ui : JSON.stringify(ui));
+  if (typeof ui === "string") fs.writeFileSync(path.join(specs, "design", "ui.json"), ui);
+  else if (ui !== undefined) {
+    const files = new UiFiles(specs), split = UiFiles.split(ui, UiDefinition.profileId);
+    fs.writeFileSync(files.uiFile, JSON.stringify(split.ui));
+    for (const [id, page] of split.pages) { fs.mkdirSync(files.pagesDir, { recursive: true }); fs.writeFileSync(files.pageFile(id), JSON.stringify(page)); }
+  }
   return specs;
 }
+const pageFile = (specs, id) => JSON.parse(fs.readFileSync(path.join(specs, "design", "pages", `${id}.json`), "utf8"));
 const problemsOf = (fn) => { try { fn(); return []; } catch (e) { return e.problems ?? [e.message]; } };
 
 const valid = {
@@ -36,7 +46,7 @@ const valid = {
   },
 };
 
-test("a valid ui.json loads as it is written", () => {
+test("a valid ui.json and its pages' files load as they are written, composed into one definition", () => {
   const ui = UiDefinition.load(specsWith(valid), entities, roles);
   assert.deepEqual(ui.toJSON(), valid);
 });
@@ -60,8 +70,8 @@ test("the runtime schema refuses a ui.json of the wrong form, every problem list
     pages: { Bad: { kind: "page", title: "X" }, sum: { kind: "dashboard", title: "S", measures: [{ title: "T", entity: "Order", aggregate: "sum" }] } } }), entities, roles));
   assert.ok(problems.some((p) => /accent: "blue" is not of the form/.test(p)));
   assert.ok(problems.some((p) => /style: has an unexpected theme/.test(p)));
-  assert.ok(problems.some((p) => /pages\.Bad \(name\)/.test(p)), "a page id is lower case");
-  assert.ok(problems.some((p) => /pages\.sum/.test(p)), "a sum needs its attribute");
+  assert.ok(problems.some((p) => /Bad\.json: a page's file is named by its id/.test(p)), "a page id is lower case");
+  assert.ok(problems.some((p) => /sum\.json: \.page/.test(p)), "a sum needs its attribute");
   assert.ok(problemsOf(() => UiDefinition.load(specsWith("{ not json"), entities, roles)).length === 1);
 });
 
@@ -94,25 +104,49 @@ test("/meta: the index, the UI definition, its runtime schema, its page catalog;
 // The designer (pages-by-convention.md): anyone signed in may design a page; its layout is saved for everyone in ui.json.
 const layout = { id: "root", group: { orientation: "vertical", sizes: ["auto", "auto"], cells: [{ id: "a", panel: "order-detail" }, { id: "b", panel: "order-list" }] } };
 
-test("a page's layout saved by its designer: written to ui.json, served, and loaded again at the next start", () => {
+test("a page's layout saved by its designer: written to its own file, served, and loaded again at the next start", () => {
   const specs = specsWith(valid);
   const ui = UiDefinition.load(specs, entities, roles);
   assert.deepEqual(ui.saveLayout("shipping-desk", { layout, panels: { "order-list": { title: "Orders" } } }, specs, entities, roles), []);
-  const written = JSON.parse(fs.readFileSync(path.join(specs, "design", "ui.json"), "utf8"));
-  assert.deepEqual(written.layouts["shipping-desk"].layout, layout);
-  assert.equal(written.pages.sales.title, "Sales", "the rest of ui.json is kept as written");
+  const written = pageFile(specs, "shipping-desk");
+  assert.deepEqual(written.layout, layout);
+  assert.equal(written.page.title, "Shipping desk", "the rest of the page's file is kept as written");
+  assert.equal(pageFile(specs, "sales").page.title, "Sales", "the other pages' files are not touched");
   assert.deepEqual(ui.toJSON().layouts["shipping-desk"].layout, layout);
   assert.deepEqual(UiDefinition.load(specs, entities, roles).toJSON().layouts["shipping-desk"].layout, layout);
   assert.deepEqual(ui.saveLayout("shipping-desk", null, specs, entities, roles), []);
   assert.equal(ui.toJSON().layouts, undefined, "the last layout removed: no layouts left");
-  assert.equal(JSON.parse(fs.readFileSync(path.join(specs, "design", "ui.json"), "utf8")).layouts, undefined);
+  assert.equal(pageFile(specs, "shipping-desk").layout, undefined);
+});
+
+test("a page's layout for a profile with no overrides gets a file of its own, and the file goes when the layout does", () => {
+  const specs = specsWith(valid);
+  const ui = UiDefinition.load(specs, entities, roles);
+  assert.deepEqual(ui.saveLayout("customer", { layout }, specs, entities, roles), []);
+  assert.deepEqual(pageFile(specs, "customer").layout, layout);
+  assert.deepEqual(ui.saveLayout("customer", null, specs, entities, roles), []);
+  assert.equal(fs.existsSync(path.join(specs, "design", "pages", "customer.json")), false, "nothing left to say: no file");
+});
+
+test("a profile's file is named after its entity; a change to any page's file is read again without a restart", () => {
+  const specs = specsWith(valid);
+  fs.writeFileSync(path.join(specs, "design", "pages", "orders.json"), JSON.stringify({ $schema: UI_SCHEMA_ID, entity: "Order" }));
+  assert.ok(problemsOf(() => UiDefinition.load(specs, entities, roles)).some((p) => /the profile page of Order is pages\/order\.json/.test(p)));
+  fs.rmSync(path.join(specs, "design", "pages", "orders.json"));
+  const ui = UiDefinition.load(specs, entities, roles);
+  const sales = pageFile(specs, "sales");
+  sales.page.title = "Sales, this week";
+  fs.writeFileSync(path.join(specs, "design", "pages", "sales.json"), JSON.stringify(sales));
+  fs.utimesSync(path.join(specs, "design", "pages", "sales.json"), new Date(), new Date(Date.now() + 5000));
+  assert.deepEqual(ui.refresh(), []);
+  assert.equal(ui.toJSON().pages.sales.title, "Sales, this week");
 });
 
 test("a layout is saved even with no ui.json yet; one for no page, or of the wrong form, is not", () => {
   const specs = specsWith();
   const ui = UiDefinition.load(specs, entities, roles);
   assert.deepEqual(ui.saveLayout("sales-desk", { layout }, specs, entities, roles), ["layouts.sales-desk: no page sales-desk"]);
-  assert.equal(fs.existsSync(path.join(specs, "design", "ui.json")), false, "nothing written when refused");
+  assert.equal(fs.existsSync(path.join(specs, "design", "pages", "sales-desk.json")), false, "nothing written when refused");
   const withPage = specsWith(valid);
   assert.ok(UiDefinition.load(withPage, entities, roles).saveLayout("sales", { layout: { group: {} } }, withPage, entities, roles).length > 0, "a layout needs its id");
 });

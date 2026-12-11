@@ -1,6 +1,6 @@
 // ClientContact's Entity Class: the code rule the design names on it
 // (specs/design/capabilities/project-assignments/design.json).
-import { EntityClass, type Context } from "@ai-mde/runtime";
+import { EntityClass, type Context } from "@omnibuilder/runtime";
 
 type Rec = Record<string, unknown>;
 

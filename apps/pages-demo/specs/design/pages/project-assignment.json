@@ -1,0 +1,313 @@
+{
+  "$schema": "@omnibuilder/runtime/schemas/ui.schema.json#/$defs/pageFile",
+  "layout": {
+    "id": "root",
+    "group": {
+      "orientation": "vertical",
+      "sizes": [
+        "auto",
+        "auto"
+      ],
+      "cells": [
+        {
+          "id": "c1",
+          "group": {
+            "orientation": "horizontal",
+            "sizes": [
+              40,
+              60
+            ],
+            "cells": [
+              {
+                "id": "project-assignment-browse",
+                "group": {
+                  "orientation": "vertical",
+                  "sizes": [
+                    "auto",
+                    "auto"
+                  ],
+                  "cells": [
+                    {
+                      "id": "project-assignment-filter",
+                      "panel": "project-assignment-filter",
+                      "resize": false,
+                      "controls": {
+                        "bar": false
+                      }
+                    },
+                    {
+                      "id": "project-assignment-list",
+                      "panel": "project-assignment-list"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "project-assignment-record",
+                "group": {
+                  "orientation": "vertical",
+                  "sizes": [
+                    "auto",
+                    "auto"
+                  ],
+                  "cells": [
+                    {
+                      "id": "project-assignment-detail",
+                      "panel": "project-assignment-detail"
+                    },
+                    {
+                      "id": "project-assignment-assignment-requests",
+                      "panel": "project-assignment-assignment-requests"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "c2",
+          "panel": "panel-1"
+        }
+      ]
+    }
+  },
+  "panels": {
+    "project-assignment-list": {
+      "type": "List",
+      "entity": "ProjectAssignment",
+      "from": "ProjectAssignment",
+      "title": "Project assignments",
+      "select": [
+        {
+          "field": "responsibility",
+          "property": "responsibility",
+          "title": "Responsibility"
+        },
+        {
+          "field": "startDate",
+          "property": "startDate",
+          "title": "Start date"
+        },
+        {
+          "field": "endDate",
+          "property": "endDate",
+          "title": "End date"
+        },
+        {
+          "field": "allocationPercent",
+          "property": "allocationPercent",
+          "title": "Allocation (%)"
+        },
+        {
+          "field": "belongsTo",
+          "property": "belongsTo",
+          "title": "Project"
+        }
+      ],
+      "search": [
+        "responsibility",
+        "startDate",
+        "endDate",
+        "allocationPercent"
+      ],
+      "chooses": "projectAssignment",
+      "operations": [
+        "ProjectAssignment.read-list"
+      ],
+      "add": "ProjectAssignment.create"
+    },
+    "project-assignment-filter": {
+      "type": "Filter",
+      "entity": "ProjectAssignment",
+      "title": "Filter",
+      "filters": [
+        {
+          "field": "belongsTo",
+          "property": "belongsTo",
+          "title": "Project",
+          "op": "equals"
+        }
+      ],
+      "applies": [
+        "project-assignment-list"
+      ]
+    },
+    "project-assignment-detail": {
+      "type": "Detail",
+      "entity": "ProjectAssignment",
+      "from": "ProjectAssignment",
+      "title": "Project assignment",
+      "where": {
+        "id": "{projectAssignment}"
+      },
+      "select": [
+        {
+          "field": "responsibility",
+          "property": "responsibility",
+          "title": "Responsibility"
+        },
+        {
+          "field": "startDate",
+          "property": "startDate",
+          "title": "Start date"
+        },
+        {
+          "field": "endDate",
+          "property": "endDate",
+          "title": "End date"
+        },
+        {
+          "field": "allocationPercent",
+          "property": "allocationPercent",
+          "title": "Allocation (%)"
+        },
+        {
+          "field": "belongsTo",
+          "property": "belongsTo",
+          "title": "Project"
+        },
+        {
+          "field": "assigns",
+          "property": "assigns",
+          "title": "Employee"
+        }
+      ],
+      "operations": [
+        "ProjectAssignment.read-one"
+      ]
+    },
+    "project-assignment-assignment-requests": {
+      "type": "List",
+      "entity": "AssignmentRequest",
+      "from": "AssignmentRequest",
+      "title": "Assignment requests",
+      "where": {
+        "assignment": "{projectAssignment}"
+      },
+      "select": [
+        {
+          "field": "responsibility",
+          "property": "responsibility",
+          "title": "Responsibility"
+        },
+        {
+          "field": "startDate",
+          "property": "startDate",
+          "title": "Start date"
+        },
+        {
+          "field": "endDate",
+          "property": "endDate",
+          "title": "End date"
+        },
+        {
+          "field": "allocationPercent",
+          "property": "allocationPercent",
+          "title": "Allocation (%)"
+        },
+        {
+          "field": "rate",
+          "property": "rate",
+          "title": "Rate"
+        },
+        {
+          "field": "currency",
+          "property": "currency",
+          "title": "Currency"
+        },
+        {
+          "field": "rateBasis",
+          "property": "rateBasis",
+          "title": "Rate basis"
+        },
+        {
+          "field": "status",
+          "property": "status",
+          "title": "Status"
+        },
+        {
+          "field": "employeeDecision",
+          "property": "employeeDecision",
+          "title": "Employee decision"
+        },
+        {
+          "field": "managerDecision",
+          "property": "managerDecision",
+          "title": "Manager decision"
+        },
+        {
+          "field": "clientDecision",
+          "property": "clientDecision",
+          "title": "Client decision"
+        },
+        {
+          "field": "history",
+          "property": "history",
+          "title": "History"
+        },
+        {
+          "field": "project",
+          "property": "project",
+          "title": "Project"
+        },
+        {
+          "field": "employee",
+          "property": "employee",
+          "title": "Employee"
+        },
+        {
+          "field": "manager",
+          "property": "manager",
+          "title": "Manager"
+        },
+        {
+          "field": "clientContact",
+          "property": "clientContact",
+          "title": "Client contact"
+        }
+      ],
+      "operations": [
+        "AssignmentRequest.read-list",
+        "AssignmentRequest.updateToClientApproval",
+        "AssignmentRequest.updateToRejected",
+        "AssignmentRequest.updateToCancelled",
+        "AssignmentRequest.updateToConfirmed"
+      ],
+      "add": "AssignmentRequest.create"
+    },
+    "panel-1": {
+      "title": "New panel 1",
+      "type": "Board",
+      "entity": "ProjectAssignment",
+      "from": "ProjectAssignment",
+      "select": [
+        {
+          "field": "startDate",
+          "property": "startDate"
+        },
+        {
+          "field": "endDate",
+          "property": "endDate"
+        },
+        {
+          "field": "responsibility",
+          "property": "responsibility"
+        },
+        {
+          "field": "belongsTo",
+          "property": "belongsTo"
+        },
+        {
+          "field": "assigns",
+          "property": "assigns",
+          "title": "Employee"
+        }
+      ],
+      "start": "startDate",
+      "end": "startDate",
+      "group": "belongsTo",
+      "lane": "assigns"
+    }
+  }
+}

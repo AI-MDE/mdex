@@ -1,7 +1,7 @@
 ---
 type: proposal
 title: List search, by field, with sort
-status: proposed, for discussion. In part since 2026-12-09, in the browser: the pages' Filter panel (`@ai-mde/pages` 0.10–0.12) has a quick search, chips for a choice, and More (any field, an operator, a value), kept in the address, over the data the page read. This paper's server-side search, its query syntax and sort are not built
+status: proposed, for discussion. In part since 2026-12-09, in the browser: the pages' Filter panel (`@omnibuilder/pages` 0.10–0.12) has a quick search, chips for a choice, and More (any field, an operator, a value), kept in the address, over the data the page read. This paper's server-side search, its query syntax and sort are not built
 date: 2026-10-20
 ---
 
@@ -52,9 +52,9 @@ The list asks the server, which searches the whole entity, not the page in hand:
 - **Only what you may see:** the caller's read restriction (own-records-only) applies first, as on any list.
 - **On JSON**, the query is evaluated on the records; **on PostgreSQL**, it is one `SELECT … WHERE … ORDER BY … LIMIT`, with every value a parameter; a reference's label is matched through the referenced table.
 
-## 4. The package: `@ai-mde/search`
+## 4. The package: `@omnibuilder/search`
 
-Like `@ai-mde/help`: one core with no framework, an adapter per server, a client.
+Like `@omnibuilder/help`: one core with no framework, an adapter per server, a client.
 
 | Part | What it is |
 |---|---|
@@ -83,7 +83,7 @@ Like `@ai-mde/help`: one core with no framework, an adapter per server, a client
 ## 7. Order of work
 
 1. The Method: `search`'s qualifiers and sort; the page set's and the design's `search`.
-2. `@ai-mde/search`: the parser, the fields, the query, the matcher, and their tests.
+2. `@omnibuilder/search`: the parser, the fields, the query, the matcher, and their tests.
 3. The runtime: `?q=` on `/api/<Entity>`, on JSON and as SQL on PostgreSQL; `/search/<Entity>/fields`.
 4. The React box: tokens, suggestions, the URL.
 5. The NestJS module.

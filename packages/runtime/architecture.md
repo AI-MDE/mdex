@@ -8,7 +8,7 @@ The runtime runs an application from its model, with no generated code: it loads
 
 ```text
 HTTP          src/http/routes.ts       requests in, the engine's results or refusals out
-  │   Auth    src/auth/                who is calling (RuntimeAuth), the users in the store, the user-account Feature's mappings (@ai-mde/auth)
+  │   Auth    src/auth/                who is calling (RuntimeAuth), the users in the store, the user-account Feature's mappings (@omnibuilder/auth)
   │
 Engine        src/engine/              every read and change: checks, rules, authorization, transactions
   │   │
@@ -61,7 +61,7 @@ Every read and change to an application's records goes through `createEngine({ e
   Conditions include comparisons with a value or another attribute (`less`, `atMost`, `greater`, `atLeast`).
 - **Features** take part in each change: their hooks may be async, read the store, and refuse. A Feature may keep a deleted record instead (soft delete), and hide records from lists.
 - **Authorization** (`authorization.ts`) is the entity's Authorization table, operation by role, roles matched whatever their case, for every role the caller's principal holds: one role granting is enough. The development bypass skips it.
-- **Users** (the `user-account` Feature, `src/features/UserAccountFeature.ts`): after each change to a record of an entity that applies it, its user is found or created and linked, in the record's transaction (`engine.users`, @ai-mde/auth's `UserProvisioner`; an engine made without it keeps no users). The users are the store's documents (`users`), not an entity.
+- **Users** (the `user-account` Feature, `src/features/UserAccountFeature.ts`): after each change to a record of an entity that applies it, its user is found or created and linked, in the record's transaction (`engine.users`, @omnibuilder/auth's `UserProvisioner`; an engine made without it keeps no users). The users are the store's documents (`users`), not an entity.
 - **Custom operations** (neither CRUD nor a transition) are the Entity Class's method of the operation's name, `(record, ctx)`, after the operation's authorization and enforced rules; it changes records through `ctx.tx.run`, in the same transaction. A missing method stops the model from loading.
 - **Labels** name a record by its display attribute(s), following a referenced display a bounded number of steps, so a display cycle still ends in a label.
 - **The seed** (`seed.js`) loads through the engine, as the system, each record checked like any other create; a record the model refuses is skipped with a warning.
@@ -92,7 +92,7 @@ The caller is the principal `RuntimeAuth` (`src/auth/`) gives for the request ([
 - `AUTH_MODE=local` (the default once an entity applies `user-account`): the session cookie or bearer token from `POST /auth/login`; a request about records with none is refused (401). The development bypass (`x-mde-bypass-authorization`) is honoured only with the token the server writes at start to `app/logs/.runtime-token`, which the Workbench reads.
 - `AUTH_MODE=none`: the caller names itself by `x-actor` and `x-role`, trusted as sent, and `x-mde-bypass-authorization: 1` is the development bypass (a cross-origin page cannot send it). `createRoutes` given no `auth` serves this way.
 
-The `/auth` routes (login, logout, me, the users) are @ai-mde/auth's. Request bodies are limited to 1 MB (413). The runtime serves no files.
+The `/auth` routes (login, logout, me, the users) are @omnibuilder/auth's. Request bodies are limited to 1 MB (413). The runtime serves no files.
 
 ## Tests
 

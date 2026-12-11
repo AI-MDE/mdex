@@ -1,4 +1,4 @@
-// The pages and the runtime together: a design the runtime loads (@ai-mde/runtime), sent as GET /model sends it (JSON),
+// The pages and the runtime together: a design the runtime loads (@omnibuilder/runtime), sent as GET /model sends it (JSON),
 // drawn as profile pages that check. A change to the runtime's model that the pages cannot read fails here, in the
 // same repository and the same CI run (mde specs/architecture/framework-first.md).
 import test from 'node:test';
@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { loadModel } from '@ai-mde/runtime/meta';
+import { loadModel } from '@omnibuilder/runtime/meta';
 import { RuntimeModel, ProfilePages } from '../src/runtime/index.js';
 import { checkPage } from '../src/check.js';
 

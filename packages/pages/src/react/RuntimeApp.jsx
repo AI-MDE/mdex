@@ -17,7 +17,7 @@
 // The Share component (share-component.md): its settings (GET /api/share) and data calls for every page (ShareContext),
 // the Messages page in the menu with the number unread; with no logins, notes kept in the browser (LocalNotes).
 import { useEffect, useMemo, useState } from 'react';
-import { PageCatalog } from '@ai-mde/runtime/catalog';
+import { PageCatalog } from '@omnibuilder/runtime/catalog';
 import { Page } from './Page.jsx';
 import { Navigation } from './Navigation.js';
 import { RuntimeModel } from '../runtime/RuntimeModel.js';
@@ -53,7 +53,10 @@ const rolesOf = (model, superUserRole) => [...new Set([...Object.values(model.en
 /** The menu panel: the application, the person, the pages. */
 function SidePanel({ app, me, roles, noLogins, allRoles, menu, shown, go, href, origin, headers, theme, setTheme, unread = 0 }) {
     const [rail, setRail] = useState(railKept);
+    const [width, setWidth] = useState(sideWidthKept);
     const fold = () => { const next = !rail; setRail(next); try { localStorage.setItem(RAIL, next ? '1' : '0'); } catch { /* kept for this visit only */ } };
+    // Folded to a rail, a click on its empty space opens it again (a page's icon still goes to the page).
+    const openRail = e => { if (rail && !e.target.closest('a, button, select, input')) fold(); };
     const name = me?.name || roles[0] || 'User', role = roles.join(', ');
     const actAs = r => { const q = new URLSearchParams(location.search); q.set('role', r); location.search = `?${q}`; };
     const signOut = async () => {
@@ -61,7 +64,8 @@ function SidePanel({ app, me, roles, noLogins, allRoles, menu, shown, go, href, 
         location.reload();
     };
     return (
-        <aside className={`runtime-side${rail ? ' rail' : ''}`} aria-label="Menu">
+        <aside className={`runtime-side${rail ? ' rail' : ''}`} aria-label="Menu" style={rail ? undefined : { width }} onClick={openRail}
+            title={rail ? 'Click to open the menu' : undefined}>
             <div className="side-top">
                 {app && <span className="side-app">{app}</span>}
                 <button type="button" className="side-fold" onClick={fold} aria-expanded={!rail}
@@ -84,8 +88,23 @@ function SidePanel({ app, me, roles, noLogins, allRoles, menu, shown, go, href, 
                 ))}
             </nav>
             <ThemePicker theme={theme} setTheme={setTheme} rail={rail} />
+            {!rail && <span className="side-edge" title="Drag to make the menu wider or narrower; a double click: back to its width"
+                onPointerDown={e => dragSide(e, setWidth)} onDoubleClick={() => keepSideWidth(setWidth, SIDE.width)} />}
         </aside>
     );
+}
+
+// The menu panel's width: dragged by its right edge, between its narrowest and widest, kept in this browser.
+const SIDE = { key: 'mde.pages.menu.width', width: 232, min: 180, max: 420 };
+function sideWidthKept() { try { const w = Number(localStorage.getItem(SIDE.key)); return w >= SIDE.min && w <= SIDE.max ? w : SIDE.width; } catch { return SIDE.width; } }
+function keepSideWidth(set, w) { const width = Math.round(Math.min(SIDE.max, Math.max(SIDE.min, w))); set(width); try { localStorage.setItem(SIDE.key, String(width)); } catch { /* this visit only */ } }
+function dragSide(e, set) {
+    e.preventDefault(); e.stopPropagation();
+    const left = e.currentTarget.parentElement.getBoundingClientRect().left;
+    const move = ev => keepSideWidth(set, ev.clientX - left);
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); document.body.classList.remove('side-resizing'); };
+    document.body.classList.add('side-resizing');
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
 }
 
 // The person's colours (the theme picker at the bottom of the menu), kept in this browser: the menu panel's ground,
@@ -176,7 +195,12 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
         const every = setInterval(refreshUnread, 60_000);
         return () => clearInterval(every);
     }, [refreshUnread]);
-    const shareValue = useMemo(() => (share ? { ...share, me: share.settings.logins ? state.me : LocalNotes.ME, unread, refreshUnread } : null), [share, state.me, unread, refreshUnread]);
+    // The dock beside the page (the notes' list, while open): its width the person's, dragged by its edge, kept in this browser.
+    const [dockEl, setDockEl] = useState(null);
+    const [docked, setDocked] = useState(false);
+    const [dockWidth, setDockWidth] = useState(dockWidthKept);
+    const dock = useMemo(() => ({ element: dockEl, open: setDocked }), [dockEl]);
+    const shareValue = useMemo(() => (share ? { ...share, me: share.settings.logins ? state.me : LocalNotes.ME, unread, refreshUnread, dock } : null), [share, state.me, unread, refreshUnread, dock]);
 
     const { model, roles, ui, catalog } = state;
     // A super-user passes every check: the pages show them everything, as for no roles at all (`acting`: the roles the
@@ -287,6 +311,24 @@ export function RuntimeApp({ origin = '', headers: given, pages: own = {}, autho
             </Navigation.Provider>
             </ShareContext.Provider>
             </div>
+            <aside className="runtime-dock" hidden={!docked} style={{ width: dockWidth }} aria-label="Beside the page">
+                <span className="dock-edge" title="Drag to make it wider or narrower; a double click: back to its width"
+                    onPointerDown={e => dragDock(e, setDockWidth)} onDoubleClick={() => keepDockWidth(setDockWidth, DOCK.width)} />
+                <div className="dock-body" ref={setDockEl} />
+            </aside>
         </div>
     );
+}
+
+// The dock's width: dragged by its left edge, between its narrowest and widest, kept in this browser.
+const DOCK = { key: 'mde.pages.dock.width', width: 380, min: 260, max: 760 };
+function dockWidthKept() { try { const w = Number(localStorage.getItem(DOCK.key)); return w >= DOCK.min && w <= DOCK.max ? w : DOCK.width; } catch { return DOCK.width; } }
+function keepDockWidth(set, w) { const width = Math.round(Math.min(DOCK.max, Math.max(DOCK.min, w))); set(width); try { localStorage.setItem(DOCK.key, String(width)); } catch { /* this visit only */ } }
+function dragDock(e, set) {
+    e.preventDefault();
+    const right = e.currentTarget.parentElement.getBoundingClientRect().right;
+    const move = ev => keepDockWidth(set, right - ev.clientX);
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); document.body.classList.remove('dock-resizing'); };
+    document.body.classList.add('dock-resizing');
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
 }

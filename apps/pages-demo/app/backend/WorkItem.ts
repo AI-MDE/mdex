@@ -1,6 +1,6 @@
 // WorkItem's Entity Class: the runtime's work item (the work-items Feature), with HR's rule on it
 // (specs/design/capabilities/ad-hoc-work/design.json): a case at the top, its tasks directly under it.
-import { WorkItemClass, type Context } from "@ai-mde/runtime";
+import { WorkItemClass, type Context } from "@omnibuilder/runtime";
 
 type Rec = Record<string, unknown>;
 

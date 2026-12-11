@@ -18,10 +18,10 @@
     "test": "node --test --test-concurrency=1 \"app/tests/*.test.ts\""
   },
   "dependencies": {
-    "@ai-mde/runtime": "file:../../packages/runtime",
-    "@ai-mde/auth": "file:../../packages/auth",
-    "@ai-mde/help": "file:../../packages/help",
-    "@ai-mde/pages": "file:../../packages/pages",
+    "@omnibuilder/runtime": "file:../../packages/runtime",
+    "@omnibuilder/auth": "file:../../packages/auth",
+    "@omnibuilder/help": "file:../../packages/help",
+    "@omnibuilder/pages": "file:../../packages/pages",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

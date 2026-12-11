@@ -4,10 +4,10 @@ The MDE runtime and the applications that run on it, in one repository.
 
 | Folder | What | Published |
 |---|---|---|
-| [packages/runtime](packages/runtime) | `@ai-mde/runtime`: runs an application from its design (model, engine, stores, HTTP API, `/meta`, business events, work items, scenarios), with the starter and the App Runner (`mdex-app`) | not yet |
-| [packages/auth](packages/auth) | `@ai-mde/auth`: users linked to the records that are people, login, sessions; Node and NestJS adapters | not yet |
-| [packages/help](packages/help) | `@ai-mde/help`: online help, the user guide beside the page; Node and NestJS adapters, a React panel | not yet |
-| [packages/pages](packages/pages) | `@ai-mde/pages`: the framework's pages, drawn from the runtime's model by convention (a profile page for each root entity, `RuntimeApp`), or written as JSON on a layout tree, with a designer; filters, charts, help, and panel types an application adds | not yet |
+| [packages/runtime](packages/runtime) | `@omnibuilder/runtime`: runs an application from its design (model, engine, stores, HTTP API, `/meta`, business events, work items, scenarios), with the starter and the App Runner (`mdex-app`) | not yet |
+| [packages/auth](packages/auth) | `@omnibuilder/auth`: users linked to the records that are people, login, sessions; Node and NestJS adapters | not yet |
+| [packages/help](packages/help) | `@omnibuilder/help`: online help, the user guide beside the page; Node and NestJS adapters, a React panel | not yet |
+| [packages/pages](packages/pages) | `@omnibuilder/pages`: the framework's pages, drawn from the runtime's model by convention (a profile page for each root entity, `RuntimeApp`), or written as JSON on a layout tree, with a designer; filters, charts, help, and panel types an application adds | not yet |
 | [apps/hr-prototypex](apps/hr-prototypex) | HR-Prototype on the runtime: React and Carbon pages, Entity Classes, scenarios, its user guide | no |
 | [apps/skeleton](apps/skeleton) | the framework's smoke test: a tiny application with what agents rely on (logins, rules, roles, a composition); `mde prepare` runs it before preparing a project | no |
 | [apps/pages-demo](apps/pages-demo) | the framework's demo: hr-runtime's design with every page the framework's, and a Kanban and a Gantt chart of its own (`npm run demo:pages`, port 3094) | no |
@@ -18,7 +18,7 @@ The MDE runtime and the applications that run on it, in one repository.
 - [The runtime and the application](docs/runtime-application-architecture.md): the architectural overview, what is built and what is proposed: the processes, the components, the model, the engine and Entity Classes, transactions, storage, authentication, the API, how it starts, and the status.
 - [Architecture principles](docs/architecture-review-principles.md) and [findings](docs/architecture-review-findings.md): the rules the runtime is held to, and where it stands against them.
 - [Portable application lifecycle contract](docs/portable-application-lifecycle.md): what must happen at each lifecycle point, in what order, on any stack.
-- [Authentication and users](docs/authentication.md): `@ai-mde/auth`, users linked to the records that are people, sessions, the NestJS adapter.
+- [Authentication and users](docs/authentication.md): `@omnibuilder/auth`, users linked to the records that are people, sessions, the NestJS adapter.
 - [Business events](docs/business-events.md): declared in the design, recorded in the transaction that produced them, delivered after commit.
 - [Case work and work items](docs/case-work.md): work items in a hierarchy, typed assignments, links and comments, contributed by the `work-items` Feature; ad-hoc and process modes.
 - [Start without building](docs/start-without-building.md): one port, nothing built to start, and the App Runner.

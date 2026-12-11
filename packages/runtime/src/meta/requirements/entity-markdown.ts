@@ -179,11 +179,13 @@ export function parseEntityMarkdown(text: string, file: string, names: Map<strin
     const opName = boldName(b);
     if (!opName || /not permitted|prohibited|not allowed/i.test(b)) continue;
     const op = camel(opName);
-    if (op === "create") operations.create = { action: "create" };
+    // Its business name is its bold name, as written: the label on its button (nothing derived from the identifier).
+    const title = opName.trim();
+    if (op === "create") operations.create = { action: "create", title };
     else if (op === "read") { operations.get = { action: "get" }; operations.list = { action: "list" }; }
-    else if (op === "update") operations.update = { action: "update" };
-    else if (op === "delete") operations.delete = { action: "delete" };
-    else if (transitions[op]) operations[op] = { action: "transition", transition: op };
+    else if (op === "update") operations.update = { action: "update", title };
+    else if (op === "delete") operations.delete = { action: "delete", title };
+    else if (transitions[op]) operations[op] = { action: "transition", transition: op, title };
   }
   // Every transition is callable, including one split by target state (closeCompleted, closeCancelled).
   for (const t of Object.keys(transitions)) if (!operations[t]) operations[t] = { action: "transition", transition: t };
@@ -208,6 +210,11 @@ export function parseEntityMarkdown(text: string, file: string, names: Map<strin
   }
 
   const def: EntityDefinition = { type: "entity", name, key: key ?? "id", attributes, operations, relationships: {}, rules: {}, transitions };
+  // What people call one and several, as the front matter writes them (Method 0.7.19); none written, none shown.
+  const front = text.replace(/\r\n/g, "\n").match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
+  const said = (key: string) => front.match(new RegExp(`^${key}:\\s*(.+)$`, "m"))?.[1].trim().replace(/^["']|["']$/g, "");
+  if (said("name")) (def as EntityDefinition & { title?: string }).title = said("name");
+  if (said("plural")) (def as EntityDefinition & { plural?: string }).plural = said("plural");
   if (display) def.display = display;
   if (states.length) def.states = { initial: states[0], values: states };
   if (stateAttribute) def.stateAttribute = stateAttribute;

@@ -3,7 +3,7 @@
 // own; one with no class of its own runs as a plain Application.
 //
 //   // app/backend/app.ts
-//   import { Application } from "@ai-mde/runtime";
+//   import { Application } from "@omnibuilder/runtime";
 //   export class HRPrototype extends Application {
 //     entityClasses = { ProjectAssignment, Employee };
 //     configure(c) { c.provide("authorizer", (c) => new OwnAuthorizer(c)); }
@@ -18,7 +18,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { randomBytes } from "node:crypto";
 import os from "node:os";
-import { Auth, AuthSettings } from "@ai-mde/auth";
+import { Auth, AuthSettings } from "@omnibuilder/auth";
 import { Container } from "./Container.ts";
 import { Config } from "./Config.ts";
 import { Logger } from "../services/Logger.ts";

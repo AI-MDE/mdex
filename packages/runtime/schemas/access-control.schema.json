@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "@ai-mde/runtime/schemas/access-control.schema.json",
+  "$id": "@omnibuilder/runtime/schemas/access-control.schema.json",
   "title": "Access control",
   "description": "A runtime schema (mde specs/design/framework/runtime-schemas.md) for the format the Method already defines (metamodel/design/model/authorization.md): an application's roles, and per entity and operation the roles that may run it, in its specs/design/authorization.json, written by mde authorization from the use cases. Served at /meta/access-control.",
   "type": "object",

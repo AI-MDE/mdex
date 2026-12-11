@@ -1,7 +1,7 @@
 ---
 type: architecture
 title: The MDE runtime and the application
-status: an overview of what is built (@ai-mde/runtime 0.20.0, @ai-mde/auth 0.3.0, @ai-mde/help 0.1.0, @ai-mde/pages 0.17.0) and what is proposed, each marked
+status: an overview of what is built (@omnibuilder/runtime 0.20.0, @omnibuilder/auth 0.3.0, @omnibuilder/help 0.1.0, @omnibuilder/pages 0.17.0) and what is proposed, each marked
 date: 2026-12-09
 ---
 
@@ -11,7 +11,7 @@ The MDE runtime runs an application from its design, with no generated backend c
 
 This paper is the architectural overview: the components, how the runtime starts, how a request and a transaction flow through it, where the records and the users are kept, how the application's own code is called, how it is tested, and how it is configured. Each part is marked:
 
-- **Built:** in `@ai-mde/runtime` 0.20.0, `@ai-mde/auth` 0.3.0, `@ai-mde/help` 0.1.0 or `@ai-mde/pages` 0.17.0, tested in their suites and in CI.
+- **Built:** in `@omnibuilder/runtime` 0.20.0, `@omnibuilder/auth` 0.3.0, `@omnibuilder/help` 0.1.0 or `@omnibuilder/pages` 0.17.0, tested in their suites and in CI.
 - **Partly built:** some of it is; the rest is said.
 - **Proposed:** designed here, not built yet.
 
@@ -53,7 +53,7 @@ Related papers: the [portable lifecycle contract](portable-application-lifecycle
 flowchart LR
   REQ[[specs/requirements<br/>what the business needs]] -- compiled by the AI --> DES[[specs/design<br/>design.json per capability<br/>authorization.json, catalog.json]]
   METHOD[[method/<br/>schema, Feature catalog]] -.-> DES
-  DES --> RT["MDE runtime<br/>@ai-mde/runtime"]
+  DES --> RT["MDE runtime<br/>@omnibuilder/runtime"]
   CODE[[app/backend/app.ts<br/>Entity Classes]] --> RT
   RT <--> STORE[(app/data/data.json<br/>or the app's PostgreSQL)]
   PAGES["the application's pages<br/>app/frontend"] -- HTTP --> RT
@@ -191,10 +191,10 @@ The runtime lives in the `mdex` repository, beside the applications that run on 
 
 ```text
 mdex/
-  packages/runtime/   @ai-mde/runtime   the runtime                                    (to be published)
-  packages/auth/      @ai-mde/auth      authentication and users, any stack            (to be published)
-  packages/help/      @ai-mde/help      online help: the user guide beside the page   (to be published)
-  packages/pages/     @ai-mde/pages     the pages: drawn from the model by convention, designed, extended (to be published)
+  packages/runtime/   @omnibuilder/runtime   the runtime                                    (to be published)
+  packages/auth/      @omnibuilder/auth      authentication and users, any stack            (to be published)
+  packages/help/      @omnibuilder/help      online help: the user guide beside the page   (to be published)
+  packages/pages/     @omnibuilder/pages     the pages: drawn from the model by convention, designed, extended (to be published)
   apps/hr-prototypex/                   an application on the runtime, with pages of its own
   apps/pages-demo/                      the framework's demo: hr-runtime's design, its pages all the framework's, with panel types of its own
   docs/                                 these papers
@@ -203,7 +203,7 @@ mdex/
 
 None is on npm yet: the tools and the applications use them by path (`file:`), so a deployment that clones only one repository must bring `mdex` beside it (the `mde` repository's `render.yaml` does).
 
-The tools (`mde` CLI and the Workbench, in the `mde` repository) depend on `@ai-mde/runtime` (`file:../../mdex/packages/runtime` while local). An application depends on it too, installed by its `mde:install`.
+The tools (`mde` CLI and the Workbench, in the `mde` repository) depend on `@omnibuilder/runtime` (`file:../../mdex/packages/runtime` while local). An application depends on it too, installed by its `mde:install`.
 
 **The runtime's source** (`packages/runtime/src/`), by layer. Each layer depends only on those below it:
 
@@ -230,23 +230,23 @@ Testing   testing/    the scenario runner, its steps, the browser layer, coverag
 
 | Import | What |
 |---|---|
-| `@ai-mde/runtime` | what an application's own code extends and uses: `Application`, `EntityClass`, `Context`, `Feature`, `LifecyclePoint`, `RuntimeError`, `SYSTEM`, `GrantAuthorizer`, `BusinessEvents`, the work-item classes (`WorkItemClass` …), `EntityClassFactory`, the `ProcessEngine` and `AdapterPlugin` types |
-| `@ai-mde/runtime/app` | `Application`, `Component`, `Container`, `Config` |
-| `@ai-mde/runtime/events` | the business events' parts, to replace or test one |
-| `@ai-mde/runtime/work` | the work-item concepts' classes, `Target`, `MyWork` |
-| `@ai-mde/runtime/meta` | `loadApplication`, `loadModel`, the rule conditions, `ModelError` |
-| `@ai-mde/runtime/engine` | `Engine`, `createEngine`, `loadSeed`, `authorizationDecision` |
-| `@ai-mde/runtime/store` | `createStore`, `JsonStore`, `PostgresStore`, `runtimeEnvironmentOf` |
-| `@ai-mde/runtime/auth` | `RuntimeAuth`, `RuntimeUserStore`, `UserAccountMappings`, `UserAccountReconciler` |
-| `@ai-mde/runtime/api` | `createRoutes` |
-| `@ai-mde/runtime/server` | `startRuntime` |
-| `@ai-mde/runtime/testing` | `runScenarios`; the `mdex-scenarios` command |
-| `@ai-mde/runtime/catalog` | `PageCatalog`: links resolved to pages by entity and function |
-| `@ai-mde/runtime/schemas/*` | the runtime schemas, the JSON Schemas of `/meta`'s parts |
+| `@omnibuilder/runtime` | what an application's own code extends and uses: `Application`, `EntityClass`, `Context`, `Feature`, `LifecyclePoint`, `RuntimeError`, `SYSTEM`, `GrantAuthorizer`, `BusinessEvents`, the work-item classes (`WorkItemClass` …), `EntityClassFactory`, the `ProcessEngine` and `AdapterPlugin` types |
+| `@omnibuilder/runtime/app` | `Application`, `Component`, `Container`, `Config` |
+| `@omnibuilder/runtime/events` | the business events' parts, to replace or test one |
+| `@omnibuilder/runtime/work` | the work-item concepts' classes, `Target`, `MyWork` |
+| `@omnibuilder/runtime/meta` | `loadApplication`, `loadModel`, the rule conditions, `ModelError` |
+| `@omnibuilder/runtime/engine` | `Engine`, `createEngine`, `loadSeed`, `authorizationDecision` |
+| `@omnibuilder/runtime/store` | `createStore`, `JsonStore`, `PostgresStore`, `runtimeEnvironmentOf` |
+| `@omnibuilder/runtime/auth` | `RuntimeAuth`, `RuntimeUserStore`, `UserAccountMappings`, `UserAccountReconciler` |
+| `@omnibuilder/runtime/api` | `createRoutes` |
+| `@omnibuilder/runtime/server` | `startRuntime` |
+| `@omnibuilder/runtime/testing` | `runScenarios`; the `mdex-scenarios` command |
+| `@omnibuilder/runtime/catalog` | `PageCatalog`: links resolved to pages by entity and function |
+| `@omnibuilder/runtime/schemas/*` | the runtime schemas, the JSON Schemas of `/meta`'s parts |
 | the `mdex-app` command | the App Runner: `start`, `status`, `stop`, `restart`, `build`, `verify` for the application in the current folder |
-| `@ai-mde/runtime/json-schema`, `/model-types` | the JSON Schema validator; the model's types |
+| `@omnibuilder/runtime/json-schema`, `/model-types` | the JSON Schema validator; the model's types |
 
-`@ai-mde/auth` exports its core (`.`), `/node` (the `node:http` adapter), `/nest` (the NestJS adapter) and `/pg` (a PostgreSQL user store) ([authentication.md](authentication.md)). `@ai-mde/help` exports its core, `/node`, `/nest` and `/react` (the panel) ([online-help.md](online-help.md)). `@ai-mde/pages` exports `/runtime` (the model from `/model`, the profile and dashboard pages, the source over the API, the `Extensions` registry: no React) and `/react` (`RuntimeApp`, `Page`), with `page.css` ([building-an-application.md](building-an-application.md)).
+`@omnibuilder/auth` exports its core (`.`), `/node` (the `node:http` adapter), `/nest` (the NestJS adapter) and `/pg` (a PostgreSQL user store) ([authentication.md](authentication.md)). `@omnibuilder/help` exports its core, `/node`, `/nest` and `/react` (the panel) ([online-help.md](online-help.md)). `@omnibuilder/pages` exports `/runtime` (the model from `/model`, the profile and dashboard pages, the source over the API, the `Extensions` registry: no React) and `/react` (`RuntimeApp`, `Page`), with `page.css` ([building-an-application.md](building-an-application.md)).
 
 **Code style.** Classes with one responsibility each, one class or interface per file named after it; named constants used as enums (`LifecyclePoint.BeforeCreate`), since the code runs with its types stripped and a TypeScript `enum` is not erasable; no decorators, for the same reason; template-method hooks that an override extends with `super`.
 
@@ -260,7 +260,7 @@ Testing   testing/    the scenario runner, its steps, the browser layer, coverag
 | **Entity factory** | makes each entity's Entity Class (the application's, a contributed concept's, or the base) and installs its Features; an override must complete the base lifecycle | `EntityClassFactory` (`DefaultEntityClassFactory`), a replaceable component | Built (0.8) |
 | **Features** | the optional Features the runtime realizes, attached to entities at load | `FeatureRegistry` (§8) | Built |
 | **Store** | the records, the history and the runtime's documents, in transactions | `JsonStore`, `PostgresStore` (§10) | Built |
-| **Authentication** | who is calling: a principal from the request | `RuntimeAuth` over `@ai-mde/auth` (§11) | Built |
+| **Authentication** | who is calling: a principal from the request | `RuntimeAuth` over `@omnibuilder/auth` (§11) | Built |
 | **Users** | the people who log in, linked to the records that are people | `RuntimeUserStore`, the `user-account` Feature (§11) | Built |
 | **Authorization** | may this principal run this operation on this record; which records may it read | `Authorizer`: `GrantAuthorizer`, the grants and own-records-only (§11) | Built |
 | **HTTP API** | `/api/<entity>`, `/auth`, `/model`, `/use-cases`, `/history`, `/health` | `HttpApi`, `createRoutes` (§12) | Built |
@@ -271,7 +271,7 @@ Testing   testing/    the scenario runner, its steps, the browser layer, coverag
 | **Adapters** | a replaceable implementation of a capability (a store, an outbox, a mail sender), registered by id and chosen explicitly | `Container.registerPlugin`, `selectPlugin`, `MDE_ADAPTERS` (§13) | Built (0.8) |
 | **Business events** | record each declared event in the transaction that produced it; deliver it to its consumers after commit | `BusinessEvents`, with the outbox and the consumers as replaceable components ([business-events.md](business-events.md)) | Built: handler and webhook consumers (0.6) |
 | **Work items** | the concepts `work-items` and `comments` contribute: a hierarchy of work, typed assignments, links, comments, "my work" | `src/work/` ([case-work.md](case-work.md)) | Built (0.7) |
-| **Online help** | the user guide's section beside each page, with what the design says of the page for the caller | `RuntimeHelp` over `@ai-mde/help` ([online-help.md](online-help.md)) | Built (0.8) |
+| **Online help** | the user guide's section beside each page, with what the design says of the page for the caller | `RuntimeHelp` over `@omnibuilder/help` ([online-help.md](online-help.md)) | Built (0.8) |
 | **Process engine** | runs BPMN processes on work items | `ProcessEngine` port, `Component.ProcessEngine` ([Process_Management_Architecture.md](Process_Management_Architecture.md)) | Port only; no adapter |
 | **Notifications** | when something happens, tell a person: a consumer of business events | (§24) | Proposed |
 | **List search** | a list searched by field (`status:open`), sorted in the same box | ([list-search.md](list-search.md)) | Proposed |
@@ -284,7 +284,7 @@ flowchart TB
   subgraph SRV["Application (its Container)"]
     direction TB
     API[HTTP API<br/>createRoutes]
-    AUTH[RuntimeAuth<br/>@ai-mde/auth]
+    AUTH[RuntimeAuth<br/>@omnibuilder/auth]
     ENG[Engine]
     RB[RuleBook]
     EC[Entity Classes]
@@ -545,7 +545,7 @@ That object is what the business event recorder reads in `beforeCommit` ([busine
 
 *Built, except the Authorizer component.* The design is [authentication.md](authentication.md); in short:
 
-**Who is calling** is decided by `RuntimeAuth` (`auth/RuntimeAuth.ts`), over `@ai-mde/auth`, by `AUTH_MODE`:
+**Who is calling** is decided by `RuntimeAuth` (`auth/RuntimeAuth.ts`), over `@omnibuilder/auth`, by `AUTH_MODE`:
 - **`none`** (the default while no entity applies `user-account`): the caller names its actor and role (`x-actor`, `x-role`), trusted as sent. For a prototype before users; never security.
 - **`local`** (the default once an entity applies `user-account`): users log in with email and password (`POST /auth/login`) and carry a signed session (an `HttpOnly`, `SameSite=Lax` cookie, or a bearer token). A request about records with no session is `401`. `AUTH_SECRET` is required.
 
@@ -613,7 +613,7 @@ That object is what the business event recorder reads in `beforeCommit` ([busine
 
 ```ts
 // app/backend/app.ts
-import { Application, GrantAuthorizer } from "@ai-mde/runtime";
+import { Application, GrantAuthorizer } from "@omnibuilder/runtime";
 export class HRPrototype extends Application {
   entityClasses = { ProjectAssignment, Employee };               // or a list of classes, named after their entities
   configure(c) { c.provide("authorizer", async (c) => new HRAuthorizer((await c.get("model")).entities)); }
@@ -771,7 +771,7 @@ sequenceDiagram
   participant E as Engine
   participant EC as Employee (EntityClass)
   participant UA as UserAccountFeature (afterCreate handler)
-  participant UP as UserProvisioner (@ai-mde/auth)
+  participant UP as UserProvisioner (@omnibuilder/auth)
   participant US as RuntimeUserStore
   participant ST as Store
   E->>EC: create(input, ctx)
@@ -1001,13 +1001,13 @@ The patterns the runtime uses, by name, with the classes that carry them. They a
 The runtime is one realization of the Method's application architecture; an application may later move to its own backend (the `nest-carbon` stack: NestJS, PostgreSQL, React and Carbon) and keep its pages, which reach their data through one data-access module and a `.env` setting (`SERVER_SOURCE`).
 
 - **The lifecycle contract** is the same on every stack ([portable-application-lifecycle.md](portable-application-lifecycle.md)); a NestJS backend realizes it in its services.
-- **Authentication and users** are shared: a NestJS backend uses `@ai-mde/auth` (`AuthModule.forRoot` from `/nest`, `PgUserStore` from `/pg`, the provisioner in its services' transactions), with the same `/auth` routes, settings and login page as the runtime.
+- **Authentication and users** are shared: a NestJS backend uses `@omnibuilder/auth` (`AuthModule.forRoot` from `/nest`, `PgUserStore` from `/pg`, the provisioner in its services' transactions), with the same `/auth` routes, settings and login page as the runtime.
 - **The other Features** are generated per application on NestJS today, from each Feature's description; the runtime has them as shared code. *Proposed:* shared packages per stack for the data Features, and a small starter application per stack with users, authorization, the shell and the cross-cutting Features built in.
 
 ## 23. Decisions
 
-1. **The runtime package is a dependency of the application:** `@ai-mde/runtime` (`file:` while local, published later), installed by `mde:install`. *(2026-10-17)* The packages are the repository's npm workspaces: the runtime depends on `@ai-mde/auth` by version, and the workspace links it while local. *(2026-10-19)*
-2. **Authentication** is `@ai-mde/auth`, framework-neutral: users linked to the records that are people (`user-account`), a login by email and password, signed sessions, a development bypass that skips only the password ([authentication.md](authentication.md)). *(2026-10-18; replaces the earlier decision for a `DemoAuthenticator` with a development password.)*
+1. **The runtime package is a dependency of the application:** `@omnibuilder/runtime` (`file:` while local, published later), installed by `mde:install`. *(2026-10-17)* The packages are the repository's npm workspaces: the runtime depends on `@omnibuilder/auth` by version, and the workspace links it while local. *(2026-10-19)*
+2. **Authentication** is `@omnibuilder/auth`, framework-neutral: users linked to the records that are people (`user-account`), a login by email and password, signed sessions, a development bypass that skips only the password ([authentication.md](authentication.md)). *(2026-10-18; replaces the earlier decision for a `DemoAuthenticator` with a development password.)*
 3. **One process, one port, in development and production; nothing built to start** *(2026-10-21, built)*: the runtime serves the application's API, its own routes and its pages (through Vite inside it in development) on `MDE_RUNTIME_PORT`; the pages call their own origin. The packages' exports name their source and the tools run from theirs: a build is for publishing and for a production bundle ([start-without-building.md](start-without-building.md)). `MDE_SERVE_PAGES=false` turns the pages off.
 4. **The design is the only source the runtime reads** *(2026-10-16):* its meaning is compiled from the requirements; duplication between them is accepted for now, and the checks prove they agree.
 5. **Custom operations are the Entity Class's,** generated by the AI, changing records only through `ctx.tx.run`; a missing method stops the model *(2026-10-18)*.
@@ -1049,12 +1049,12 @@ The runtime is one realization of the Method's application architecture; an appl
 | Neutral error contracts (`src/contracts/`); architecture-boundary tests | Built (2026-10-20) |
 | Business events: catalog, recorder, outbox, subscriptions, dispatcher, handler and webhook consumers; outbox and consumers replaceable; giving up, discard, the correlation id sent out | Built (0.6; replaceable 0.8; from OWF 0.20); a dedicated PostgreSQL outbox, the inbox and replay next |
 | Work items (case work, ad-hoc) | Built (0.7); process mode and the agent runner next ([case-work.md](case-work.md)) |
-| Online help (`@ai-mde/help`), on the runtime and in NestJS | Built (0.8); HR-Prototypex has its guide and panel |
+| Online help (`@omnibuilder/help`), on the runtime and in NestJS | Built (0.8); HR-Prototypex has its guide and panel |
 | `ProcessEngine` port | Port only (2026-10-20); no BPMN adapter |
 | CI: install, build, and every package's tests on each push to `main` | Built (2026-10-20), passing |
 | One process, one port; nothing built to start (the runtime serves the pages; the packages and the tools run from source) | Built (2026-10-21, 0.9.0) |
 | Framework first: what every application wrote for itself (the starter, `mde init --stack mde-runtime`); composition; the capability with its entities | Built (0.10–0.13) |
-| The pages (`@ai-mde/pages`): profile pages by convention, dashboards, the page catalog | Built (0.12–0.13.3; pages 0.2–0.4) |
+| The pages (`@omnibuilder/pages`): profile pages by convention, dashboards, the page catalog | Built (0.12–0.13.3; pages 0.2–0.4) |
 | `/meta` and the runtime schemas; the API as OpenAPI 3.1 (`/meta/api`); the workflow part | Built (0.14–0.17) |
 | The page designer (layouts in `ui.json`); a list refused with 403 hidden | Built (0.18; pages 0.6–0.8) |
 | The App Runner (`mdex-app`): start, status, stop, restart, build, verify; an unrecorded application found by its port | Built (0.18.2) |

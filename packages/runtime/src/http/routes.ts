@@ -3,7 +3,7 @@
 // engine function, and answers with its result or its refusal's status. Every rule lives in the
 // engine; nothing here decides.
 //
-//   /auth/…                                         login, logout, me, the users (@ai-mde/auth)
+//   /auth/…                                         login, logout, me, the users (@omnibuilder/auth)
 //   GET    /model, /use-cases, /capabilities         the model
 //   GET    /meta, /meta/<part>, /meta/<part>/schema   what the application says of itself: its runtime schemas' definitions (./MetaApi.ts)
 //   PUT|DELETE /meta/ui/layouts/<page>                 the designer: a page's layout saved for everyone, or removed

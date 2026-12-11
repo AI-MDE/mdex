@@ -1,6 +1,6 @@
 // The team members a person may send a message or a share to (GET /api/people?q=): the application's users who may
 // log in, by name, with their roles; never their email.
-import type { UserStore, User } from "@ai-mde/auth";
+import type { UserStore, User } from "@omnibuilder/auth";
 
 export type TeamMember = { id: string; name: string; roles: string[] };
 

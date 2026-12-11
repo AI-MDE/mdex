@@ -5,7 +5,7 @@
 //
 //   node app/backend/app.ts      (npm start)
 import fs from "node:fs";
-import { Application, SYSTEM, type Container } from "@ai-mde/runtime";
+import { Application, SYSTEM, type Container } from "@omnibuilder/runtime";
 import { ProjectAssignment } from "./ProjectAssignment.ts";
 import { AssignmentRequest } from "./AssignmentRequest.ts";
 import { ClientContact } from "./ClientContact.ts";

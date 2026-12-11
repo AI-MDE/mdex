@@ -14,7 +14,7 @@ export function columnsOf(fields, cols) {
     return order.filter(k => !(cols?.hidden ?? []).includes(k)).map(k => ({ ...byField[k], width: cols?.widths?.[k] }));
 }
 
-export function List({ page, name, spec, cols, setCols }) {
+export function List({ page, name, spec, model, cols, setCols }) {
     const [term, setTerm] = useState('');
     const [dragging, setDragging] = useState(null);
     const resizing = useRef(false);
@@ -56,7 +56,7 @@ export function List({ page, name, spec, cols, setCols }) {
     return (
         <>
             {v.toolbar?.length > 0 && <div className="list-toolbar" role="toolbar" aria-label={`${spec.title ?? name} actions`}>
-                {v.toolbar.map(op => <button key={op} disabled={page.busy} onClick={() => act(op, null)}>{opTitle(op)}{page.form?.(op) ? '…' : ''}</button>)}
+                {v.toolbar.map(op => <button key={op} disabled={page.busy} onClick={() => act(op, null)}>{opTitle(op, model)}{page.form?.(op) ? '…' : ''}</button>)}
             </div>}
             {asking && <OperationForm key={`${asking.op}:${asking.id}`} page={page} op={asking.op} id={asking.id} onDone={() => setAsking(null)} />}
             {spec.search && <input className="search" type="search" placeholder="Search" value={term} onChange={e => setTerm(e.target.value)} aria-label={`Search ${spec.title ?? name}`} />}
@@ -89,7 +89,7 @@ export function List({ page, name, spec, cols, setCols }) {
                                     ? <Input f={f} value={r.values[f.field]} record={r.values} onChange={x => page.edit(name, r.key, f.field, x)} />
                                     : <Field f={f} value={r.values[f.field]} record={r.values} />}</td>)}
                                 {rowOps && <td className="row-actions">{(r.actions ?? []).map(op => <button key={op} className="quiet" disabled={page.busy}
-                                    aria-label={`${opTitle(op)} ${what(r)}`} onClick={e => { e.stopPropagation(); act(op, r.key); }}>{opTitle(op)}{page.form?.(op, r.key) ? '…' : ''}</button>)}</td>}
+                                    aria-label={`${opTitle(op, model)} ${what(r)}`} onClick={e => { e.stopPropagation(); act(op, r.key); }}>{opTitle(op, model)}{page.form?.(op, r.key) ? '…' : ''}</button>)}</td>}
                                 {changes && <td className="row-ops">{r.removed
                                     ? <button className="quiet" aria-label={`Keep ${what(r)}`} title="Keep it" onClick={e => { e.stopPropagation(); page.restore(name, r.key); }}>↺</button>
                                     : (mayOn(r, 'remove') || r.isNew) && <button className="quiet x" aria-label={`Remove ${what(r)}`} title={r.isNew ? 'Drop this new row' : 'Remove (when the page is saved)'}
@@ -227,7 +227,7 @@ export function Detail({ page, name, model }) {
                     // an operation that asks for input opens its form; one that asks for none is run
                     const form = page.form?.(op, v.key);
                     return <button key={op} disabled={page.busy} aria-expanded={form ? asking === op : undefined} title={`${op} (${kind(op)})`}
-                        onClick={() => (form ? setAsking(asking === op ? null : op) : page.run(op, { id: v.key }))}>{form?.title ?? label(op)}{form ? '…' : ''}</button>;
+                        onClick={() => (form ? setAsking(asking === op ? null : op) : page.run(op, { id: v.key }))}>{form?.title ?? opTitle(op, model)}{form ? '…' : ''}</button>;
                 })}
             </div>
             {asking && <OperationForm page={page} op={asking} id={v.key} record={v.record} onDone={() => setAsking(null)} />}
@@ -275,7 +275,9 @@ export function OperationForm({ page, op, id, record, onDone }) {
 }
 
 // an operation's title: the model's, else its name
-const opTitle = op => label(op);
+// An operation's label: its business name as the model gives it (the requirements' bold name, the design's title);
+// none written, its identifier, never words made from it.
+const opTitle = (op, model) => Object.values(model?.entities ?? {}).flatMap(e => e.operations ?? []).find(o => o.id === op)?.title ?? label(op);
 const label = op => { const s = op.split('.').pop().replace(/-/g, ' '); return s[0].toUpperCase() + s.slice(1); };
 /** A dashboard's measures: each a tile with its value, and its largest groups when it is by a field. */
 export function MeasuresPanel({ page, name }) {

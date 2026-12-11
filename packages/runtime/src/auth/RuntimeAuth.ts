@@ -1,4 +1,4 @@
-// Who is calling the runtime, from the request: the principal @ai-mde/auth authenticates, and
+// Who is calling the runtime, from the request: the principal @omnibuilder/auth authenticates, and
 // whether the development bypass applies. It also answers the /auth routes (login, logout, me, the
 // users). The HTTP layer asks it for every request and hands the engine what it gives.
 //
@@ -9,8 +9,8 @@
 //                    wrote at start (server.ts), never with a value any caller may send.
 import { timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { Auth, AuthSettings, AuthMode, MemoryUserStore, Principal } from "@ai-mde/auth";
-import { NodeAuthRoutes } from "@ai-mde/auth/node";
+import { Auth, AuthSettings, AuthMode, MemoryUserStore, Principal } from "@omnibuilder/auth";
+import { NodeAuthRoutes } from "@omnibuilder/auth/node";
 import type { Caller } from "../engine/Caller.ts";
 
 export const BYPASS_HEADER = "x-mde-bypass-authorization";

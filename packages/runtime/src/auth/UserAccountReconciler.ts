@@ -3,7 +3,7 @@
 // seeds), get their users; a record whose email or state changed outside the runtime gets its link
 // moved or made inactive. It is the same provisioning a change does, so running it twice changes
 // nothing.
-import { AuthError, type UserProvisioner, type UserAccountMapping } from "@ai-mde/auth";
+import { AuthError, type UserProvisioner, type UserAccountMapping } from "@omnibuilder/auth";
 import type { Store } from "../store/Store.ts";
 
 export class UserAccountReconciler {

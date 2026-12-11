@@ -1,9 +1,9 @@
-# @ai-mde/pages: the framework's pages
+# @omnibuilder/pages: the framework's pages
 
-The MDE framework's pages, beside the runtime (`@ai-mde/runtime`), authentication (`@ai-mde/auth`) and
-online help (`@ai-mde/help`) in this repository. It was `c:\mde\page-framework` until 0.1.0; its Git history is there.
+The MDE framework's pages, beside the runtime (`@omnibuilder/runtime`), authentication (`@omnibuilder/auth`) and
+online help (`@omnibuilder/help`) in this repository. It was `c:\mde\page-framework` until 0.1.0; its Git history is there.
 
-- **On the runtime:** `<RuntimeApp />` (`@ai-mde/pages/react`) draws an application from the runtime's model, with
+- **On the runtime:** `<RuntimeApp />` (`@omnibuilder/pages/react`) draws an application from the runtime's model, with
   no page written: a profile page for each root entity. `mde init --stack mde-runtime` puts it in the application's
   `main.tsx`.
 - **Written pages:** pages as JSON on a layout tree, checked against the model, one orchestrator per page, and a
@@ -27,14 +27,14 @@ online help (`@ai-mde/help`) in this repository. It was `c:\mde\page-framework` 
 | `src/sources.js` | Where the page data comes from: the sample in memory, or the HR demo's API (`?source=api`, its server on :3001). A source may read a list a page at a time (`readPage`, `readOne`, `capabilities`); `pageQuery` answers a page query over records in memory. The sample pages the employee list with `?paged=<n>`. |
 | `src/react/` | `usePage` (the orchestrator in React, the context in the address, back and forward), `Page` and `Layout` (the tree drawn; a person's boundary drags and swaps kept in the browser, Reset layout), the generic `List` and `Detail`, `Field` (a value drawn by its role). |
 | `src/orchestrator.js` | One per page: the context in the address (chosen records and plain values, `set`), one read of the page data, each panel's part (sorted, searched, a page at a time for a panel with `read: { pageSize }`), operations then a read again. |
-| `src/runtime/` | **On the MDE runtime** (mdex `@ai-mde/runtime`), with no page written:
+| `src/runtime/` | **On the MDE runtime** (mdex `@omnibuilder/runtime`), with no page written:
 - `RuntimeModel` turns the runtime's `GET /model` into this framework's model.
 - `ProfilePages` gives a profile page for each root entity, one that is not a composition child: its list, the chosen record, and the records that refer to it, with composition children edited in place.
 - `RuntimeSource` uses the runtime's one REST API as the pages' source.
 - `Extensions` (`src/extensions.js`) is where an application adds to the framework: panel types, controls, operation forms, page templates (`templatePages`, the built-in dashboards and profiles first) and pages of its own.
 
-Imported as `@ai-mde/pages/runtime`. |
-| `src/react/RuntimeApp.jsx` | A whole application on the runtime: its model, its profile pages, a menu of those the person may read in a panel on the left (the person at its top: Sign out, or with no logins the role to act as; « folds it to a rail of icons; a strip on a narrow screen), and their roles (`/auth/me`, or `?role=` with no logins). Imported as `@ai-mde/pages/react`. It is what `mde init --stack mde-runtime` puts in an application's `main.tsx`. |
+Imported as `@omnibuilder/pages/runtime`. |
+| `src/react/RuntimeApp.jsx` | A whole application on the runtime: its model, its profile pages, a menu of those the person may read in a panel on the left (the person at its top: Sign out, or with no logins the role to act as; « folds it to a rail of icons; a strip on a narrow screen), and their roles (`/auth/me`, or `?role=` with no logins). Imported as `@omnibuilder/pages/react`. It is what `mde init --stack mde-runtime` puts in an application's `main.tsx`. |
 
 `npm test`: 37 tests, Node only. `npm run test:ui`: 15 in a browser: the live page's controls (fold, maximize and Esc, the … menu, View ▾, auto-hide strip, an upright strip, a height, a count, columns hidden, moved and resized, ⇄), tabs on the address, panels together; the designer's split, place, add, remove, a refused change, undo and redo, swap, dock, save for everyone, back to the original, a boundary undone; and (Playwright): opened, a row chosen and back, by its address, search, save, a status changed, a refused action, the whole layout (no block over another), a person's resize and swap kept after a reload and reset.
 

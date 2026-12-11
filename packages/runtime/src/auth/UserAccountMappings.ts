@@ -1,8 +1,8 @@
-// The user-account Feature of each entity that applies it, as @ai-mde/auth's UserAccountMapping:
+// The user-account Feature of each entity that applies it, as @omnibuilder/auth's UserAccountMapping:
 // the design's configuration, with what only the runtime can evaluate given to it — the `active`
 // condition (a rule's `when`, in the design's conditions) and, when the entity applies soft delete,
 // a deactivated record being inactive; and the record's label for its user's name.
-import { UserAccountMapping, type UserAccountConfig } from "@ai-mde/auth";
+import { UserAccountMapping, type UserAccountConfig } from "@omnibuilder/auth";
 import type { EntityDefinition } from "../meta/model-types.ts";
 import { whenHolds } from "../meta/conditions.ts";
 

@@ -1,4 +1,4 @@
-// What a panel type gets from the framework (@ai-mde/pages: Page.jsx, usePage.js, orchestrator.js view()), as far as
+// What a panel type gets from the framework (@omnibuilder/pages: Page.jsx, usePage.js, orchestrator.js view()), as far as
 // this application's panels use it.
 
 export type FieldView = {

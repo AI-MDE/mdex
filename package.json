@@ -1,7 +1,7 @@
 {
   "name": "mdex",
   "private": true,
-  "description": "The MDE runtime and the applications that run on it, in one repository. The packages (@ai-mde/runtime, @ai-mde/auth, @ai-mde/help, @ai-mde/pages) are published; the root and the applications are private.",
+  "description": "The MDE runtime and the applications that run on it, in one repository. The packages (@omnibuilder/runtime, @omnibuilder/auth, @omnibuilder/help, @omnibuilder/pages) are published; the root and the applications are private.",
   "type": "module",
   "workspaces": [
     "packages/auth",

@@ -1,4 +1,4 @@
-// @ai-mde/help: online help, the application's user guide beside the page it is about, with what
+// @omnibuilder/help: online help, the application's user guide beside the page it is about, with what
 // the design says of that page for the caller (docs/online-help.md). The core, with no framework;
 // `/node` serves it on node:http (the MDE runtime), `/nest` in a NestJS application, `/react` is the panel.
 export { HelpService, HELP_FILES } from "./HelpService.ts";

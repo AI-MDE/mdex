@@ -45,6 +45,8 @@ export class AppRunner {
     await this.stop();
     await this.#portFree();
     fs.mkdirSync(path.dirname(this.#outputFile), { recursive: true });
+    // Where this start's output begins in the log, to quote it when the application doesn't come up.
+    const from = fs.existsSync(this.#outputFile) ? fs.statSync(this.#outputFile).size : 0;
     const out = fs.openSync(this.#outputFile, "a");
     const child = spawn(process.execPath, [this.entry], { cwd: this.project, env: process.env, stdio: ["ignore", out, out], detached: true, windowsHide: true });
     await new Promise<void>((resolve, reject) => { child.once("spawn", () => resolve()); child.once("error", reject); });
@@ -59,7 +61,17 @@ export class AppRunner {
       await new Promise((r) => setTimeout(r, 500));
     }
     await this.stop();
-    throw new Error(`The application did not become healthy; see app/logs/app.log`);
+    const said = this.#outputSince(from);
+    throw new Error(said ? `The application did not become healthy:\n${said}` : "The application did not become healthy; see app/logs/app.log");
+  }
+
+  /** What the application wrote to its log since `offset`, its last lines (its reason for not starting), or none. */
+  #outputSince(offset: number): string {
+    try {
+      const text = fs.readFileSync(this.#outputFile).subarray(offset).toString("utf8").trim();
+      const lines = text.split(/\r?\n/).filter((l) => l.trim());
+      return lines.slice(-20).join("\n");
+    } catch { return ""; }
   }
 
   async status(): Promise<RunStatus> {

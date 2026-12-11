@@ -1,6 +1,6 @@
 // Assignment's Entity Class: the runtime's work-item assignment, with HR's rule on it
 // (specs/design/capabilities/ad-hoc-work/design.json): at most one active Responsible per work item.
-import { AssignmentClass, type Context } from "@ai-mde/runtime";
+import { AssignmentClass, type Context } from "@omnibuilder/runtime";
 
 type Rec = Record<string, unknown>;
 

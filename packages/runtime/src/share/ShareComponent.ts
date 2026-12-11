@@ -2,7 +2,7 @@
 // its settings, its notes, its messages and the team members to send to, over the application's store and users.
 // The HTTP layer serves it (src/http/ShareRoutes.ts).
 import path from "node:path";
-import type { UserStore } from "@ai-mde/auth";
+import type { UserStore } from "@omnibuilder/auth";
 import type { Store } from "../store/Store.ts";
 import { ShareSettings } from "./ShareSettings.ts";
 import { Annotations, type RecordReader } from "./Annotations.ts";

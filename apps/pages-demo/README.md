@@ -2,7 +2,7 @@
 
 The framework's pages and their designer, running in an application. This is hr-runtime's design (copied from
 `samples/hr-runtime`: `specs/`, its Entity Classes in `app/backend/`, its seed) on the starter's files
-(`mde init --stack mde-runtime`). The pages are `@ai-mde/pages`' `<RuntimeApp />`: a profile page per entity, drawn
+(`mde init --stack mde-runtime`). The pages are `@omnibuilder/pages`' `<RuntimeApp />`: a profile page per entity, drawn
 by convention, plus three pages of its own that show the framework being extended (`app/frontend/src/extensions/`):
 
 - **Work board:** the Filter panel's quick search, status chips and More ▾ over a Kanban of work items. Drag a card to

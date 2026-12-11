@@ -1,5 +1,5 @@
 // The skeleton's one Entity Class: the code rule the design names (unique-heading), which no condition can say.
-import { EntityClass, type Context } from "@ai-mde/runtime";
+import { EntityClass, type Context } from "@omnibuilder/runtime";
 
 type Rec = Record<string, unknown>;
 

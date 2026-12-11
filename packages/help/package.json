@@ -1,8 +1,11 @@
 {
-  "name": "@ai-mde/help",
-  "version": "0.1.0",
+  "name": "@omnibuilder/help",
+  "version": "0.2.0",
   "description": "Online help for MDE applications: the user guide beside the page it is about, with what the design says of that page for the caller. Framework-neutral, with adapters for node:http (the MDE runtime) and NestJS, and a React panel.",
   "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",

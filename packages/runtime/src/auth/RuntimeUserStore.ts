@@ -2,7 +2,7 @@
 // documents of the collection `users`: beside the records and in the same transactions, so a record
 // and its user are stored together or not at all. Not an entity: no /api/User, no page; they are
 // managed through /auth.
-import { User, AuthError, type UserStore, type UserData } from "@ai-mde/auth";
+import { User, AuthError, type UserStore, type UserData } from "@omnibuilder/auth";
 import type { Store } from "../store/Store.ts";
 
 export const USERS = "users";

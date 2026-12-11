@@ -2,7 +2,7 @@ import type { EntityDefinition } from "../meta/model-types.ts";
 import type { Context } from "./Context.ts";
 import type { Rec } from "./types.ts";
 import type { EntityClass } from "./EntityClass.ts";
-import type { UserProvisioner } from "@ai-mde/auth";
+import type { UserProvisioner } from "@omnibuilder/auth";
 
 /** What an Entity Class needs from the engine. */
 export interface EntityHost {

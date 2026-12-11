@@ -6,7 +6,7 @@
       "adds": ["version"]
     },
     "user-account": {
-      "realization": "@ai-mde/auth users linked to the records that are people, kept in the runtime's store"
+      "realization": "@omnibuilder/auth users linked to the records that are people, kept in the runtime's store"
     },
     "work-items": {
       "realization": "mde-runtime"

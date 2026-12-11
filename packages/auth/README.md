@@ -1,12 +1,12 @@
-# @ai-mde/auth
+# @omnibuilder/auth
 
 Authentication and users for MDE applications, framework-neutral: users linked to the business records that are people (an Employee, a Client Contact), login by email and password, signed sessions, and the principal everything after authentication sees. The MDE runtime uses it through the `node:http` adapter; a NestJS backend uses the same package. The design is [docs/authentication.md](../../docs/authentication.md).
 
 ## Use
 
 ```js
-import { Auth, AuthSettings, UserAccountMapping } from "@ai-mde/auth";
-import { NodeAuthRoutes } from "@ai-mde/auth/node";
+import { Auth, AuthSettings, UserAccountMapping } from "@omnibuilder/auth";
+import { NodeAuthRoutes } from "@omnibuilder/auth/node";
 
 const auth = new Auth({ settings: AuthSettings.fromEnvironment(process.env, { usersMapped: true }), users: myUserStore });
 const routes = new NodeAuthRoutes(auth);
@@ -31,16 +31,16 @@ await auth.provisioner.recordSaved(employees, employeeRecord);
 | `PasswordHasher`, `SessionCodec`, `SessionCookie` | scrypt hashes; HMAC-signed, expiring tokens; the HttpOnly cookie |
 | `Authenticator`, `SessionAuthenticator`, `NamedRoleAuthenticator` | who is calling: the session (`local`), or the role the caller names (`none`) |
 | `LoginService`, `AuthEndpoints`, `UserSeed` | login, the bypass, passwords; the `/auth` routes; the seed's `$users` |
-| `@ai-mde/auth/node` `NodeAuthRoutes` | the `node:http` adapter |
-| `@ai-mde/auth/pg` `PgUserStore` | the users in PostgreSQL (`mde_users`; `PgUserStore.migration()` gives the table), over any `pg`-like `query`, so the store adds no driver |
-| `@ai-mde/auth/nest` `AuthModule`, `AuthGuard`, `CurrentPrincipal`, `AUTH` | the NestJS adapter (`@nestjs/common` and `@nestjs/core` are optional peer dependencies) |
+| `@omnibuilder/auth/node` `NodeAuthRoutes` | the `node:http` adapter |
+| `@omnibuilder/auth/pg` `PgUserStore` | the users in PostgreSQL (`mde_users`; `PgUserStore.migration()` gives the table), over any `pg`-like `query`, so the store adds no driver |
+| `@omnibuilder/auth/nest` `AuthModule`, `AuthGuard`, `CurrentPrincipal`, `AUTH` | the NestJS adapter (`@nestjs/common` and `@nestjs/core` are optional peer dependencies) |
 
 ## In NestJS
 
 ```ts
-import { Auth, AuthSettings } from "@ai-mde/auth";
-import { AuthModule, CurrentPrincipal, AUTH } from "@ai-mde/auth/nest";
-import { PgUserStore } from "@ai-mde/auth/pg";
+import { Auth, AuthSettings } from "@omnibuilder/auth";
+import { AuthModule, CurrentPrincipal, AUTH } from "@omnibuilder/auth/nest";
+import { PgUserStore } from "@omnibuilder/auth/pg";
 
 const auth = new Auth({ settings: AuthSettings.fromEnvironment(process.env, { usersMapped: true }), users: new PgUserStore({ queryable: () => currentClientOrPool }) });
 

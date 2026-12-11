@@ -1,7 +1,7 @@
 ---
 type: decision
 title: One port, and no build to start
-status: built (2026-10-21: @ai-mde/runtime 0.9.0, MDE tools 0.3.222, Method 0.3.153; HR-Prototypex on one port); replaces decision 3 of the runtime overview. Still how it works (reviewed 2026-12-09); since 0.18 an application is started with the App Runner (below)
+status: built (2026-10-21: @omnibuilder/runtime 0.9.0, MDE tools 0.3.222, Method 0.3.153; HR-Prototypex on one port); replaces decision 3 of the runtime overview. Still how it works (reviewed 2026-12-09); since 0.18 an application is started with the App Runner (below)
 date: 2026-10-21
 ---
 
@@ -29,7 +29,7 @@ Node runs TypeScript directly, stripping the types, for code written in the synt
 
 | What | Before | Now |
 |---|---|---|
-| `@ai-mde/runtime`, `@ai-mde/auth`, `@ai-mde/help` | built to `dist/`, which their `exports` named | their `exports` name `src/`; `dist/` is built only when a package is packed for npm (`prepack`, which points `exports` at `dist/` for the package, and `postpack` back), since Node does not strip types inside `node_modules` |
+| `@omnibuilder/runtime`, `@omnibuilder/auth`, `@omnibuilder/help` | built to `dist/`, which their `exports` named | their `exports` name `src/`; `dist/` is built only when a package is packed for npm (`prepack`, which points `exports` at `dist/` for the package, and `postpack` back), since Node does not strip types inside `node_modules` |
 | The MDE tools | `bin/mde.mjs` ran `dist/`, with a copy of the Method made by the build | it runs `src/`, and reads the Method from `mde/method` itself; `dist/` is built only to publish |
 | The application's backend (`app.ts`, its Entity Classes) | already loaded as TypeScript | unchanged |
 | The application's pages | built by `mde:build`, or by `mde:start` when missing | transformed by Vite as asked for in development; built for production, by the runtime at start when missing or stale |

@@ -2,7 +2,7 @@
 // coordinator sees every request; an approver only their own: the employee being assigned, the
 // nominated manager, and the client contact once both internal approvals have unlocked the client
 // stage (assignment-request.md, Read). Decided after the grants, never instead of them.
-import { GrantAuthorizer, type Decision, type Restriction, type Principal } from "@ai-mde/runtime";
+import { GrantAuthorizer, type Decision, type Restriction, type Principal } from "@omnibuilder/runtime";
 
 type Rec = Record<string, unknown>;
 type Entity = Parameters<GrantAuthorizer["authorize"]>[1];

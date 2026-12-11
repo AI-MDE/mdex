@@ -410,3 +410,30 @@ body.share-picking, body.share-picking * { cursor: crosshair !important; }
 .inbox-list li.unread .inbox-head b, .inbox-list li.unread .inbox-gist { font-weight: 700; color: #111827; }
 .inbox-body { padding: 0 12px 10px; }
 .inbox-body p { margin: 4px 0; white-space: pre-wrap; }
+
+/* The dock beside the page (RuntimeApp: the notes' list while open, react/Share.jsx): a column of the layout, so the page
+   makes room for it; its left edge drags it wider or narrower (kept in this browser). On a narrow screen, the lower half. */
+.runtime-dock { position: sticky; top: 0; height: 100vh; flex: none; display: flex; background: #fff; border-left: 1px solid #e5e7eb; }
+.runtime-dock[hidden] { display: none; }
+.runtime-dock .dock-edge { flex: 0 0 6px; margin-left: -3px; cursor: col-resize; }
+.runtime-dock .dock-edge:hover, body.dock-resizing .runtime-dock .dock-edge { background: #c9d6f2; }
+.runtime-dock .dock-body { flex: 1; min-width: 0; overflow: auto; }
+body.dock-resizing { cursor: col-resize; user-select: none; }
+.share-threads.docked { position: static; width: auto; height: auto; min-height: 100%; box-sizing: border-box; border: 0; border-radius: 0; box-shadow: none; }
+@media (max-width: 650px) {
+  .runtime-dock { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto !important; height: 50vh; border-left: 0; border-top: 1px solid #e5e7eb; z-index: 35; }
+  .runtime-dock .dock-edge { display: none; }
+}
+
+/* The menu panel's fold and width (RuntimeApp's SidePanel): the « / » button easy to see, the folded rail opened by a
+   click on its empty space, and its right edge dragged wider or narrower (kept in this browser) */
+.runtime-side { position: sticky; }
+.side-fold { border: 1px solid var(--side-hover, #304237); background: var(--side-hover, #304237); color: var(--side-fg, #e6ebe5); font-size: 15px; font-weight: 700; }
+.side-fold:hover { filter: brightness(1.25); }
+.runtime-side.rail { cursor: pointer; }
+.runtime-side.rail .runtime-menu a, .runtime-side.rail button, .runtime-side.rail select { cursor: pointer; }
+.side-edge { position: absolute; top: 0; right: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 3; }
+.side-edge:hover, body.side-resizing .side-edge { background: rgba(201, 214, 242, .6); }
+body.side-resizing { cursor: col-resize; user-select: none; }
+@media (max-width: 650px) { .side-edge { display: none; } .runtime-side { width: auto !important; } .runtime-side.rail { cursor: auto; } }
+

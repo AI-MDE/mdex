@@ -37,7 +37,7 @@ test("the access control schema takes the Method's authorization format as it is
 
 test("/meta lists every part with its schema; each part and its schema are served; an unknown one is not", () => {
   const entities = new Map([["Order", { attributes: { id: {} }, operations: {}, relationships: {} }]]);
-  const ui = new UiDefinition({ $schema: "@ai-mde/runtime/schemas/ui.schema.json" }, null);
+  const ui = new UiDefinition({ $schema: "@omnibuilder/runtime/schemas/ui.schema.json" }, null);
   const meta = new MetaApi({ application: "shop", ui, catalog: () => PageCatalog.build(entities, ui.toJSON()), sources: {
     dataModel: () => ({ designs: [{ capability: "sales", design: { entities: { Order: {} } } }] }),
     useCases: () => ({ designs: [{ capability: "sales", useCases: {} }] }),
@@ -55,7 +55,7 @@ test("/meta lists every part with its schema; each part and its schema are serve
   assert.match(meta.answer("/meta/api/schema").$ref, /openapis\.org/);
   assert.equal(meta.answer("/meta/data-model").designs[0].capability, "sales");
   assert.equal(meta.answer("/meta/access-control").roles.clerk.title, "Clerk");
-  assert.equal(meta.answer("/meta/access-control/schema").$id, "@ai-mde/runtime/schemas/access-control.schema.json");
+  assert.equal(meta.answer("/meta/access-control/schema").$id, "@omnibuilder/runtime/schemas/access-control.schema.json");
   assert.equal(meta.answer("/meta/use-cases/schema").title, read("capability-design.schema.json").title);
   assert.equal(meta.answer("/meta/ui/nothing"), undefined);
 });

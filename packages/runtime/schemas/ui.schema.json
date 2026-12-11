@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "@ai-mde/runtime/schemas/ui.schema.json",
+  "$id": "@omnibuilder/runtime/schemas/ui.schema.json",
   "title": "UI definition",
-  "description": "A runtime schema (mde specs/design/framework/runtime-schemas.md): an application's UI, in its specs/design/ui.json. Its style, its navigation per role, its overrides of the profile pages the conventions give, and every page that is not a profile (dashboards, the application's own). Validated when the runtime starts; served at /meta/ui.",
+  "description": "A runtime schema (mde specs/design/framework/runtime-schemas.md): an application's UI, in its specs/design/ui.json (its style and its navigation per role) and one file per page that the conventions don't give as they are, specs/design/pages/<page id>.json (`$defs/pageFile`: a profile page's overrides, a dashboard or a page of the application's own, and the layout its designer saved for everyone). Validated when the runtime starts, and again when a file changes; served together at /meta/ui.",
   "type": "object",
   "required": [
     "$schema"
@@ -56,109 +56,6 @@
             "items": {
               "$ref": "#/$defs/pageId"
             }
-          }
-        }
-      }
-    },
-    "profiles": {
-      "type": "object",
-      "description": "Overrides of the profile pages, per entity (its name in the data model). What they leave out follows the conventions.",
-      "propertyNames": {
-        "$ref": "#/$defs/entity"
-      },
-      "additionalProperties": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "omit": {
-            "type": "boolean",
-            "description": "No profile: an entity no one starts from (a list of types)."
-          },
-          "icon": {
-            "$ref": "#/$defs/icon"
-          },
-          "columns": {
-            "type": "array",
-            "items": {
-              "$ref": "#/$defs/name"
-            },
-            "description": "The list's columns, in order (attributes)."
-          },
-          "filters": {
-            "type": "array",
-            "items": {
-              "$ref": "#/$defs/name"
-            },
-            "description": "The fields its Filter panel filters by, in order (attributes: enums, statuses, references); [] for no Filter panel. By default its list columns that are enums, statuses or references, up to three."
-          },
-          "hidden": {
-            "type": "array",
-            "items": {
-              "$ref": "#/$defs/name"
-            },
-            "description": "Attributes not shown."
-          },
-          "children": {
-            "type": "array",
-            "items": {
-              "$ref": "#/$defs/name"
-            },
-            "description": "The records that refer to it shown, in order (the relationships' names)."
-          },
-          "tabs": {
-            "type": "boolean",
-            "description": "The children as tabs (the default), or one above the other."
-          },
-          "view": {
-            "enum": [
-              "tree",
-              "list"
-            ],
-            "description": "Its list, for an entity whose records nest under a parent of their own kind (the hierarchy Feature, or a reference to itself): a tree (the default) or a flat list."
-          }
-        }
-      }
-    },
-    "pages": {
-      "type": "object",
-      "description": "Every page that is not a profile, by id.",
-      "propertyNames": {
-        "$ref": "#/$defs/pageId"
-      },
-      "additionalProperties": {
-        "oneOf": [
-          {
-            "$ref": "#/$defs/dashboard"
-          },
-          {
-            "$ref": "#/$defs/page"
-          }
-        ]
-      }
-    },
-    "layouts": {
-      "type": "object",
-      "description": "A page as its designer saved it for everyone, by page id: its layout tree and the panels it changed (written by the designer, in development: PUT /meta/ui/layouts/<page>). It wins over the page the conventions give while it is here; removing it goes back to them. The tree and the panels are @ai-mde/pages' (docs/layout.md), checked by its designer before saving.",
-      "propertyNames": {
-        "$ref": "#/$defs/pageId"
-      },
-      "additionalProperties": {
-        "type": "object",
-        "required": [
-          "layout"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "layout": {
-            "type": "object",
-            "required": [
-              "id"
-            ],
-            "description": "The layout tree: a cell with a panel, or a group of cells."
-          },
-          "panels": {
-            "type": "object",
-            "description": "The panels the designer added or changed, by name."
           }
         }
       }
@@ -390,6 +287,120 @@
         "$ref": "#/$defs/condition"
       }
     },
-    "$comment": "name, text, condition, conditions and measure are the capability design schema's (capability-design.schema.json), copied unchanged; the runtime's tests keep them equal."
+    "$comment": "name, text, condition, conditions and measure are the capability design schema's (capability-design.schema.json), copied unchanged; the runtime's tests keep them equal.",
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "omit": {
+          "type": "boolean",
+          "description": "No profile: an entity no one starts from (a list of types)."
+        },
+        "icon": {
+          "$ref": "#/$defs/icon"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "description": "The list's columns, in order (attributes)."
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "description": "The fields its Filter panel filters by, in order (attributes: enums, statuses, references); [] for no Filter panel. By default its list columns that are enums, statuses or references, up to three."
+        },
+        "hidden": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "description": "Attributes not shown."
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/name"
+          },
+          "description": "The records that refer to it shown, in order (the relationships' names)."
+        },
+        "tabs": {
+          "type": "boolean",
+          "description": "The children as tabs (the default), or one above the other."
+        },
+        "view": {
+          "enum": [
+            "tree",
+            "list"
+          ],
+          "description": "Its list, for an entity whose records nest under a parent of their own kind (the hierarchy Feature, or a reference to itself): a tree (the default) or a flat list."
+        }
+      }
+    },
+    "savedLayout": {
+      "type": "object",
+      "required": [
+        "layout"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "layout": {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "description": "The layout tree: a cell with a panel, or a group of cells."
+        },
+        "panels": {
+          "type": "object",
+          "description": "The panels the designer added or changed, by name."
+        }
+      }
+    },
+    "pageFile": {
+      "type": "object",
+      "required": [
+        "$schema"
+      ],
+      "additionalProperties": false,
+      "description": "One page, in specs/design/pages/<page id>.json: the file's name is the page's id. A profile page names its entity (its id must be the entity's in kebab case, `employee` for Employee) with its overrides in `profile`; any other page is a `page` (a dashboard, or one of the application's own); either may carry the layout its designer saved for everyone. Only what the conventions don't give as they are has a file.",
+      "properties": {
+        "$schema": {
+          "type": "string",
+          "description": "@omnibuilder/runtime/schemas/ui.schema.json#/$defs/pageFile"
+        },
+        "$comment": {
+          "$ref": "#/$defs/$comment"
+        },
+        "entity": {
+          "$ref": "#/$defs/entity",
+          "description": "A profile page: its entity, by its name in the data model."
+        },
+        "profile": {
+          "$ref": "#/$defs/profile",
+          "description": "The profile page's overrides of the conventions (with `entity`)."
+        },
+        "page": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/dashboard"
+            },
+            {
+              "$ref": "#/$defs/page"
+            }
+          ],
+          "description": "A page that is not a profile: a dashboard, or one of the application's own."
+        },
+        "layout": {
+          "$ref": "#/$defs/savedLayout/properties/layout"
+        },
+        "panels": {
+          "$ref": "#/$defs/savedLayout/properties/panels"
+        }
+      }
+    }
   }
 }

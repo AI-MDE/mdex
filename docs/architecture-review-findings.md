@@ -10,7 +10,7 @@
 
 ## Status — 2026-10-20
 
-The corrections were committed to `main` in small steps, then merged with the online-help and work-items branch and **verified there**: `@ai-mde/auth` 31/31, `@ai-mde/help` 7/7, `@ai-mde/runtime` 130/130 (including `test/architecture-boundaries.test.js`), the runtime type-checks, and the root `package-lock.json` is current for `npm ci` (the CI workflow `.github/workflows/architecture-ci.yml` builds and tests every workspace). The CI run on `main` itself is still to be observed.
+The corrections were committed to `main` in small steps, then merged with the online-help and work-items branch and **verified there**: `@omnibuilder/auth` 31/31, `@omnibuilder/help` 7/7, `@omnibuilder/runtime` 130/130 (including `test/architecture-boundaries.test.js`), the runtime type-checks, and the root `package-lock.json` is current for `npm ci` (the CI workflow `.github/workflows/architecture-ci.yml` builds and tests every workspace). The CI run on `main` itself is still to be observed.
 
 | ID | Status | What was done |
 |---|---|---|
@@ -29,14 +29,14 @@ The corrections were committed to `main` in small steps, then merged with the on
 | A13 | Kept | `container.resolved` is used at the composition boundary only. |
 | A14 | **Port only** | `ProcessEngine` is a vendor-neutral interface and `Component.ProcessEngine` is reserved; no BPMN adapter exists. |
 | A15 | Kept | Cross-entity changes go through `ctx.tx.run`. |
-| A16 | Kept | `@ai-mde/auth` stays its own package with Node and Nest adapters. |
+| A16 | Kept | `@omnibuilder/auth` stays its own package with Node and Nest adapters. |
 | — | **Added** | The mandatory lifecycle of `create`, `update`, `transition` and `delete` cannot be skipped by an override on the factory path: the base records completion and a wrapper refuses an override that did not call `super`. A sounder form (the engine calling a final method the base owns, rather than wrapping instance methods) is a later improvement; today's guard keys on the call's context, so an override that calls `super` with a derived context is refused. |
 
 ---
 
 ## Executive conclusion
 
-The current main branch has made meaningful progress beyond the earlier review: `Application` and `Container` now exist, `Authorizer` and `Store` contracts exist, authentication is in a separate `@ai-mde/auth` package with Node/Nest adapters, business events have outbox/consumer abstractions, and cross-entity creates from `EntityClass.custom` now use `ctx.tx.run`. **Preserve these improvements.** The remaining work is to make contract boundaries strict and plugin replacement reliable without multiplying abstractions.
+The current main branch has made meaningful progress beyond the earlier review: `Application` and `Container` now exist, `Authorizer` and `Store` contracts exist, authentication is in a separate `@omnibuilder/auth` package with Node/Nest adapters, business events have outbox/consumer abstractions, and cross-entity creates from `EntityClass.custom` now use `ctx.tx.run`. **Preserve these improvements.** The remaining work is to make contract boundaries strict and plugin replacement reliable without multiplying abstractions.
 
 ## Findings register
 
@@ -57,7 +57,7 @@ The current main branch has made meaningful progress beyond the earlier review: 
 | A13 | **Medium** | Observed | `src/app/Application.ts:86-97` and `src/app/Container.ts:49-54` | Application-wide lookup via `this.container.resolved` is practical at composition boundary but would become service locator coupling if copied into domain/plugins. | Permit container use at startup only; application services and plugins receive explicit constructor ports. |
 | A14 | **Medium** | Proposed / verify implementation | `docs/Process_Management_Architecture.md` | BPMN adapter separation is explicitly designed, but proposed architecture must not be scored as production integration. | Establish core-owned `ProcessEngine` port and BPMN adapter conformance tests before introducing a provider dependency. |
 | A15 | **Medium** | Observed improvement | `src/entity/EntityClass.ts:153-160` | Cross-entity `custom` create **now** goes through `ctx.tx.run`; an earlier bypass identified in an older revision is fixed at this call site. | Retain and test this invariant for every mutation path, including plugin and background execution. |
-| A16 | **Medium** | Observed improvement | `packages/auth/src/index.ts`; `docs/authentication.md` | Auth is already isolated as `@ai-mde/auth` with declared `Authenticator` and Node/Nest adapters. | Preserve; test substitutability and ensure the runtime depends on the stable contract rather than implementation details. |
+| A16 | **Medium** | Observed improvement | `packages/auth/src/index.ts`; `docs/authentication.md` | Auth is already isolated as `@omnibuilder/auth` with declared `Authenticator` and Node/Nest adapters. | Preserve; test substitutability and ensure the runtime depends on the stable contract rather than implementation details. |
 
 Paths in the table are relative to `packages/runtime/` unless beginning with `packages/` or `docs/`. Line numbers refer to the inspected snapshot on main and may drift after subsequent commits.
 
@@ -68,7 +68,7 @@ app/Application
    -> app/Container [providers]
    -> meta/load
    -> store/createStore -> JsonStore or PostgresStore
-   -> auth/RuntimeAuth -> @ai-mde/auth and @ai-mde/auth/node
+   -> auth/RuntimeAuth -> @omnibuilder/auth and @omnibuilder/auth/node
    -> events/BusinessEvents -> concrete outbox, handlers, webhook
    -> engine/Engine -> Authorizer interface + default GrantAuthorizer
                     -> FeatureRegistry + static built-ins
@@ -91,7 +91,7 @@ store/Store interface -> engine/errors  [REVERSE DEPENDENCY: fixed, A05: now con
 |---|---|---|
 | Persistence | `Store`; JSON, PostgreSQL | Existing port; make registration and selection extensible; eliminate engine error import |
 | Authorization | `Authorizer`; `GrantAuthorizer` | Existing port; preserve; verify get/list/count/relationship restrictions |
-| Authentication | `@ai-mde/auth` `Authenticator`; Node/Nest adapters | Good separation; fix bypass and ensure runtime binding is replaceable |
+| Authentication | `@omnibuilder/auth` `Authenticator`; Node/Nest adapters | Good separation; fix bypass and ensure runtime binding is replaceable |
 | Feature realization | `Feature`, `FeatureRegistry`; built-in classes | Replace singleton/default hardwiring with per-app registrations; typed registration port |
 | Business event storage | `EventOutbox`; `StoreEventOutbox` | Existing port; stop building implementation inside `BusinessEvents` |
 | Business event delivery | `Consumer`, `WebhookConsumer`, `HandlerConsumer` | Existing consumer boundary; inject consumer registrations |

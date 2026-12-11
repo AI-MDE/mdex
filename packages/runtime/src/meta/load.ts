@@ -99,7 +99,7 @@ async function loadEntityClasses(model: ApplicationModel, dir: string, appFile?:
   // A concept a Feature contributes is the runtime's class for it; the application's own class for it extends that one.
   for (const entity of model.entities.values()) {
     const provided = ContributedClasses.classFor(entity), given = model.entities.entityClasses.get(entity.name);
-    if (provided && given && !ContributedClasses.extendsProvided(given, provided)) problems.push(`${entity.name} is ${entity.provider!.feature}'s ${WorkItemsSettings.conceptOf(entity)}: its Entity Class extends the runtime's ${provided.name} (import { ${provided.name} } from "@ai-mde/runtime"), and calls super in each hook it overrides`);
+    if (provided && given && !ContributedClasses.extendsProvided(given, provided)) problems.push(`${entity.name} is ${entity.provider!.feature}'s ${WorkItemsSettings.conceptOf(entity)}: its Entity Class extends the runtime's ${provided.name} (import { ${provided.name} } from "@omnibuilder/runtime"), and calls super in each hook it overrides`);
   }
   // Each custom operation (neither CRUD nor a transition) is its Entity Class's method of the same name.
   for (const entity of model.entities.values()) {

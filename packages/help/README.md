@@ -1,4 +1,4 @@
-# @ai-mde/help
+# @omnibuilder/help
 
 Online help for MDE applications: the application's **user guide**, beside the page it is about, with what the **design** says of that page for the user who is reading it ([docs/online-help.md](../../docs/online-help.md)).
 
@@ -12,7 +12,7 @@ The runtime serves it: nothing to add but the panel.
 ## In a NestJS application
 
 ```ts
-import { HelpModule } from "@ai-mde/help/nest";
+import { HelpModule } from "@omnibuilder/help/nest";
 
 @Module({ imports: [AuthModule.forRoot({ auth }), HelpModule.forRoot({ project: PROJECT_DIR, auth })] })
 export class AppModule {}
@@ -31,7 +31,7 @@ A page with no help for the caller is 404.
 ## The panel (React)
 
 ```tsx
-import { HelpPanel } from "@ai-mde/help/react";
+import { HelpPanel } from "@omnibuilder/help/react";
 
 <div className="layout">
   <main>{page}</main>
@@ -44,7 +44,7 @@ It has class names (`mde-help`, `mde-help__guide`, `mde-help__actions`, `mde-hel
 ## The core
 
 ```ts
-import { HelpService } from "@ai-mde/help";
+import { HelpService } from "@omnibuilder/help";
 const help = HelpService.forProject(projectDir);
 help.routeHelp("/cases/123", { roles: ["hrAdministrator"] });
 ```

@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { JsonStore } from "../src/store/JsonStore.ts";
 import { createEngine } from "../src/engine/Engine.ts";
-import { UserProvisioner, MemoryUserStore } from "@ai-mde/auth";
+import { UserProvisioner, MemoryUserStore } from "@omnibuilder/auth";
 
 const ops = { create: { action: "create" }, update: { action: "update" }, get: { action: "get" }, list: { action: "list" } };
 function engineFor(definitions, options = {}) {

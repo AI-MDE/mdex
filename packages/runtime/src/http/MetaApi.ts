@@ -15,6 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { RuntimeSchemas } from "../meta/RuntimeSchemas.ts";
+import { logLine } from "../services/logging.js";
 import type { UiDefinition } from "../meta/UiDefinition.ts";
 import type { PageCatalog } from "../meta/PageCatalog.ts";
 
@@ -56,7 +57,14 @@ export class MetaApi {
   }
 
   /** The answer for a path under /meta; undefined when there is nothing there. */
+  /** The UI definition as ui.json now says, read again when it changed on disk; a change that doesn't load is logged, the last good one kept. */
+  #current() {
+    const problems = this.#ui.refresh();
+    if (problems.length) logLine("meta", `the UI's files (ui.json, pages/) changed but do not load, so the last good definition is kept: ${problems.join("; ")}`, "warn");
+  }
+
   answer(pathname: string): unknown {
+    this.#current();
     if (pathname === "/meta") return this.index();
     if (pathname === "/meta/ui/catalog") return this.#catalog().toJSON();
     const [, , part, rest] = pathname.split("/");
@@ -80,6 +88,7 @@ export class MetaApi {
    * or removing it (DELETE): `{ status, body }`, the page's layouts as they are now, or the problems; undefined: nothing there.
    */
   change(pathname: string, method: string, body?: { layout?: unknown; panels?: unknown }): { status: number; body: unknown } | undefined {
+    this.#current();
     const m = /^\/meta\/ui\/layouts\/([a-z][a-z0-9-]*)$/.exec(pathname);
     if (!m || !this.#designer) return undefined;
     if (method === "PUT" && (!body || typeof body.layout !== "object" || !body.layout)) return { status: 400, body: { code: "invalid-input", message: "Send { layout, panels? }.", problems: ["no layout"] } };
@@ -95,7 +104,7 @@ export class MetaApi {
       design: !!this.#designer,
       // The role that passes every authorization check, when there is one (AUTH_SUPER_USER_ROLE): the pages show its holder everything.
       ...(this.#superUserRole ? { superUserRole: this.#superUserRole } : {}),
-      runtime: { package: "@ai-mde/runtime", version: RUNTIME_VERSION },
+      runtime: { package: "@omnibuilder/runtime", version: RUNTIME_VERSION },
       parts: RuntimeSchemas.all().map((s) => ({
         part: s.part, about: s.about, schema: RuntimeSchemas.id(s), url: `/meta/${s.part}`, schemaUrl: `/meta/${s.part}/schema`,
         ...(s.part === "ui" ? { views: { catalog: "/meta/ui/catalog" } } : {}),

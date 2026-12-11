@@ -1,6 +1,6 @@
 // MDX's own data on PostgreSQL, relational (mde specs/architecture/mdx-persistence-stacks.md): each
 // collection the runtime keeps through `Store.document*` has tables of its own, made here, never by
-// the application's migrations. The users are rows and columns throughout (`@ai-mde/auth`'s PgUserStore); a business event is a row
+// the application's migrations. The users are rows and columns throughout (`@omnibuilder/auth`'s PgUserStore); a business event is a row
 // with its whole message in `jsonb` (kept whole, as sent, never edited), its deliveries and attempts
 // rows; the Share component's notes and messages are rows, a thread with its comments, a message with its
 // recipients. There is no generic document table: a collection with no tables here is an error.
@@ -8,8 +8,8 @@
 // Every query goes through the store's own `query`, so it runs in the store's transaction: a record,
 // its user and its events are stored together or not at all.
 import type { StoredRecord } from "./Store.ts";
-import { User, type UserData } from "@ai-mde/auth";
-import { PgUserStore } from "@ai-mde/auth/pg";
+import { User, type UserData } from "@omnibuilder/auth";
+import { PgUserStore } from "@omnibuilder/auth/pg";
 
 type Query = (sql: string, values?: unknown[]) => Promise<{ rows: Record<string, unknown>[]; rowCount: number | null }>;
 type Row = Record<string, unknown>;
@@ -26,7 +26,7 @@ interface Collection {
   remove?(q: Query, id: string): Promise<boolean>;
 }
 
-/** The users: `@ai-mde/auth`'s PgUserStore, relational (`mde_users`, its roles, its links and their roles), one schema for MDX and any backend. */
+/** The users: `@omnibuilder/auth`'s PgUserStore, relational (`mde_users`, its roles, its links and their roles), one schema for MDX and any backend. */
 class Users implements Collection {
   readonly ddl = PgUserStore.migration();
   #over(q: Query) { return new PgUserStore({ queryable: { query: q } }); }

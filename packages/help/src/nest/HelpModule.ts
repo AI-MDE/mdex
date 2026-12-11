@@ -1,7 +1,7 @@
 // The NestJS module: `HelpModule.forRoot({ project })` in the application's root module serves the
 // help's routes (/help/route, /help/page/<id>, /help/files/<file>) as middleware, through the
 // same HelpRoutes the MDE runtime uses, so a NestJS application and a prototype answer alike.
-// Who is calling: the application's @ai-mde/auth (`auth`), which authenticates the request itself
+// Who is calling: the application's @omnibuilder/auth (`auth`), which authenticates the request itself
 // (middleware runs before Nest's guards); else `callerOf(req)`; else no one.
 // No decorators here (the package's code runs with its types stripped), so the module is made by
 // `forRoot`, as a dynamic module.
@@ -22,7 +22,7 @@ export type HelpModuleOptions = {
   parts?: DesignParts;
   /** Who may run an operation; else the project's authorization.json. */
   grants?: Grants;
-  /** The application's Auth (@ai-mde/auth), to say who is calling. */
+  /** The application's Auth (@omnibuilder/auth), to say who is calling. */
   auth?: { authenticate(request: { headers: IncomingMessage["headers"] }): Promise<{ roles?: string[] } | null> };
   /** Who is calling, when it is not `auth`'s to say. */
   callerOf?: (req: IncomingMessage) => Caller | Promise<Caller>;

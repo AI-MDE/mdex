@@ -20,7 +20,7 @@ const kebab = s => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/[^A-Za-z0-9
 const camel = s => s.charAt(0).toLowerCase() + s.slice(1);
 
 export class ProfilePages {
-    // `overrides`: ui.json's `profiles`, by entity: { omit, columns, filters, hidden, children, tabs } (specs/design/ui.json,
+    // `overrides`: the UI definition's `profiles` (each profile page's file, specs/design/pages/<page>.json), by entity: { omit, columns, filters, hidden, children, tabs } (specs/design/ui.json,
     // mde specs/design/framework/pages-by-convention.md). What they leave out follows the conventions.
     constructor(model, overrides = {}) {
         this.model = model;
@@ -61,7 +61,7 @@ export class ProfilePages {
         const listed = o.columns
             ? o.columns.map(f => e.properties.find(p => p.field === f)).filter(Boolean)
             : [...e.properties.filter(p => p.field === e.label), ...e.properties.filter(p => p.field !== e.label && !p.readOnly && !hidden.has(p.field))].slice(0, LIST_COLUMNS);
-        // Nested records (projects with sub-projects): a tree, unless ui.json says a flat list (view: 'list').
+        // Nested records (projects with sub-projects): a tree, unless its page's file says a flat list (view: 'list').
         const tree = e.parent && o.view !== 'list';
         if (tree && !listed.some(p => p.field === e.parent)) listed.push(e.properties.find(p => p.field === e.parent));
         lookupFor(listed);
@@ -138,7 +138,7 @@ export class ProfilePages {
             : detail;
         return {
             title: e.plural ?? e.name,
-            ...(o.icon ? { icon: o.icon } : {}),   // ui.json's, written by its designer; none: the menu shows the initial
+            ...(o.icon ? { icon: o.icon } : {}),   // its page's file's, written by its designer; none: the menu shows the initial
             pattern: 'profile',
             context: { [ctx]: { entity: name, from: name, key: e.key } },
             lookups,

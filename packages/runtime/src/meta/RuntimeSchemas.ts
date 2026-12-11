@@ -1,5 +1,5 @@
 // The runtime schemas (mde specs/design/framework/runtime-schemas.md): formal artifacts, one per concern, shipped in
-// the package's schemas/ folder and exported as @ai-mde/runtime/schemas/*. An application's part is valid against its
+// the package's schemas/ folder and exported as @omnibuilder/runtime/schemas/*. An application's part is valid against its
 // schema; /meta serves each part and its schema. Most reuse what existed: the data model and the use cases are the
 // capability design's schema (the Method's), access control is the Method's authorization format; the UI is new.
 import fs from "node:fs";
@@ -29,7 +29,7 @@ export class RuntimeSchemas {
   static byPart(part: string): RuntimeSchemaPart | undefined { return RuntimeSchemas.all().find((s) => s.part === part); }
 
   /** The schema's id, as a definition names it in `$schema`: a shipped schema's, or the external standard's URL. */
-  static id(s: RuntimeSchemaPart): string { return "external" in s ? s.external : `@ai-mde/runtime/schemas/${s.file}`; }
+  static id(s: RuntimeSchemaPart): string { return "external" in s ? s.external : `@omnibuilder/runtime/schemas/${s.file}`; }
 
   /** A shipped schema itself; for an external standard, a reference to it. */
   static schema(s: RuntimeSchemaPart): Record<string, unknown> {

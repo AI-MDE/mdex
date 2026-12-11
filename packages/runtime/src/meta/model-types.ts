@@ -1,4 +1,4 @@
-// Contracts for the runtime's extensible authored model (published as @ai-mde/runtime/model-types).
+// Contracts for the runtime's extensible authored model (published as @omnibuilder/runtime/model-types).
 // Individual feature payloads remain open while identity, source locations, and schema sections are
 // explicit. Each interface is in its own file; the maps of them are here.
 import type { EntityDefinition } from "./EntityDefinition.ts";

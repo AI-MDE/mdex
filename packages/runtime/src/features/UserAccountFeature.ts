@@ -1,4 +1,4 @@
-import { AuthError } from "@ai-mde/auth";
+import { AuthError } from "@omnibuilder/auth";
 import { Feature } from "./Feature.ts";
 import type { EntityClass } from "../entity/EntityClass.ts";
 import { LifecyclePoint } from "../entity/LifecyclePoint.ts";

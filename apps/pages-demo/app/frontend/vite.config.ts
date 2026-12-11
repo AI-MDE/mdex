@@ -9,6 +9,6 @@ export default defineConfig({
   plugins: [react()],
   // One React, the application's, for the framework's pages too.
   resolve: { dedupe: ["react", "react-dom"] },
-  // @ai-mde/pages is linked from the framework's repository, outside this folder.
+  // @omnibuilder/pages is linked from the framework's repository, outside this folder.
   server: { fs: { allow: [searchForWorkspaceRoot(here("../..")), here("../../../../packages/pages/")] } },
 });

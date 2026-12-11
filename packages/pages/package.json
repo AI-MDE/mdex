@@ -1,8 +1,11 @@
 {
-  "name": "@ai-mde/pages",
-  "version": "0.25.0",
+  "name": "@omnibuilder/pages",
+  "version": "0.28.3",
   "description": "The MDE framework's pages: drawn from the runtime's model by convention (a profile page for each root entity), or written as JSON on a layout tree, checked against the model, one orchestrator per page; a designer. React, its own copy for none: the application's.",
   "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -34,7 +37,7 @@
     "model:hrdemo": "node scripts/model-from-specs.mjs ../../../../hrdemo samples/hrdemo/model.json"
   },
   "peerDependencies": {
-    "@ai-mde/runtime": ">=0.15.0",
+    "@omnibuilder/runtime": ">=0.25.0",
     "react": ">=18.3.1",
     "react-dom": ">=18.3.1"
   },
@@ -43,7 +46,7 @@
     "react-dom": { "optional": true }
   },
   "devDependencies": {
-    "@ai-mde/runtime": "^0.15.0",
+    "@omnibuilder/runtime": "^0.25.0",
     "@vitejs/plugin-react": "^5.0.0",
     "playwright": "^1.64.1",
     "react": "^19.2.0",

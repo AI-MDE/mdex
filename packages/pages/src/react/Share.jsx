@@ -6,11 +6,13 @@
 // logins: notes only, kept in this browser); RuntimeApp provides them (ShareContext). With no provider (a page drawn
 // outside the runtime) nothing of it shows.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Anchor } from '../anchor.js';
 import { Ref } from './Ref.jsx';
 import { correlationOf } from '../correlation.js';
 
-/** { client, settings, me, unread, refreshUnread }, from RuntimeApp; null: no Share component here. */
+/** { client, settings, me, unread, refreshUnread, dock }, from RuntimeApp; null: no Share component here. `dock`: the panel
+ *  beside the page the notes are shown in ({ element, open(bool) }); none: they float over the page. */
 export const ShareContext = createContext(null);
 export const useShare = () => useContext(ShareContext);
 
@@ -62,6 +64,10 @@ export function ShareButton({ pageId, record = null }) {
         share.client.onPage(pageId, { resolved }).then(setThreads, e => setError(failure(e)));
     }, [share, s?.annotations, pageId, resolved]);
     useEffect(load, [load]);
+    // The notes' list takes the dock beside the page while it is open (RuntimeApp), so the page makes room for it.
+    const dock = share?.dock;
+    useEffect(() => { dock?.open(listing && !picking); }, [listing, picking, dock?.open]); // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => () => dock?.open(false), [dock?.open]);           // eslint-disable-line react-hooks/exhaustive-deps
     if (!share || !s || !(s.annotations || s.messaging || s.sharing)) return null;
     const changed = thread => { setThreads(ts => (thread ? ts.map(t => (t.id === thread.id ? thread : t)) : ts)); load(); };
 
@@ -91,8 +97,9 @@ export function ShareButton({ pageId, record = null }) {
                 </div>
             )}
             {s.annotations && <Markers threads={threads} onOpen={t => { setFocus(t.id); setListing(true); }} />}
-            {listing && (
-                <aside className="share-threads" aria-label="Notes on this page" data-share-ui>
+            {listing && (() => {
+                const panel = (
+                <aside className={`share-threads${dock?.element ? ' docked' : ''}`} aria-label="Notes on this page" data-share-ui>
                     <header>
                         <strong>Notes on this page</strong>
                         <label className="quiet"><input type="checkbox" checked={resolved} onChange={e => setResolved(e.target.checked)} /> Resolved too</label>
@@ -101,7 +108,9 @@ export function ShareButton({ pageId, record = null }) {
                     {threads.length === 0 && <p className="empty">No notes.</p>}
                     {threads.map((t, i) => <Thread key={t.id} thread={t} number={i + 1} focused={focus === t.id} onChange={changed} />)}
                 </aside>
-            )}
+                );
+                return dock?.element ? createPortal(panel, dock.element) : panel;
+            })()}
         </span>
     );
 }

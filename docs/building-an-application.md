@@ -2,7 +2,7 @@
 
 For the AI or the developer who builds an application. **Read this page, not the framework's source.** It says what
 you write, in what format, and what you must not write because the framework already does it. Formats in full:
-the design schema the runtime ships (`@ai-mde/runtime/schemas/capability-design.schema.json`, Method
+the design schema the runtime ships (`@omnibuilder/runtime/schemas/capability-design.schema.json`, Method
 `metamodel/design/model/capability-design.md`).
 
 ## What you write, and what you do not
@@ -11,8 +11,8 @@ the design schema the runtime ships (`@ai-mde/runtime/schemas/capability-design.
 |---|---|
 | `specs/design/`: the design, compiled from the requirements | the API (`/api/<Entity>`), transactions, validation, refusals |
 | Entity Classes: only a `code` rule's method, a custom operation, a hook | authorization: the engine applies `authorization.json` to every call |
-| `app/data/seed.json`: sample records | login, users, sessions (`@ai-mde/auth`) |
-| pages of your own, only where a profile page does not serve | the pages: a profile page per main entity (`@ai-mde/pages`, `<RuntimeApp />`) |
+| `app/data/seed.json`: sample records | login, users, sessions (`@omnibuilder/auth`) |
+| pages of your own, only where a profile page does not serve | the pages: a profile page per main entity (`@omnibuilder/pages`, `<RuntimeApp />`) |
 | tests of your rules and of who may do what, through the API | tooling: `package.json`, scripts, Vite, the App Runner (`mde init --stack mde-runtime`) |
 
 Start from `mde init <folder> --stack mde-runtime`: the application already starts (`npm start`) and shows its pages.
@@ -99,7 +99,7 @@ The runtime validates the design when it starts, and refuses to start with a lis
 
 ## Your UI definition: `specs/design/ui.json`
 
-The application's UI is a **runtime schema** (`@ai-mde/runtime/schemas/ui.schema.json`). Your application's
+The application's UI is a **runtime schema** (`@omnibuilder/runtime/schemas/ui.schema.json`). Your application's
 definition, `specs/design/ui.json`, must be valid against it. The runtime checks it when it starts, against the
 schema and against the data model and the roles, and an invalid one stops the start with every problem listed.
 The running application serves it at `GET /meta/ui`, the schema at `/meta/ui/schema`, and the resolved pages at
@@ -109,7 +109,7 @@ A profile page needs no definition. Everything you choose is here, as your recom
 
 ```json
 {
-  "$schema": "@ai-mde/runtime/schemas/ui.schema.json",
+  "$schema": "@omnibuilder/runtime/schemas/ui.schema.json",
   "style": { "accent": "#2457c5", "density": "comfortable" },
   "navigation": {
     "manager": { "landing": "sales-dashboard", "menu": ["order", "customer"] },
@@ -189,7 +189,7 @@ const orderDesk = {
 - **Operations** are `<Entity>.<operation>`; reads are `read-list` and `read-one`.
 - **The types:** `List`, `Detail`, `Measures`, `Filter`, `Chart`, and any you register (below).
 - **The layout** is one split tree (`group`: `orientation`, `sizes`, `cells`; `presentation: "tabs"` for tabs),
-  each leaf a panel. The page check (`checkPage` in `@ai-mde/pages`, which the designer runs on every change) reports
+  each leaf a panel. The page check (`checkPage` in `@omnibuilder/pages`, which the designer runs on every change) reports
   a page's problems before anyone opens it.
 
 - **A Filter panel** in a page of your own, or a saved layout: `{ "type": "Filter", "entity": "Order",
@@ -215,7 +215,7 @@ const orderDesk = {
   them from then on, and each panel is drawn in its own error boundary.
 
   ```js
-  import { Extensions } from "@ai-mde/pages/react";
+  import { Extensions } from "@omnibuilder/pages/react";
   Extensions.shared.add({ panels: [{ type: "Board", title: "Board (a Kanban)", Component: Board,
     options: [{ name: "lane", title: "Lanes by", kind: "field", accepts: ["badge", "link"], required: true }] }] });
   ```
@@ -240,7 +240,7 @@ catalog says which page performs it for the person's roles. It is like the yello
 - **Read it before you link:** `mde pages` writes it to `specs/design/page-catalog.json` (generated, never
   edited).
 - **In the pages:** a reference is already a link to its record's page. In a page of your own, use
-  `useNavigation()` from `@ai-mde/pages/react`: `nav.open({ entity: "Customer", function: "view", record: id })`.
+  `useNavigation()` from `@omnibuilder/pages/react`: `nav.open({ entity: "Customer", function: "view", record: id })`.
   It returns false when no page performs it for this person.
 
 ## Your code: Entity Classes, `app/backend/`
@@ -249,7 +249,7 @@ Name each class in your application's `entityClasses` (`app/backend/app.ts`). Wr
 needs one.
 
 ```ts
-import { EntityClass, type Context } from "@ai-mde/runtime";
+import { EntityClass, type Context } from "@omnibuilder/runtime";
 
 export class Order extends EntityClass {
   // A code rule's method (the design's "method"): true, or refuse with the reason.

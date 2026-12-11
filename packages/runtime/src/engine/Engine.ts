@@ -29,7 +29,7 @@ import { EntityClass } from "../entity/EntityClass.ts";
 import { DefaultEntityClassFactory, type EntityClassFactory } from "../entity/EntityClassFactory.ts";
 import { ContributedClasses } from "../work/ContributedClasses.ts";
 import type { EntityHost } from "../entity/EntityHost.ts";
-import type { UserProvisioner } from "@ai-mde/auth";
+import type { UserProvisioner } from "@omnibuilder/auth";
 import { LifecyclePoint } from "../entity/LifecyclePoint.ts";
 import { type Caller, SYSTEM, principalOf } from "./Caller.ts";
 

@@ -60,9 +60,43 @@ CI runs every package's tests on each push to `main`.
 |---|---|
 | **NestJS as MDX's host** (deferred 2026-12-10) | Stay light: MDX stays on plain Node. If it comes, Nest hosts MDX as a module (`@omnibuilder/nest`, `MdxModule.forRoot`, as `AuthModule` does); Entity Classes run unchanged through `ctx.service`; only an application's own routes become controllers. The cost is a decorator build step and a second way of working. **When:** an application needs a message broker or a production deployment, or `nest-carbon` and MDX are to share one backend. mde `specs/architecture/mdx-backend-coverage.md`. |
 | **Multi-tenancy** | When an application serves more than one organization. |
+| **Data Workbench and open-source tool integration** (deferred 2026-12-11) | ERD-driven, page-independent exploration, queries and governed data manipulation over logical models, SQL and APIs; evaluate existing open-source components before building. Resume after the common query engine and GraphQL read foundation are established and a concrete use case warrants it. See [Data Workbench](#data-workbench--deferred-initiative-2026-12-11). |
 | **Process mode** (built, on hold since 2026-10-27) | Since Method 0.7.2, workflow is OWF's (bpmnServer4): it runs the capability design's processes, and the runtime describes them at `/meta/workflow` without running them. What follows is the runtime's own process mode, kept for reference. BPMN processes on work items, through an adapter behind the runtime's `ProcessEngine` port ([Process_Management_Architecture.md](Process_Management_Architecture.md)). Built and kept off the main line: the runtime's process mode (`MDE_PROCESSES=bpmn`, `/processes`, processes deployed from the design), `@omnibuilder/process-bpmn`, and the embeddable BPMN Server on the `bpmn-integration` branch here (runtime 0.13.0); the Method's Executable workflow Feature (the AI writes the BPMN from the workflow; six checks) on mde's `bpmn-process-mode` branch, parked as `work/future/executable-workflow.md`; the engine's own changes on bpmn-server's `feature/embeddable-engine` (3.1.0, not published). **To resume:** publish bpmn-server, merge `bpmn-integration` with the runtime taking the engine from npm instead of `vendor/`, and bring the Feature back into the Method. |
 | **The agent runner** | Work items assigned to an AI agent, which works as its own principal ([case-work.md](case-work.md)). |
 | **Rust or another runtime language** | Not planned: the runtime runs applications' TypeScript (Entity Classes, hooks), so a port would need an embedded JavaScript engine or a different extension model. Revisit only for a measured need (speed, footprint) that a single-file Node build cannot meet. |
+
+## Data Workbench — deferred initiative (2026-12-11)
+
+**Status: back burner; research and integration candidates only.** Do not add this to the current implementation sprint or displace the Frappe benchmark priorities. Potentially a standalone MDE tool, as well as a Workbench capability, for existing applications and MDEX applications. It is distinct from the Page Designer: users explore data directly from the model and its relationships without authoring application pages.
+
+### Scope
+
+- Three entry points: logical entity model (business semantics mapped to actual sources), physical SQL model (tables, keys and constraints), API model (REST/OpenAPI or GraphQL schema and declared relationships). Use source adapters and explicit mappings; a logical model alone contains no live records.
+- Interactive ERD as the navigation surface: browse an entity's records, follow relationships in either direction, display connected datasets and instance-level relationship graphs; distinguish model/schema edges from actual record links.
+- Visual joins, selection/projection, filtering, sorting, grouping, aggregation, query preview and saved reusable queries; promote a saved query to a report, dashboard or panel when useful.
+- Governed editing and business operations; drag-and-drop source/target attribute mapping, transformations, preview/dry-run, validated import/export and referentially consistent data subsets for testing and migration. Cross-source joins and transfers need explicit identity, mapping, limits and failure semantics.
+- Reuse the shared query engine, metadata, authorization and existing page controls where appropriate, without making application page definitions a prerequisite. MDEX writes must go through authorized runtime operations and transactions; direct SQL defaults to read-only. External-source writes require separately authorized adapters, validation and audit. Enforce permission checks on relationships, counts, exports and graph expansion.
+
+### Open-source integration candidates
+
+| Project | Role to evaluate | Integration approach |
+|---|---|---|
+| [LibreDB Studio](https://github.com/libredb/libredb-studio) | Browser-based database explorer, ERD, data grid and query UX | First candidate for React/TypeScript component reuse; assess separation from its database access layer. |
+| [React Flow](https://reactflow.dev/) / [ELK.js](https://github.com/kieler/elkjs) | Interactive canvas and automatic diagram layout | Shared graphical foundation for model, query, relationship and mapping views; check ELK license obligations. |
+| [Jailer](https://github.com/Wisser/Jailer) | Relational navigation, connected datasets and referentially consistent subsetting | Study its browsing and extraction model; evaluate a separate service/adapter or reimplementation of the interaction pattern rather than porting its Java UI. |
+| [Nybble](https://github.com/datajoins/nybble) | Multi-source exploration, virtual relationships and cross-source queries | Evaluate architecture, adapter contracts, maturity and reuse feasibility. |
+| [AWS Graph Explorer](https://github.com/aws/graph-explorer) | Interactive instance-level graph exploration | Evaluate reusable React graph components and decouple graph database assumptions through a relationship provider. |
+| [SQL Cartographer](https://github.com/ikelaiah/sql-cartographer) | ERD-based visual query construction | Evaluate query-builder interaction and translation to the common query model. |
+| [DBeaver Community](https://github.com/dbeaver/dbeaver) | Database browsing, editing and data transfer | Reference community-edition UX and adapter patterns; assess standalone integration where useful. |
+
+Only open-source implementations are candidates; prefer permissively licensed reusable components. Confirm actual license, edition boundary, dependency licenses, maintenance status and source/API compatibility at evaluation time. These are shortlisted candidates, not selected dependencies. No proprietary editions or commercial-only features are required.
+
+### Resume conditions and evaluation order
+
+1. Common model-driven query contract and GraphQL read adapter available; source permissions and relationship metadata established.
+2. Choose a concrete HR/project or external-database use case. Evaluate LibreDB Studio and React Flow/ELK.js first; then Jailer, Nybble and AWS Graph Explorer. Compare adopt/wrap/adapt/reference options; do not fork entire applications by default.
+3. Prototype ERD-to-live-data navigation with SQL and the MDEX API, including a related-record join, a record graph and saved query; then test mapping, dry-run import and authorized export of a consistent subset.
+4. Verify permission isolation, query limits, stable results, audit and failure handling, licensing and component-level tests before promoting the initiative into active development.
 
 ## Application framework capability roadmap — Frappe benchmark (2026-12-11)
 

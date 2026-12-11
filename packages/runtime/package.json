@@ -1,6 +1,6 @@
 {
   "name": "@omnibuilder/runtime",
-  "version": "0.27.1",
+  "version": "0.27.2",
   "description": "The MDE runtime: runs an application from its design (model, engine, store, HTTP API), with no generated code.",
   "type": "module",
   "publishConfig": {

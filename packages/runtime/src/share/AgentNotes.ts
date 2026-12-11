@@ -23,7 +23,10 @@ export class AgentNotes {
   constructor(project: string) {
     this.#project = project;
     this.#application = path.basename(project);
-    this.file = path.join(project, "work", "notes", "page-annotations.jsonl");
+    // The notes folder the project's mde.json names (`notes`; left out, `<work>/notes`): the agent and the Workbench read it from there too.
+    let manifest: { notes?: string; work?: string } = {};
+    try { manifest = JSON.parse(fs.readFileSync(path.join(project, "mde.json"), "utf8")); } catch { /* the conventional folders */ }
+    this.file = path.join(path.resolve(project, manifest.notes || path.join(manifest.work || "work", "notes")), "page-annotations.jsonl");
   }
 
   /** Hands the thread to the agent: one more note in the file; its id. `screenshot`: the thread's image file, copied beside it. */

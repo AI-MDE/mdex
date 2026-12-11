@@ -4,6 +4,10 @@ Changes to the packages in this repository, newest first. Each package's version
 `package.json`. Earlier changes are in the Git history and the runtime overview's status
 (`docs/runtime-application-architecture.md` §25).
 
+## @omnibuilder/runtime 0.27.2 (2026-12-11)
+
+- **Send to the agent writes to the notes folder `mde.json` names** (`notes`; left out, `<work>/notes`), as the agent and the Workbench read it (Method 0.7.24); it used to be `work/notes` always.
+
 ## @omnibuilder/pages 0.28.4 (2026-12-11)
 
 - **A page no longer asks for a list the person may not read** (found by `mde check-app`: the people manager's Employee page asked for the assignments, refused 403, for a tab it didn't show). `RuntimeSource.forPage` takes `mayRead` (`RuntimeApp`: the model's `list` grant for the person's roles; a super-user reads all) and leaves such a list out, as a refused read was.
